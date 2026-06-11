@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import ImageGallery from "./ImageGallery";
 import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
+import { Calendar, Clock, Zap, Cog, MessageCircle } from "lucide-react";
 
 export default async function AnuncioDetalhePage({ params }: { params: { id: string } }) {
   const session = await getSession();
@@ -53,21 +54,33 @@ export default async function AnuncioDetalhePage({ params }: { params: { id: str
 
               {/* Grid de Especificações */}
               <div className="grid grid-cols-2 gap-4 mb-8">
-                <div className="bg-earth-50 p-3 rounded-md border border-earth-200">
-                  <div className="text-xs text-earth-500 uppercase font-semibold">Ano</div>
-                  <div className="font-medium text-earth-900">{tractor.model.ano}</div>
+                <div className="bg-earth-50 p-3 rounded-md border border-earth-200 flex items-start gap-3">
+                  <Calendar className="w-5 h-5 text-primary-600 mt-0.5" />
+                  <div>
+                    <div className="text-xs text-earth-500 uppercase font-semibold">Ano</div>
+                    <div className="font-medium text-earth-900">{tractor.model.ano}</div>
+                  </div>
                 </div>
-                <div className="bg-earth-50 p-3 rounded-md border border-earth-200">
-                  <div className="text-xs text-earth-500 uppercase font-semibold">Horas de Uso</div>
-                  <div className="font-medium text-earth-900">{tractor.horas_uso}h</div>
+                <div className="bg-earth-50 p-3 rounded-md border border-earth-200 flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-primary-600 mt-0.5" />
+                  <div>
+                    <div className="text-xs text-earth-500 uppercase font-semibold">Horas de Uso</div>
+                    <div className="font-medium text-earth-900">{tractor.horas_uso}h</div>
+                  </div>
                 </div>
-                <div className="bg-earth-50 p-3 rounded-md border border-earth-200">
-                  <div className="text-xs text-earth-500 uppercase font-semibold">Potência</div>
-                  <div className="font-medium text-earth-900">{tractor.model.potencia} cv</div>
+                <div className="bg-earth-50 p-3 rounded-md border border-earth-200 flex items-start gap-3">
+                  <Zap className="w-5 h-5 text-primary-600 mt-0.5" />
+                  <div>
+                    <div className="text-xs text-earth-500 uppercase font-semibold">Potência</div>
+                    <div className="font-medium text-earth-900">{tractor.model.potencia} cv</div>
+                  </div>
                 </div>
-                <div className="bg-earth-50 p-3 rounded-md border border-earth-200">
-                  <div className="text-xs text-earth-500 uppercase font-semibold">Tração</div>
-                  <div className="font-medium text-earth-900">{tractor.model.tracao}</div>
+                <div className="bg-earth-50 p-3 rounded-md border border-earth-200 flex items-start gap-3">
+                  <Cog className="w-5 h-5 text-primary-600 mt-0.5" />
+                  <div>
+                    <div className="text-xs text-earth-500 uppercase font-semibold">Tração</div>
+                    <div className="font-medium text-earth-900">{tractor.model.tracao}</div>
+                  </div>
                 </div>
               </div>
 
@@ -83,8 +96,9 @@ export default async function AnuncioDetalhePage({ params }: { params: { id: str
                       href={`https://wa.me/55${tractor.user.telefone.replace(/\D/g, '')}?text=Olá! Tenho interesse no trator ${tractor.titulo} anunciado no UaiShop.`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-4 block w-full text-center bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-md transition-colors"
+                      className="mt-4 flex items-center justify-center gap-2 w-full text-center bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-md transition-colors"
                     >
+                      <MessageCircle className="w-5 h-5" />
                       Chamar no WhatsApp
                     </a>
                   </div>

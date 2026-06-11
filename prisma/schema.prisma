@@ -1,0 +1,94 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String     @id @default(cuid())
+  nome        String
+  cpf_cnpj    String?
+  email       String     @unique
+  telefone    String
+  senha_hash  String
+  foto_perfil String?
+  is_admin    Boolean    @default(false)
+  is_active   Boolean    @default(true)
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+  favorites   Favorite[]
+  tractors    Tractor[]
+}
+
+model Brand {
+  id          String   @id @default(cuid())
+  nome        String   @unique
+  pais_origem String?
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  models      Model[]
+}
+
+model Model {
+  id              String    @id @default(cuid())
+  brand_id        String
+  nome            String
+  ano             Int
+  potencia        Float
+  tracao          String
+  transmissao     String
+  pais_fabricacao String
+  combustivel     String
+  is_active       Boolean   @default(true)
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+  brand           Brand     @relation(fields: [brand_id], references: [id])
+  tractors        Tractor[]
+
+  @@unique([brand_id, nome])
+}
+
+model Tractor {
+  id                   String         @id @default(cuid())
+  user_id              String
+  model_id             String
+  titulo               String
+  preco                Float
+  horas_uso            Int
+  cidade_estado        String
+  descricao            String
+  historico_manutencao String?
+  tipo_servico         String
+  is_active            Boolean        @default(true)
+  created_at           DateTime       @default(now())
+  updated_at           DateTime       @updatedAt
+  favorites            Favorite[]
+  model                Model          @relation(fields: [model_id], references: [id])
+  user                 User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  images               TractorImage[]
+}
+
+model TractorImage {
+  id         String   @id @default(cuid())
+  tractor_id String
+  image_url  String
+  created_at DateTime @default(now())
+  tractor    Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id               String   @id @default(cuid())
+  user_id          String
+  tractor_id       String
+  preco_no_momento Float
+  created_at       DateTime @default(now())
+  tractor          Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, tractor_id])
+}

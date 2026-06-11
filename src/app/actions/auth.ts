@@ -22,7 +22,12 @@ export async function registerAction(formData: FormData) {
     }
   }
 
-  const { isValidPhone } = await import("@/lib/validations");
+  const { isValidPhone, isValidEmail } = await import("@/lib/validations");
+  
+  if (!isValidEmail(email)) {
+    return { error: "Formato de e-mail inválido." };
+  }
+
   if (!isValidPhone(telefone)) {
     return { error: "Telefone inválido. Digite o DDD e o número (10 ou 11 dígitos)." };
   }
@@ -37,6 +42,16 @@ export async function registerAction(formData: FormData) {
   }
 
   const senha_hash = await bcrypt.hash(senha, 10);
+  
+  let foto_perfil = null;
+  const fotoPerfilFile = formData.get("foto_perfil") as File | null;
+  if (fotoPerfilFile && fotoPerfilFile.size > 0) {
+    const { uploadImage } = await import("@/lib/upload");
+    const uploadResult = await uploadImage(fotoPerfilFile, "users");
+    if (uploadResult.url) {
+      foto_perfil = uploadResult.url;
+    }
+  }
 
   const user = await prisma.user.create({
     data: {
@@ -45,6 +60,7 @@ export async function registerAction(formData: FormData) {
       telefone,
       cpf_cnpj,
       senha_hash,
+      foto_perfil,
     },
   });
 

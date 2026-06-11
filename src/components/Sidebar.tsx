@@ -17,6 +17,8 @@ import {
 export function Sidebar({ session }: { session: any }) {
   const pathname = usePathname();
 
+  if (pathname.startsWith("/auth")) return null;
+
   let navItems = [];
 
   if (session?.isAdmin) {

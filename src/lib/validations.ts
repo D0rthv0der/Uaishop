@@ -48,3 +48,8 @@ export function isValidPhone(phone: string) {
   const digits = phone.replace(/[^\d]+/g, '');
   return digits.length === 10 || digits.length === 11;
 }
+
+export function isValidEmail(email: string) {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+}

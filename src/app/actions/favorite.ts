@@ -28,7 +28,7 @@ export async function toggleFavorite(tractorId: string) {
       where: { id: tractorId },
       select: { preco: true },
     });
-    
+
     if (tractor) {
       await prisma.favorite.create({
         data: {
@@ -41,6 +41,32 @@ export async function toggleFavorite(tractorId: string) {
   }
 
   revalidatePath("/");
+  revalidatePath("/favoritos");
+  revalidatePath("/comparar");
   revalidatePath(`/anuncios/${tractorId}`);
+  return { success: true };
+}
+
+export async function acknowledgePriceDrop(favoriteId: string) {
+  const session = await getSession();
+  if (!session) {
+    return { error: "Não autenticado." };
+  }
+
+  const favorite = await prisma.favorite.findUnique({
+    where: { id: favoriteId },
+    include: { tractor: { select: { preco: true } } },
+  });
+
+  if (!favorite || favorite.user_id !== session.userId) {
+    return { error: "Favorito não encontrado." };
+  }
+
+  await prisma.favorite.update({
+    where: { id: favoriteId },
+    data: { preco_no_momento: favorite.tractor.preco },
+  });
+
+  revalidatePath("/favoritos");
   return { success: true };
 }

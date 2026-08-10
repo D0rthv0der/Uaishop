@@ -113,6 +113,8 @@ export async function loginAction(formData: FormData) {
 export async function logoutAction() {
   const cookieStore = await cookies();
   cookieStore.delete("session");
+  const { redirect } = await import("next/navigation");
+  redirect("/auth/login");
 }
 
 export async function requestPasswordReset(formData: FormData) {

@@ -7,7 +7,7 @@ export default async function NovoAnuncioPage() {
   const session = await getSession();
   
   if (!session) {
-    redirect("/auth/login");
+    redirect("/auth/register");
   }
 
   const marcas = await prisma.brand.findMany({

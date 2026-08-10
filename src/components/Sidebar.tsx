@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { logoutAction } from "@/app/actions/auth";
 import {
   Tractor,
   Filter,
@@ -11,6 +12,7 @@ import {
   Megaphone,
   Heart,
   Settings,
+  LogOut,
 } from "lucide-react";
 
 function ChevronIcon({ direction }: { direction: "left" | "right" }) {
@@ -212,32 +214,20 @@ export function Sidebar({ session }: { session: any }) {
         })}
       </nav>
 
-      {!session && (
+      {session && (
         <div className={`border-t border-earth-200 ${collapsed ? "p-2" : "p-3"}`}>
-          {collapsed ? (
-            <Link
-              href="/auth/login"
-              title="Entrar"
-              className="block text-center text-xs font-semibold text-primary-700 py-2"
+          <form action={logoutAction} className="w-full">
+            <button
+              type="submit"
+              title="Sair da conta"
+              className={`w-full flex items-center rounded-lg font-medium text-earth-600 hover:bg-red-50 hover:text-red-600 transition-colors ${
+                collapsed ? "justify-center p-3" : "gap-3 px-4 py-3"
+              }`}
             >
-              Entrar
-            </Link>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Link
-                href="/auth/login"
-                className="w-full text-center block px-4 py-2 rounded-lg font-bold text-primary-800 bg-primary-50 hover:bg-primary-100 transition-colors"
-              >
-                Entrar
-              </Link>
-              <Link
-                href="/auth/register"
-                className="w-full text-center block px-4 py-2 rounded-lg font-bold text-white bg-primary-700 hover:bg-primary-800 transition-colors shadow-sm"
-              >
-                Criar Conta
-              </Link>
-            </div>
-          )}
+              <LogOut className="w-5 h-5 flex-shrink-0" />
+              {!collapsed && <span>Sair</span>}
+            </button>
+          </form>
         </div>
       )}
     </aside>

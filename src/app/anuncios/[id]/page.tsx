@@ -4,11 +4,16 @@ import ImageGallery from "./ImageGallery";
 import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
 
-export default async function AnuncioDetalhePage({ params }: { params: { id: string } }) {
+export default async function AnuncioDetalhePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   const session = await getSession();
   
   const tractor = await prisma.tractor.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       model: { include: { brand: true } },
       images: true,

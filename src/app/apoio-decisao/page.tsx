@@ -15,12 +15,17 @@ export default async function ApoioDecisaoPage() {
   });
 
   return (
-    <div className="bg-earth-100 min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+    <div className="bg-earth-50 min-h-screen py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-extrabold text-earth-900 mb-6">Apoio à Decisão</h1>
-        <p className="text-earth-600 mb-8 max-w-3xl">
-          Não tem certeza de qual trator é o ideal para você? Responda algumas perguntas sobre a sua propriedade e o nosso sistema recomendará as melhores opções disponíveis no catálogo.
-        </p>
+        <div className="text-center mb-10 max-w-2xl mx-auto">
+          <h1 className="text-3xl font-extrabold text-earth-900 mb-3">
+            Apoio à Decisão
+          </h1>
+          <p className="text-earth-600">
+            Responda o questionário passo a passo sobre a sua fazenda. No final,
+            recomendamos os tratores mais adequados do catálogo.
+          </p>
+        </div>
 
         <DecisionClient tractors={tractors} />
       </div>

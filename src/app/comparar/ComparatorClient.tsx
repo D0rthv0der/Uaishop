@@ -4,9 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { X, ArrowLeftRight, Search, Heart, ArrowRight, ArrowLeft } from "lucide-react";
 
-export default function ComparatorClient({ tractors }: { tractors: any[] }) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+export default function ComparatorClient({
+  tractors,
+  favoriteIds = [],
+  initialSelectedIds = [],
+}: {
+  tractors: any[];
+  favoriteIds?: string[];
+  initialSelectedIds?: string[];
+}) {
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialSelectedIds);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showOnlyFavorites, setShowOnlyFavorites] = useState(favoriteIds.length > 0);
 
   const selectedTractors = selectedIds.map(id => tractors.find(t => t.id === id)).filter(Boolean);
 
@@ -14,18 +23,20 @@ export default function ComparatorClient({ tractors }: { tractors: any[] }) {
     if (selectedIds.includes(id)) {
       setSelectedIds(selectedIds.filter((tId) => tId !== id));
     } else {
-      if (selectedIds.length < 2) {
+      if (selectedIds.length < 3) {
         setSelectedIds([...selectedIds, id]);
       } else {
-        alert("O protótipo permite comparar 2 tratores lado a lado.");
+        alert("Você pode comparar no máximo 3 tratores por vez.");
       }
     }
   };
 
   const availableTractors = tractors.filter(t => 
     !selectedIds.includes(t.id) && 
+    (!showOnlyFavorites || favoriteIds.includes(t.id)) &&
     (t.titulo.toLowerCase().includes(searchTerm.toLowerCase()) || 
-     t.model.brand.nome.toLowerCase().includes(searchTerm.toLowerCase()))
+     t.model.brand.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
+     t.model.nome.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   return (
@@ -35,7 +46,7 @@ export default function ComparatorClient({ tractors }: { tractors: any[] }) {
       {selectedTractors.length > 0 && (
         <div className="flex flex-col md:flex-row gap-6 justify-center">
           {selectedTractors.map((tractor) => (
-            <div key={tractor.id} className="w-full md:w-1/2 bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden relative">
+            <div key={tractor.id} className="w-full md:w-1/2 lg:w-1/3 bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden relative">
               <button 
                 onClick={() => toggleSelection(tractor.id)}
                 className="absolute top-4 right-4 bg-white hover:bg-red-50 text-earth-500 hover:text-red-500 w-8 h-8 rounded-full flex items-center justify-center shadow-md z-10 transition-colors"
@@ -91,8 +102,8 @@ export default function ComparatorClient({ tractors }: { tractors: any[] }) {
             </div>
           ))}
           
-          {selectedTractors.length === 1 && (
-            <div className="w-full md:w-1/2 border-2 border-dashed border-earth-300 rounded-xl flex items-center justify-center bg-earth-50/50 min-h-[600px]">
+          {selectedTractors.length > 0 && selectedTractors.length < 2 && (
+            <div className="w-full md:w-1/2 lg:w-1/3 border-2 border-dashed border-earth-300 rounded-xl flex items-center justify-center bg-earth-50/50 min-h-[600px]">
               <div className="text-center p-8">
                 <ArrowLeftRight className="w-16 h-16 text-earth-300 mx-auto mb-4" />
                 <h3 className="text-lg font-bold text-earth-700">Selecione outro trator</h3>
@@ -125,11 +136,22 @@ export default function ComparatorClient({ tractors }: { tractors: any[] }) {
 
       {/* Lista de Tratores para Seleção (Favoritos ou Busca) */}
       <div>
-        <div className="flex items-center gap-2 mb-4 text-primary-600">
-          <Heart className="w-5 h-5" />
-          <h2 className="text-lg font-bold text-earth-700">Seus Favoritos / Catálogo</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2 text-primary-600">
+            <Heart className="w-5 h-5" />
+            <h2 className="text-lg font-bold text-earth-700">
+              {showOnlyFavorites ? "Seus Favoritos" : "Catálogo"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowOnlyFavorites((v) => !v)}
+            className="text-sm font-semibold text-primary-700 hover:text-primary-800"
+          >
+            {showOnlyFavorites ? "Ver catálogo completo" : "Ver só favoritos"}
+          </button>
         </div>
-        <p className="text-sm text-earth-500 mb-6">Selecione itens para comparar as especificações</p>
+        <p className="text-sm text-earth-500 mb-6">Selecione até 3 itens para comparar as especificações</p>
         
         <div className="flex gap-6 overflow-x-auto pb-6 snap-x">
           {availableTractors.map((tractor) => (

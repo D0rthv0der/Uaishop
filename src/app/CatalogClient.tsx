@@ -193,7 +193,7 @@ export default function CatalogClient({
           >
             Publicar anúncio
           </Link>
-          {user && (
+          {user ? (
             <Link
               href="/perfil"
               className="flex items-center gap-2 whitespace-nowrap text-earth-800 hover:text-primary-800 transition-colors"
@@ -212,13 +212,18 @@ export default function CatalogClient({
               </div>
               <span className="text-sm font-medium">{user.nome}</span>
             </Link>
-          )}
-          {!user && (
-            <div className="flex items-center gap-3 text-sm whitespace-nowrap">
-              <Link href="/auth/login" className="text-earth-600 hover:text-primary-800 font-medium">
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/auth/login"
+                className="px-5 py-2.5 rounded-lg font-bold text-primary-800 bg-white border border-earth-200 hover:bg-earth-50 shadow-sm transition-colors whitespace-nowrap text-center"
+              >
                 Entrar
               </Link>
-              <Link href="/auth/register" className="text-primary-700 hover:text-primary-900 font-semibold">
+              <Link
+                href="/auth/register"
+                className="px-5 py-2.5 rounded-lg font-bold text-primary-800 bg-primary-50 hover:bg-primary-100 border border-primary-100 transition-colors whitespace-nowrap text-center"
+              >
                 Criar Conta
               </Link>
             </div>

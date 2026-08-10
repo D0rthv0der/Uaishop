@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from "react";
 import Cropper from "react-easy-crop";
-import { updateProfile } from "@/app/actions/user";
+import { updateProfile, deactivateAccount, changePassword } from "@/app/actions/user";
 import { Trash2, Check, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -224,6 +224,16 @@ export default function ProfileFormClient({ user }: { user: any }) {
         <div className="pt-8 border-t border-earth-100 flex flex-col md:flex-row justify-between items-center gap-4">
           <button
             type="button"
+            onClick={async () => {
+              if (!confirm("Desativar sua conta? Você poderá pedir reativação ao administrador.")) return;
+              const result = await deactivateAccount();
+              if (result?.error) {
+                alert(result.error);
+                return;
+              }
+              router.push("/auth/login");
+              router.refresh();
+            }}
             className="text-red-500 hover:text-red-600 font-bold text-sm flex items-center gap-2"
           >
             <Trash2 className="w-4 h-4" /> Desativar conta
@@ -237,6 +247,54 @@ export default function ProfileFormClient({ user }: { user: any }) {
             <Check className="w-5 h-5" /> {loading ? "Salvando..." : "Salvar alterações"}
           </button>
         </div>
+      </form>
+
+      <form
+        className="mt-8 bg-white rounded-xl border border-earth-200 p-6 shadow-sm space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const result = await changePassword(fd);
+          if (result?.error) {
+            alert(result.error);
+            return;
+          }
+          alert("Senha alterada com sucesso.");
+          e.currentTarget.reset();
+        }}
+      >
+        <h2 className="text-lg font-bold text-earth-900">Alterar senha</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input
+            type="password"
+            name="senha_atual"
+            required
+            placeholder="Senha atual"
+            className="px-4 py-3 border border-earth-300 rounded-lg"
+          />
+          <input
+            type="password"
+            name="nova_senha"
+            required
+            minLength={6}
+            placeholder="Nova senha"
+            className="px-4 py-3 border border-earth-300 rounded-lg"
+          />
+          <input
+            type="password"
+            name="confirmacao"
+            required
+            minLength={6}
+            placeholder="Confirmar nova senha"
+            className="px-4 py-3 border border-earth-300 rounded-lg"
+          />
+        </div>
+        <button
+          type="submit"
+          className="bg-primary-700 hover:bg-primary-800 text-white px-5 py-2.5 rounded-lg font-bold"
+        >
+          Atualizar senha
+        </button>
       </form>
 
       {/* Cropper Modal */}

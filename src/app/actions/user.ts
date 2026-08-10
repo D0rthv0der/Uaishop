@@ -60,3 +60,63 @@ export async function updateProfile(formData: FormData) {
   revalidatePath("/perfil");
   return { success: true };
 }
+
+export async function deactivateAccount() {
+  const session = await getSession();
+  if (!session) {
+    return { error: "Não autenticado." };
+  }
+
+  if (session.isAdmin) {
+    return { error: "Contas administrativas não podem ser desativadas por aqui." };
+  }
+
+  await prisma.user.update({
+    where: { id: session.userId },
+    data: { is_active: false },
+  });
+
+  const { cookies } = await import("next/headers");
+  const cookieStore = await cookies();
+  cookieStore.delete("session");
+
+  return { success: true };
+}
+
+export async function changePassword(formData: FormData) {
+  const session = await getSession();
+  if (!session) {
+    return { error: "Não autenticado." };
+  }
+
+  const senha_atual = formData.get("senha_atual") as string;
+  const nova_senha = formData.get("nova_senha") as string;
+  const confirmacao = formData.get("confirmacao") as string;
+
+  if (!senha_atual || !nova_senha || !confirmacao) {
+    return { error: "Preencha todos os campos de senha." };
+  }
+
+  if (nova_senha !== confirmacao) {
+    return { error: "As senhas não coincidem." };
+  }
+
+  if (nova_senha.length < 6) {
+    return { error: "A nova senha deve ter pelo menos 6 caracteres." };
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: session.userId } });
+  if (!user) return { error: "Usuário não encontrado." };
+
+  const bcrypt = (await import("bcryptjs")).default;
+  const valid = await bcrypt.compare(senha_atual, user.senha_hash);
+  if (!valid) return { error: "Senha atual incorreta." };
+
+  const senha_hash = await bcrypt.hash(nova_senha, 10);
+  await prisma.user.update({
+    where: { id: session.userId },
+    data: { senha_hash },
+  });
+
+  return { success: true };
+}

@@ -1,19 +1,111 @@
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
-import { Search, Tractor, Heart, MapPin, Zap, Clock, Settings, ChevronDown } from "lucide-react";
-
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import CatalogClient from "./CatalogClient";
+import type { Prisma } from "@prisma/client";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ filters?: string }> }) {
-  const resolvedSearchParams = await searchParams;
-  if (resolvedSearchParams.filters === "open") {
-    const session = await getSession();
-    if (!session) redirect("/auth/login");
+type SearchParams = {
+  filters?: string;
+  q?: string;
+  ano?: string;
+  potencia_min?: string;
+  potencia_max?: string;
+  tracao?: string;
+  transmissao?: string;
+  combustivel?: string;
+  tipo_servico?: string;
+  preco_min?: string;
+  preco_max?: string;
+  cultivo?: string;
+};
+
+function cultivoToServicoHint(cultivo?: string): string | undefined {
+  if (!cultivo) return undefined;
+  const map: Record<string, string> = {
+    hortifruti: "Plantio",
+    cafe: "Plantio",
+    graos: "Colheita",
+    pecuaria: "Pecuária",
+    misto: "Geral",
+  };
+  return map[cultivo];
+}
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+  const session = await getSession();
+
+  if (params.filters === "open" && !session) {
+    redirect("/auth/login");
+  }
+
+  const where: Prisma.TractorWhereInput = { is_active: true };
+  const modelWhere: Prisma.ModelWhereInput = {};
+
+  if (params.ano) {
+    const ano = parseInt(params.ano, 10);
+    if (!isNaN(ano)) modelWhere.ano = ano;
+  }
+  if (params.tracao) modelWhere.tracao = params.tracao;
+  if (params.transmissao) modelWhere.transmissao = params.transmissao;
+  if (params.combustivel) modelWhere.combustivel = params.combustivel;
+
+  const potMin = params.potencia_min
+    ? parseFloat(params.potencia_min)
+    : undefined;
+  const potMax = params.potencia_max
+    ? parseFloat(params.potencia_max)
+    : undefined;
+  if (
+    (potMin !== undefined && !isNaN(potMin)) ||
+    (potMax !== undefined && !isNaN(potMax))
+  ) {
+    modelWhere.potencia = {};
+    if (potMin !== undefined && !isNaN(potMin)) modelWhere.potencia.gte = potMin;
+    if (potMax !== undefined && !isNaN(potMax)) modelWhere.potencia.lte = potMax;
+  }
+
+  if (Object.keys(modelWhere).length > 0) {
+    where.model = modelWhere;
+  }
+
+  if (params.tipo_servico) {
+    where.tipo_servico = { contains: params.tipo_servico };
+  } else {
+    const hint = cultivoToServicoHint(params.cultivo);
+    if (hint) where.tipo_servico = { contains: hint };
+  }
+
+  const precoMin = params.preco_min ? parseFloat(params.preco_min) : undefined;
+  const precoMax = params.preco_max ? parseFloat(params.preco_max) : undefined;
+  if (
+    (precoMin !== undefined && !isNaN(precoMin)) ||
+    (precoMax !== undefined && !isNaN(precoMax))
+  ) {
+    where.preco = {};
+    if (precoMin !== undefined && !isNaN(precoMin)) where.preco.gte = precoMin;
+    if (precoMax !== undefined && !isNaN(precoMax)) where.preco.lte = precoMax;
+  }
+
+  if (params.q?.trim()) {
+    const q = params.q.trim();
+    where.OR = [
+      { titulo: { contains: q } },
+      { descricao: { contains: q } },
+      { cidade_estado: { contains: q } },
+      { tipo_servico: { contains: q } },
+      { model: { nome: { contains: q } } },
+      { model: { brand: { nome: { contains: q } } } },
+    ];
   }
 
   const tractors = await prisma.tractor.findMany({
-    where: { is_active: true },
+    where,
     include: {
       model: { include: { brand: true } },
       images: { take: 1 },
@@ -22,135 +114,56 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ f
     orderBy: { created_at: "desc" },
   });
 
+  let favoriteIds: string[] = [];
+  let catalogUser: { nome: string; foto_perfil?: string | null } | null = null;
+  if (session) {
+    const [favorites, dbUser] = await Promise.all([
+      prisma.favorite.findMany({
+        where: { user_id: session.userId },
+        select: { tractor_id: true },
+      }),
+      prisma.user.findUnique({
+        where: { id: session.userId },
+        select: { nome: true, foto_perfil: true },
+      }),
+    ]);
+    favoriteIds = favorites.map((f) => f.tractor_id);
+    if (dbUser) {
+      catalogUser = { nome: dbUser.nome, foto_perfil: dbUser.foto_perfil };
+    }
+  }
+
+  const models = await prisma.model.findMany({
+    where: { is_active: true },
+    select: {
+      tracao: true,
+      transmissao: true,
+      combustivel: true,
+    },
+  });
+  const servicos = await prisma.tractor.findMany({
+    where: { is_active: true },
+    select: { tipo_servico: true },
+    distinct: ["tipo_servico"],
+  });
+
+  const filterOptions = {
+    tracoes: [...new Set(models.map((m) => m.tracao))].sort(),
+    transmissoes: [...new Set(models.map((m) => m.transmissao))].sort(),
+    combustiveis: [...new Set(models.map((m) => m.combustivel))].sort(),
+    servicos: [...new Set(servicos.map((s) => s.tipo_servico))].sort(),
+  };
+
   return (
-    <div className="p-8 max-w-7xl mx-auto w-full">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-earth-900">Catálogo de Tratores</h1>
-          <p className="text-earth-500 mt-1">Encontre o maquinário ideal para sua safra.</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
-          <div className="relative flex-grow sm:w-80">
-            <input
-              type="text"
-              placeholder="Buscar modelos, marcas ou especificações..."
-              className="w-full pl-4 pr-10 py-2.5 border border-earth-200 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm bg-white text-earth-900"
-            />
-            <Search className="absolute right-3 top-2.5 w-5 h-5 text-earth-400" />
-          </div>
-          <Link
-            href="/anuncios/novo"
-            className="bg-primary-800 hover:bg-primary-900 text-white px-5 py-2.5 rounded-lg font-bold shadow-sm transition-colors whitespace-nowrap text-center"
-          >
-            Publicar anúncio
-          </Link>
-        </div>
-      </div>
-
-      {tractors.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-xl border border-earth-200 shadow-sm">
-          <Tractor className="w-16 h-16 text-earth-300 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-earth-900">Nenhum trator encontrado.</h3>
-          <p className="mt-2 text-earth-500">Seja o primeiro a publicar um anúncio no UaiShop!</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {tractors.map((tractor, index) => (
-            <div
-              key={tractor.id}
-              className="bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden flex flex-col hover:shadow-md transition-all group"
-            >
-              <div className="h-56 bg-earth-100 relative overflow-hidden">
-                {tractor.images.length > 0 ? (
-                  <img
-                    src={tractor.images[0].image_url}
-                    alt={tractor.titulo}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-earth-400 font-medium bg-earth-100">
-                    Sem imagem
-                  </div>
-                )}
-                
-                {/* Labels */}
-                <div className="absolute top-3 left-3 flex gap-2">
-                  {index === 0 && (
-                    <span className="bg-primary-500 text-white px-2.5 py-1 text-xs font-bold rounded-md shadow-sm">
-                      Destaque
-                    </span>
-                  )}
-                  {index === 1 && (
-                    <span className="bg-accent-500 text-white px-2.5 py-1 text-xs font-bold rounded-md shadow-sm">
-                      Oportunidade
-                    </span>
-                  )}
-                </div>
-
-                {/* Favorite Button */}
-                <button className="absolute top-3 right-3 bg-white/90 hover:bg-white text-earth-400 hover:text-red-500 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors">
-                  <Heart className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-5 flex-grow flex flex-col">
-                <div className="flex justify-between items-start mb-1">
-                  <h3 className="text-xl font-bold text-earth-900 line-clamp-2 leading-tight">
-                    {tractor.model.brand.nome} {tractor.model.nome}
-                  </h3>
-                </div>
-                <div className="text-sm text-earth-500 flex items-center gap-1.5 mb-4">
-                  <MapPin className="w-4 h-4 text-earth-400" /> {tractor.cidade_estado}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 text-sm text-earth-600 mb-6 flex-grow">
-                  <div>
-                    <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">Potência</div>
-                    <div className="flex items-center gap-1.5 font-medium text-earth-800">
-                      <Zap className="w-4 h-4 text-earth-400" /> {tractor.model.potencia} cv
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">Uso</div>
-                    <div className="flex items-center gap-1.5 font-medium text-earth-800">
-                      <Clock className="w-4 h-4 text-earth-400" /> {tractor.horas_uso === 0 ? "Novo" : `${tractor.horas_uso} h`}
-                    </div>
-                  </div>
-                  <div className="col-span-2">
-                    <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">Tração</div>
-                    <div className="flex items-center gap-1.5 font-medium text-earth-800">
-                      <Settings className="w-4 h-4 text-earth-400" /> {tractor.model.tracao}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex justify-between items-end pt-4 border-t border-earth-100">
-                  <div>
-                    <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">Preço</div>
-                    <div className="text-2xl font-black text-primary-700 leading-none">
-                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(tractor.preco)}
-                    </div>
-                  </div>
-                  <Link
-                    href={`/anuncios/${tractor.id}`}
-                    className="text-sm font-bold text-primary-700 hover:text-primary-800 bg-primary-50 hover:bg-primary-100 px-4 py-2 rounded-lg transition-colors"
-                  >
-                    Ver Mais
-                  </Link>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tractors.length > 0 && (
-        <div className="mt-8 flex justify-center">
-          <button className="bg-white border border-earth-200 text-earth-700 hover:bg-earth-50 font-semibold py-2.5 px-6 rounded-full shadow-sm transition-colors text-sm flex items-center gap-2">
-            Ver mais tratores <ChevronDown className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-    </div>
+    <Suspense fallback={<div className="p-8">Carregando catálogo...</div>}>
+      <CatalogClient
+        tractors={tractors}
+        favoriteIds={favoriteIds}
+        isAuthenticated={!!session}
+        user={catalogUser}
+        filterOptions={filterOptions}
+        filtersOpenInitially={params.filters === "open"}
+      />
+    </Suspense>
   );
 }

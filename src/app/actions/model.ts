@@ -14,10 +14,10 @@ export async function createModel(formData: FormData) {
   const potencia = parseFloat(formData.get("potencia") as string);
   const tracao = formData.get("tracao") as string;
   const transmissao = formData.get("transmissao") as string;
-  const pais_fabricacao = formData.get("pais_fabricacao") as string;
+  const pais_id = formData.get("pais_id") as string;
   const combustivel = formData.get("combustivel") as string;
 
-  if (!nome || !brand_id || isNaN(ano) || isNaN(potencia)) {
+  if (!nome || !brand_id || !pais_id || isNaN(ano) || isNaN(potencia)) {
     return { error: "Preencha todos os campos obrigatórios corretamente." };
   }
 
@@ -42,7 +42,7 @@ export async function createModel(formData: FormData) {
       potencia,
       tracao,
       transmissao,
-      pais_fabricacao,
+      pais_id,
       combustivel,
     },
   });
@@ -61,10 +61,10 @@ export async function updateModel(id: string, formData: FormData) {
   const potencia = parseFloat(formData.get("potencia") as string);
   const tracao = formData.get("tracao") as string;
   const transmissao = formData.get("transmissao") as string;
-  const pais_fabricacao = formData.get("pais_fabricacao") as string;
+  const pais_id = formData.get("pais_id") as string;
   const combustivel = formData.get("combustivel") as string;
 
-  if (!nome || !brand_id || isNaN(ano) || isNaN(potencia)) {
+  if (!nome || !brand_id || !pais_id || isNaN(ano) || isNaN(potencia)) {
     return { error: "Preencha todos os campos obrigatórios corretamente." };
   }
 
@@ -90,7 +90,7 @@ export async function updateModel(id: string, formData: FormData) {
       potencia,
       tracao,
       transmissao,
-      pais_fabricacao,
+      pais_id,
       combustivel,
     },
   });

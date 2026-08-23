@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import FavoritosClient from "./FavoritosClient";
+import { formatLocalizacao } from "@/lib/estados";
 
 export default async function FavoritosPage() {
   const session = await getSession();
@@ -14,6 +15,7 @@ export default async function FavoritosPage() {
         include: {
           model: { include: { brand: true } },
           images: { take: 1 },
+          cidade: { include: { estado: true } },
         },
       },
     },
@@ -30,7 +32,7 @@ export default async function FavoritosPage() {
       id: f.tractor.id,
       titulo: f.tractor.titulo,
       preco: f.tractor.preco,
-      cidade_estado: f.tractor.cidade_estado,
+      cidade_estado: formatLocalizacao(f.tractor.cidade),
       is_active: f.tractor.is_active,
       images: f.tractor.images,
       model: f.tractor.model,

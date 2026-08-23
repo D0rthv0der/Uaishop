@@ -10,6 +10,7 @@ export default async function ApoioDecisaoPage() {
     where: { is_active: true },
     include: {
       model: { include: { brand: true } },
+      tipo_servico: true,
       images: { take: 1 },
     },
   });
@@ -27,7 +28,12 @@ export default async function ApoioDecisaoPage() {
           </p>
         </div>
 
-        <DecisionClient tractors={tractors} />
+        <DecisionClient
+          tractors={tractors.map((t) => ({
+            ...t,
+            tipo_servico: t.tipo_servico.nome,
+          }))}
+        />
       </div>
     </div>
   );

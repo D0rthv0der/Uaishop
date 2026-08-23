@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# modelo CLIP usado para verificar fotos de trator
+/.cache
+
 /src/generated/prisma
 
 # Local database and uploads

@@ -35,6 +35,8 @@ async function importData() {
       if (!isNaN(parsed)) potencia = parsed;
     }
     
+    const paisNome = row['País de Fabricação'] ? String(row['País de Fabricação']).trim() : "Brasil";
+    
     if (!existingModel) {
       await prisma.model.create({
         data: {
@@ -44,7 +46,11 @@ async function importData() {
           potencia: potencia,
           tracao: row['Tração'] ? String(row['Tração']).trim() : "4x4",
           transmissao: row['Transmissão'] ? String(row['Transmissão']).trim() : "Mecânica",
-          pais_fabricacao: row['País de Fabricação'] ? String(row['País de Fabricação']).trim() : "Brasil",
+          pais_id: (await prisma.pais.upsert({
+            where: { nome: paisNome },
+            update: {},
+            create: { nome: paisNome },
+          })).id,
           combustivel: row['Combustível'] ? String(row['Combustível']).trim() : "Diesel"
         }
       });

@@ -490,11 +490,6 @@ export default function CatalogClient({
                         {t}
                       </option>
                     ))}
-                    <option value="Plantio">Plantio</option>
-                    <option value="Colheita">Colheita</option>
-                    <option value="Preparo de solo">Preparo de solo</option>
-                    <option value="Pecuária">Pecuária</option>
-                    <option value="Geral">Geral</option>
                   </select>
                 </div>
                 <div>

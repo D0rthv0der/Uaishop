@@ -4,23 +4,20 @@ import { prisma } from "@/lib/prisma";
 import { encrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
-import { isValidCpfCnpj, capitalizeName } from "@/lib/validations";
+import { capitalizeName } from "@/lib/validations";
+import { splitDocumento } from "@/lib/documento";
 
 export async function registerAction(formData: FormData) {
   const rawNome = formData.get("nome") as string;
   const nome = capitalizeName(rawNome);
   const email = formData.get("email") as string;
   const telefone = formData.get("telefone") as string;
-  const cpf_cnpj = formData.get("cpf_cnpj") as string | null;
+  const documento = splitDocumento(formData.get("cpf_cnpj") as string | null);
+  if (documento.error) {
+    return { error: documento.error };
+  }
   const senha = formData.get("senha") as string;
   const confirmacao = formData.get("confirmacao") as string;
-
-  if (cpf_cnpj && cpf_cnpj.trim() !== "") {
-    const { isValidCpfCnpj } = await import("@/lib/validations");
-    if (!isValidCpfCnpj(cpf_cnpj)) {
-      return { error: "CPF ou CNPJ inválido." };
-    }
-  }
 
   const { isValidPhone, isValidEmail } = await import("@/lib/validations");
   
@@ -58,7 +55,8 @@ export async function registerAction(formData: FormData) {
       nome,
       email,
       telefone,
-      cpf_cnpj,
+      cpf: documento.cpf,
+      cnpj: documento.cnpj,
       senha_hash,
       foto_perfil,
     },

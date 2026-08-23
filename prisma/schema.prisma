@@ -3,14 +3,15 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model User {
   id          String     @id @default(cuid())
   nome        String
-  cpf_cnpj    String?
+  cpf         String?    @unique
+  cnpj        String?    @unique
   email       String     @unique
   telefone    String
   senha_hash  String
@@ -23,31 +24,70 @@ model User {
   tractors    Tractor[]
 }
 
+model Estado {
+  uf      String   @id
+  nome    String
+  cidades Cidade[]
+}
+
+model Cidade {
+  id        String    @id @default(cuid())
+  nome      String
+  estado_uf String
+  estado    Estado    @relation(fields: [estado_uf], references: [uf])
+  tractors  Tractor[]
+
+  @@unique([nome, estado_uf])
+}
+
+model Pais {
+  id      String      @id @default(cuid())
+  nome    String      @unique
+  brands  BrandPais[]
+  models  Model[]
+}
+
+model TipoServico {
+  id       String    @id @default(cuid())
+  nome     String    @unique
+  tractors Tractor[]
+}
+
 model Brand {
-  id          String   @id @default(cuid())
-  nome        String   @unique
-  pais_origem String?
-  is_active   Boolean  @default(true)
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-  models      Model[]
+  id         String      @id @default(cuid())
+  nome       String      @unique
+  is_active  Boolean     @default(true)
+  created_at DateTime    @default(now())
+  updated_at DateTime    @updatedAt
+  models     Model[]
+  paises     BrandPais[]
+}
+
+model BrandPais {
+  brand_id String
+  pais_id  String
+  brand    Brand @relation(fields: [brand_id], references: [id], onDelete: Cascade)
+  pais     Pais  @relation(fields: [pais_id], references: [id])
+
+  @@id([brand_id, pais_id])
 }
 
 model Model {
-  id              String    @id @default(cuid())
-  brand_id        String
-  nome            String
-  ano             Int
-  potencia        Float
-  tracao          String
-  transmissao     String
-  pais_fabricacao String
-  combustivel     String
-  is_active       Boolean   @default(true)
-  created_at      DateTime  @default(now())
-  updated_at      DateTime  @updatedAt
-  brand           Brand     @relation(fields: [brand_id], references: [id])
-  tractors        Tractor[]
+  id           String    @id @default(cuid())
+  brand_id     String
+  pais_id      String
+  nome         String
+  ano          Int
+  potencia     Float
+  tracao       String
+  transmissao  String
+  combustivel  String
+  is_active    Boolean   @default(true)
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  brand        Brand     @relation(fields: [brand_id], references: [id])
+  pais         Pais      @relation(fields: [pais_id], references: [id])
+  tractors     Tractor[]
 
   @@unique([brand_id, nome])
 }
@@ -56,28 +96,31 @@ model Tractor {
   id                   String         @id @default(cuid())
   user_id              String
   model_id             String
+  cidade_id            String
+  tipo_servico_id      String
   titulo               String
   preco                Float
   horas_uso            Int
-  cidade_estado        String
   descricao            String
   historico_manutencao String?
-  tipo_servico         String
   is_active            Boolean        @default(true)
   created_at           DateTime       @default(now())
   updated_at           DateTime       @updatedAt
   favorites            Favorite[]
   model                Model          @relation(fields: [model_id], references: [id])
   user                 User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  cidade               Cidade         @relation(fields: [cidade_id], references: [id])
+  tipo_servico         TipoServico    @relation(fields: [tipo_servico_id], references: [id])
   images               TractorImage[]
 }
 
 model TractorImage {
-  id         String   @id @default(cuid())
-  tractor_id String
-  image_url  String
-  created_at DateTime @default(now())
-  tractor    Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+  id           String   @id @default(cuid())
+  tractor_id   String
+  image_url    String
+  content_hash String   @unique
+  created_at   DateTime @default(now())
+  tractor      Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
 }
 
 model Favorite {

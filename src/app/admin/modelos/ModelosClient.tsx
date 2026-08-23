@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { createModel, updateModel, toggleModelStatus, deleteModel } from "@/app/actions/model";
 import { Pencil, Power, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-export default function ModelosClient({ marcas, modelos }: { marcas: any[], modelos: any[] }) {
+export default function ModelosClient({ marcas, modelos, paises }: { marcas: any[], modelos: any[], paises: { id: string; nome: string }[] }) {
+  const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export default function ModelosClient({ marcas, modelos }: { marcas: any[], mode
     potencia: "",
     tracao: "",
     transmissao: "",
-    pais_fabricacao: "",
+    pais_id: "",
     combustivel: "Diesel"
   });
 
@@ -33,7 +35,7 @@ export default function ModelosClient({ marcas, modelos }: { marcas: any[], mode
       potencia: modelo.potencia.toString(),
       tracao: modelo.tracao,
       transmissao: modelo.transmissao,
-      pais_fabricacao: modelo.pais_fabricacao,
+      pais_id: modelo.pais_id,
       combustivel: modelo.combustivel
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -49,7 +51,7 @@ export default function ModelosClient({ marcas, modelos }: { marcas: any[], mode
       potencia: "",
       tracao: "",
       transmissao: "",
-      pais_fabricacao: "",
+      pais_id: "",
       combustivel: "Diesel"
     });
   }
@@ -79,6 +81,7 @@ export default function ModelosClient({ marcas, modelos }: { marcas: any[], mode
 
     handleCancel();
     setLoading(false);
+    router.refresh();
   }
 
   return (
@@ -143,8 +146,13 @@ export default function ModelosClient({ marcas, modelos }: { marcas: any[], mode
           </div>
 
           <div>
-            <label htmlFor="pais_fabricacao" className="block text-sm font-bold text-earth-700 mb-1">País Fabricação *</label>
-            <input type="text" id="pais_fabricacao" name="pais_fabricacao" value={formData.pais_fabricacao} onChange={handleChange} required className="block w-full px-3 py-2.5 border border-earth-300 rounded-lg shadow-sm sm:text-sm" placeholder="Ex: Brasil" />
+            <label htmlFor="pais_id" className="block text-sm font-bold text-earth-700 mb-1">País de fabricação *</label>
+            <select id="pais_id" name="pais_id" value={formData.pais_id} onChange={handleChange} required className="block w-full px-3 py-2.5 border border-earth-300 rounded-lg shadow-sm bg-white sm:text-sm">
+              <option value="">Selecione</option>
+              {paises.map((p) => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
+              ))}
+            </select>
           </div>
 
           <div>

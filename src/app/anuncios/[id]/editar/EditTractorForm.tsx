@@ -4,6 +4,7 @@ import { useState } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
 import { updateTractor } from "@/app/actions/tractor";
 import { useRouter } from "next/navigation";
+import LocationFields from "@/components/LocationFields";
 
 interface Marca {
   id: string;
@@ -17,26 +18,40 @@ interface Modelo {
   ano: number;
 }
 
+interface TipoServico {
+  id: string;
+  nome: string;
+}
+
+interface EstadoOption {
+  uf: string;
+  nome: string;
+}
+
 export default function EditTractorForm({
   tractor,
   marcas,
   modelosIniciais,
   brandIdInicial,
+  tiposServico,
+  estados,
 }: {
   tractor: {
     id: string;
     titulo: string;
     preco: number;
     horas_uso: number;
-    cidade_estado: string;
     descricao: string;
     historico_manutencao: string | null;
-    tipo_servico: string;
+    tipo_servico_id: string;
     model_id: string;
+    cidade: { nome: string; estado_uf: string };
   };
   marcas: Marca[];
   modelosIniciais: Modelo[];
   brandIdInicial: string;
+  tiposServico: TipoServico[];
+  estados: EstadoOption[];
 }) {
   const router = useRouter();
   const [modelos, setModelos] = useState<Modelo[]>(modelosIniciais);
@@ -158,34 +173,27 @@ export default function EditTractorForm({
           />
         </div>
 
-        <div>
-          <label className="block text-sm font-bold text-earth-800 mb-1">
-            Localização *
-          </label>
-          <input
-            name="cidade_estado"
-            required
-            defaultValue={tractor.cidade_estado}
-            className="w-full px-4 py-3 border border-earth-300 rounded-lg"
-          />
-        </div>
+        <LocationFields
+          estados={estados}
+          defaultUf={tractor.cidade.estado_uf}
+          defaultCidade={tractor.cidade.nome}
+        />
 
         <div>
           <label className="block text-sm font-bold text-earth-800 mb-1">
             Tipo de serviço *
           </label>
           <select
-            name="tipo_servico"
+            name="tipo_servico_id"
             required
-            defaultValue={tractor.tipo_servico}
+            defaultValue={tractor.tipo_servico_id}
             className="w-full px-4 py-3 border border-earth-300 rounded-lg"
           >
-            <option value="Plantio">Plantio</option>
-            <option value="Colheita">Colheita</option>
-            <option value="Preparo de Solo">Preparo de Solo</option>
-            <option value="Transporte">Transporte</option>
-            <option value="Pecuária">Pecuária</option>
-            <option value="Misto/Outros">Misto / Outros</option>
+            {tiposServico.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nome}
+              </option>
+            ))}
           </select>
         </div>
 

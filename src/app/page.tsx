@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import CatalogClient from "./CatalogClient";
 import type { Prisma } from "@prisma/client";
+import { formatLocalizacao } from "@/lib/estados";
 
 type SearchParams = {
   filters?: string;
@@ -75,10 +76,16 @@ export default async function Home({
   }
 
   if (params.tipo_servico) {
-    where.tipo_servico = { contains: params.tipo_servico };
+    where.tipo_servico = {
+      nome: { contains: params.tipo_servico, mode: "insensitive" },
+    };
   } else {
     const hint = cultivoToServicoHint(params.cultivo);
-    if (hint) where.tipo_servico = { contains: hint };
+    if (hint) {
+      where.tipo_servico = {
+        nome: { contains: hint, mode: "insensitive" },
+      };
+    }
   }
 
   const precoMin = params.preco_min ? parseFloat(params.preco_min) : undefined;
@@ -95,12 +102,13 @@ export default async function Home({
   if (params.q?.trim()) {
     const q = params.q.trim();
     where.OR = [
-      { titulo: { contains: q } },
-      { descricao: { contains: q } },
-      { cidade_estado: { contains: q } },
-      { tipo_servico: { contains: q } },
-      { model: { nome: { contains: q } } },
-      { model: { brand: { nome: { contains: q } } } },
+      { titulo: { contains: q, mode: "insensitive" } },
+      { descricao: { contains: q, mode: "insensitive" } },
+      { cidade: { nome: { contains: q, mode: "insensitive" } } },
+      { cidade: { estado: { uf: { contains: q, mode: "insensitive" } } } },
+      { tipo_servico: { nome: { contains: q, mode: "insensitive" } } },
+      { model: { nome: { contains: q, mode: "insensitive" } } },
+      { model: { brand: { nome: { contains: q, mode: "insensitive" } } } },
     ];
   }
 
@@ -108,6 +116,8 @@ export default async function Home({
     where,
     include: {
       model: { include: { brand: true } },
+      cidade: { include: { estado: true } },
+      tipo_servico: true,
       images: { take: 1 },
       user: { select: { nome: true } },
     },
@@ -141,23 +151,28 @@ export default async function Home({
       combustivel: true,
     },
   });
-  const servicos = await prisma.tractor.findMany({
-    where: { is_active: true },
-    select: { tipo_servico: true },
-    distinct: ["tipo_servico"],
+  const servicos = await prisma.tipoServico.findMany({
+    orderBy: { nome: "asc" },
+    select: { nome: true },
   });
 
   const filterOptions = {
     tracoes: [...new Set(models.map((m) => m.tracao))].sort(),
     transmissoes: [...new Set(models.map((m) => m.transmissao))].sort(),
     combustiveis: [...new Set(models.map((m) => m.combustivel))].sort(),
-    servicos: [...new Set(servicos.map((s) => s.tipo_servico))].sort(),
+    servicos: servicos.map((s) => s.nome),
   };
+
+  const catalogTractors = tractors.map((t) => ({
+    ...t,
+    cidade_estado: formatLocalizacao(t.cidade),
+    tipo_servico: t.tipo_servico.nome,
+  }));
 
   return (
     <Suspense fallback={<div className="p-8">Carregando catálogo...</div>}>
       <CatalogClient
-        tractors={tractors}
+        tractors={catalogTractors}
         favoriteIds={favoriteIds}
         isAuthenticated={!!session}
         user={catalogUser}

@@ -2,9 +2,11 @@
 
 import { useState, useRef } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
-import { createTractor } from "@/app/actions/tractor";
+import { checkTractorPhoto, createTractor } from "@/app/actions/tractor";
+import { hashImageFile } from "@/lib/imageHash";
 import { useRouter } from "next/navigation";
-import { UploadCloud, X, Image as ImageIcon } from "lucide-react";
+import { Loader2, UploadCloud, X } from "lucide-react";
+import LocationFields from "@/components/LocationFields";
 
 interface Marca {
   id: string;
@@ -18,7 +20,25 @@ interface Modelo {
   ano: number;
 }
 
-export default function TractorForm({ marcas }: { marcas: Marca[] }) {
+interface TipoServico {
+  id: string;
+  nome: string;
+}
+
+interface EstadoOption {
+  uf: string;
+  nome: string;
+}
+
+export default function TractorForm({
+  marcas,
+  tiposServico,
+  estados,
+}: {
+  marcas: Marca[];
+  tiposServico: TipoServico[];
+  estados: EstadoOption[];
+}) {
   const router = useRouter();
   const [modelos, setModelos] = useState<Modelo[]>([]);
   const [loading, setLoading] = useState(false);
@@ -27,8 +47,11 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
   // Galeria de Imagens State
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [selectedHashes, setSelectedHashes] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [checkingPhotos, setCheckingPhotos] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const checkingRef = useRef(false);
 
   async function handleBrandChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const brandId = e.target.value;
@@ -41,15 +64,65 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
   }
 
   // File Handlers
-  function processFiles(files: FileList | File[]) {
-    const newFiles = Array.from(files).filter(f => f.type.startsWith("image/"));
-    if (newFiles.length === 0) return;
+  async function processFiles(files: FileList | File[]) {
+    const newFiles = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (newFiles.length === 0 || checkingRef.current) return;
 
-    setSelectedFiles(prev => [...prev, ...newFiles]);
-    
-    // Create preview URLs
-    const newUrls = newFiles.map(f => URL.createObjectURL(f));
-    setPreviewUrls(prev => [...prev, ...newUrls]);
+    checkingRef.current = true;
+    setCheckingPhotos(true);
+    setError("");
+
+    const accepted: File[] = [];
+    const acceptedUrls: string[] = [];
+    const acceptedHashes: string[] = [];
+    const rejectedMessages: string[] = [];
+    const hashesThisRound = new Set<string>();
+
+    try {
+      for (const file of newFiles) {
+        const hash = await hashImageFile(file);
+
+        if (selectedHashes.includes(hash) || hashesThisRound.has(hash)) {
+          rejectedMessages.push(
+            `A foto "${file.name}" está repetida neste anúncio. Envie fotos diferentes.`
+          );
+          continue;
+        }
+
+        hashesThisRound.add(hash);
+
+        const formData = new FormData();
+        formData.append("foto", file);
+        const result = await checkTractorPhoto(formData);
+
+        if (result.ok) {
+          accepted.push(file);
+          acceptedUrls.push(URL.createObjectURL(file));
+          acceptedHashes.push(hash);
+        } else {
+          hashesThisRound.delete(hash);
+          rejectedMessages.push(result.error);
+        }
+      }
+
+      if (accepted.length > 0) {
+        setSelectedFiles((prev) => [...prev, ...accepted]);
+        setPreviewUrls((prev) => [...prev, ...acceptedUrls]);
+        setSelectedHashes((prev) => [...prev, ...acceptedHashes]);
+      }
+
+      if (rejectedMessages.length > 0) {
+        setError(rejectedMessages[0]);
+      }
+    } catch {
+      setError("Não foi possível verificar as fotos. Tente novamente.");
+    } finally {
+      checkingRef.current = false;
+      setCheckingPhotos(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
   }
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -61,13 +134,14 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files) {
+    if (!checkingRef.current && e.dataTransfer.files) {
       processFiles(e.dataTransfer.files);
     }
   }
 
   function removeFile(index: number) {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+    setSelectedHashes(prev => prev.filter((_, i) => i !== index));
     setPreviewUrls(prev => {
       // Release memory
       URL.revokeObjectURL(prev[index]);
@@ -80,8 +154,21 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
     setLoading(true);
     setError("");
 
+    if (checkingRef.current) {
+      setError("Aguarde a verificação das fotos antes de publicar.");
+      setLoading(false);
+      return;
+    }
+
     if (selectedFiles.length < 2) {
       setError("É obrigatório enviar no mínimo 2 fotos do trator.");
+      setLoading(false);
+      return;
+    }
+
+    const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > 14 * 1024 * 1024) {
+      setError("As fotos juntas passam de 14 MB. Reduza o tamanho das imagens e tente novamente.");
       setLoading(false);
       return;
     }
@@ -94,14 +181,19 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
       formData.append("fotos", file);
     });
 
-    const result = await createTractor(formData);
+    try {
+      const result = await createTractor(formData);
 
-    if (result?.error) {
-      setError(result.error);
+      if (result?.error) {
+        setError(result.error);
+        setLoading(false);
+      } else {
+        router.push("/");
+        router.refresh();
+      }
+    } catch {
+      setError("Não foi possível enviar o anúncio. Verifique o tamanho das fotos (máximo 15 MB no total) e tente novamente.");
       setLoading(false);
-    } else {
-      router.push("/");
-      router.refresh();
     }
   }
 
@@ -145,19 +237,15 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
           <input type="number" id="horas_uso" name="horas_uso" required min="0" className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors" placeholder="Ex: 1200" />
         </div>
 
-        <div>
-          <label htmlFor="cidade_estado" className="block text-sm font-bold text-earth-800 mb-1">Localização (Cidade - UF) *</label>
-          <input type="text" id="cidade_estado" name="cidade_estado" required className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors" placeholder="Ex: Rio Verde - GO" />
-        </div>
+        <LocationFields estados={estados} />
 
         <div>
-          <label htmlFor="tipo_servico" className="block text-sm font-bold text-earth-800 mb-1">Tipo de Serviço Realizado *</label>
-          <select id="tipo_servico" name="tipo_servico" required className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-white transition-colors">
-            <option value="Plantio">Plantio</option>
-            <option value="Colheita">Colheita</option>
-            <option value="Preparo de Solo">Preparo de Solo</option>
-            <option value="Transporte">Transporte</option>
-            <option value="Misto/Outros">Misto / Outros</option>
+          <label htmlFor="tipo_servico_id" className="block text-sm font-bold text-earth-800 mb-1">Tipo de Serviço Realizado *</label>
+          <select id="tipo_servico_id" name="tipo_servico_id" required className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-white transition-colors">
+            <option value="">Selecione o tipo</option>
+            {tiposServico.map((t) => (
+              <option key={t.id} value={t.id}>{t.nome}</option>
+            ))}
           </select>
         </div>
 
@@ -176,23 +264,38 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
           <label className="block text-sm font-bold text-earth-800 mb-2">Fotos do Trator (Mínimo 2) *</label>
           
           <div 
-            className={`w-full border-2 border-dashed rounded-xl p-8 text-center transition-colors cursor-pointer ${
-              isDragging ? "border-primary-500 bg-primary-50" : "border-earth-300 bg-earth-50 hover:bg-earth-100"
+            className={`w-full border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+              checkingPhotos
+                ? "border-primary-500 bg-primary-50 cursor-wait"
+                : isDragging
+                  ? "border-primary-500 bg-primary-50 cursor-pointer"
+                  : "border-earth-300 bg-earth-50 hover:bg-earth-100 cursor-pointer"
             }`}
-            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragOver={(e) => { e.preventDefault(); if (!checkingPhotos) setIsDragging(true); }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => { if (!checkingPhotos) fileInputRef.current?.click(); }}
           >
-            <UploadCloud className={`w-12 h-12 mx-auto mb-3 ${isDragging ? "text-primary-600" : "text-earth-400"}`} />
-            <p className="text-earth-700 font-medium text-lg">Clique ou arraste as fotos para cá</p>
-            <p className="text-earth-500 text-sm mt-1">Formatos suportados: JPG, PNG, WEBP</p>
+            {checkingPhotos ? (
+              <Loader2 className="w-12 h-12 mx-auto mb-3 text-primary-600 animate-spin" />
+            ) : (
+              <UploadCloud className={`w-12 h-12 mx-auto mb-3 ${isDragging ? "text-primary-600" : "text-earth-400"}`} />
+            )}
+            <p className="text-earth-700 font-medium text-lg">
+              {checkingPhotos ? "Verificando se as fotos são de trator..." : "Clique ou arraste as fotos para cá"}
+            </p>
+            <p className="text-earth-500 text-sm mt-1">
+              {checkingPhotos
+                ? "A primeira verificação pode levar alguns segundos."
+                : "JPG, PNG ou WEBP. As fotos são analisadas e não podem ser reutilizadas em outro anúncio."}
+            </p>
             <input 
               type="file" 
               multiple 
-              accept="image/*" 
+              accept="image/jpeg,image/png,image/webp,image/gif" 
               className="hidden" 
               ref={fileInputRef}
+              disabled={checkingPhotos}
               onChange={handleFileSelect}
             />
           </div>
@@ -225,10 +328,19 @@ export default function TractorForm({ marcas }: { marcas: Marca[] }) {
       <div className="pt-6 border-t border-earth-200 mt-8">
         <button 
           type="submit" 
-          disabled={loading} 
+          disabled={loading || checkingPhotos} 
           className="w-full flex justify-center items-center py-4 px-4 border border-transparent text-lg font-bold rounded-xl text-white bg-primary-700 hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-70 transition-colors shadow-sm"
         >
-          {loading ? "Publicando Anúncio..." : "Publicar Anúncio Agora"}
+          {checkingPhotos ? (
+            <>
+              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              Verificando fotos...
+            </>
+          ) : loading ? (
+            "Publicando Anúncio..."
+          ) : (
+            "Publicar Anúncio Agora"
+          )}
         </button>
       </div>
     </form>

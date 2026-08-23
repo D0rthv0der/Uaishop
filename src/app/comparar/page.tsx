@@ -17,6 +17,7 @@ export default async function CompararPage({
     where: { is_active: true },
     include: {
       model: { include: { brand: true } },
+      tipo_servico: true,
       images: { take: 1 },
     },
     orderBy: { created_at: "desc" },
@@ -47,7 +48,10 @@ export default async function CompararPage({
         </p>
 
         <ComparatorClient
-          tractors={tractors}
+          tractors={tractors.map((t) => ({
+            ...t,
+            tipo_servico: t.tipo_servico.nome,
+          }))}
           favoriteIds={favoriteIds}
           initialSelectedIds={initialIds}
         />

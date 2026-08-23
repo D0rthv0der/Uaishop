@@ -13,7 +13,7 @@ UaiShop is a web platform for buying and selling agricultural machinery (specifi
 
 ## 2. Tech Stack
 - **Framework:** Next.js 15+ (App Router strictly: `src/app`).
-- **Database:** Prisma ORM with SQLite (`dev.db`).
+- **Database:** Prisma ORM with PostgreSQL (`DATABASE_URL` in `.env`).
 - **Styling:** Tailwind CSS v4.
 - **Icons:** `lucide-react` (DO NOT use Emojis or other icon libraries).
 

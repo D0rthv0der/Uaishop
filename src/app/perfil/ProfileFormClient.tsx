@@ -186,7 +186,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
               <input
                 type="text"
                 name="cpf_cnpj"
-                defaultValue={user.cpf_cnpj || ""}
+                defaultValue={user.cpf || user.cnpj || ""}
                 maxLength={14}
                 pattern="\d*"
                 title="Digite apenas números (11 para CPF ou 14 para CNPJ)"

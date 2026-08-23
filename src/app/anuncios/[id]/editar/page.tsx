@@ -14,22 +14,28 @@ export default async function EditarAnuncioPage({
 
   const tractor = await prisma.tractor.findUnique({
     where: { id },
-    include: { model: { include: { brand: true } } },
+    include: {
+      model: { include: { brand: true } },
+      cidade: true,
+    },
   });
 
   if (!tractor || tractor.user_id !== session.userId) {
     notFound();
   }
 
-  const marcas = await prisma.brand.findMany({
-    where: { is_active: true },
-    orderBy: { nome: "asc" },
-  });
-
-  const modelos = await prisma.model.findMany({
-    where: { brand_id: tractor.model.brand_id, is_active: true },
-    orderBy: { nome: "asc" },
-  });
+  const [marcas, modelos, tiposServico, estados] = await Promise.all([
+    prisma.brand.findMany({
+      where: { is_active: true },
+      orderBy: { nome: "asc" },
+    }),
+    prisma.model.findMany({
+      where: { brand_id: tractor.model.brand_id, is_active: true },
+      orderBy: { nome: "asc" },
+    }),
+    prisma.tipoServico.findMany({ orderBy: { nome: "asc" } }),
+    prisma.estado.findMany({ orderBy: { nome: "asc" } }),
+  ]);
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
@@ -43,6 +49,8 @@ export default async function EditarAnuncioPage({
           marcas={marcas}
           modelosIniciais={modelos}
           brandIdInicial={tractor.model.brand_id}
+          tiposServico={tiposServico}
+          estados={estados}
         />
       </div>
     </div>

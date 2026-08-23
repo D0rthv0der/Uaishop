@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import MeusAnunciosClient from "./MeusAnunciosClient";
+import { formatLocalizacao } from "@/lib/estados";
 
 export default async function MeusAnunciosPage() {
   const session = await getSession();
@@ -12,6 +13,7 @@ export default async function MeusAnunciosPage() {
     where: { user_id: session.userId },
     include: {
       model: { include: { brand: true } },
+      cidade: { include: { estado: true } },
       images: { take: 1 },
       _count: { select: { favorites: true } },
     },
@@ -37,7 +39,12 @@ export default async function MeusAnunciosPage() {
         </Link>
       </div>
 
-      <MeusAnunciosClient tractors={tractors} />
+      <MeusAnunciosClient
+        tractors={tractors.map((t) => ({
+          ...t,
+          cidade_estado: formatLocalizacao(t.cidade),
+        }))}
+      />
     </div>
   );
 }

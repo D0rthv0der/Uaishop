@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import ImageGallery from "./ImageGallery";
 import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
+import { formatLocalizacao } from "@/lib/estados";
 
 export default async function AnuncioDetalhePage({
   params,
@@ -15,7 +16,9 @@ export default async function AnuncioDetalhePage({
   const tractor = await prisma.tractor.findUnique({
     where: { id },
     include: {
-      model: { include: { brand: true } },
+      model: { include: { brand: true, pais: true } },
+      cidade: { include: { estado: true } },
+      tipo_servico: true,
       images: true,
       user: { select: { nome: true, telefone: true, email: true } },
       favorites: session ? {
@@ -83,7 +86,7 @@ export default async function AnuncioDetalhePage({
                   <div className="space-y-2">
                     <p className="text-earth-800"><span className="font-semibold">Nome:</span> {tractor.user.nome}</p>
                     <p className="text-earth-800"><span className="font-semibold">Telefone:</span> {tractor.user.telefone}</p>
-                    <p className="text-earth-800"><span className="font-semibold">Local:</span> {tractor.cidade_estado}</p>
+                    <p className="text-earth-800"><span className="font-semibold">Local:</span> {formatLocalizacao(tractor.cidade)}</p>
                     <a 
                       href={`https://wa.me/55${tractor.user.telefone.replace(/\D/g, '')}?text=Olá! Tenho interesse no trator ${tractor.titulo} anunciado no UaiShop.`}
                       target="_blank"
@@ -129,7 +132,7 @@ export default async function AnuncioDetalhePage({
                 <ul className="divide-y divide-earth-200 border-t border-b border-earth-200">
                   <li className="py-3 flex justify-between">
                     <span className="text-earth-500">País de Fabricação</span>
-                    <span className="font-medium text-earth-900">{tractor.model.pais_fabricacao}</span>
+                    <span className="font-medium text-earth-900">{tractor.model.pais.nome}</span>
                   </li>
                   <li className="py-3 flex justify-between">
                     <span className="text-earth-500">Transmissão</span>
@@ -141,7 +144,7 @@ export default async function AnuncioDetalhePage({
                   </li>
                   <li className="py-3 flex justify-between">
                     <span className="text-earth-500">Tipo de Serviço</span>
-                    <span className="font-medium text-earth-900">{tractor.tipo_servico}</span>
+                    <span className="font-medium text-earth-900">{tractor.tipo_servico.nome}</span>
                   </li>
                   <li className="py-3 flex justify-between">
                     <span className="text-earth-500">Publicado em</span>

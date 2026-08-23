@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { writeFile } from "fs/promises";
 import path from "path";
 import { capitalizeName } from "@/lib/validations";
+import { splitDocumento } from "@/lib/documento";
 
 export async function updateProfile(formData: FormData) {
   const session = await getSession();
@@ -15,15 +16,11 @@ export async function updateProfile(formData: FormData) {
 
   const rawNome = formData.get("nome") as string;
   const nome = capitalizeName(rawNome);
-  const cpf_cnpj = formData.get("cpf_cnpj") as string;
-  const telefone = formData.get("telefone") as string;
-
-  if (cpf_cnpj && cpf_cnpj.trim() !== "") {
-    const { isValidCpfCnpj } = await import("@/lib/validations");
-    if (!isValidCpfCnpj(cpf_cnpj)) {
-      return { error: "CPF ou CNPJ inválido." };
-    }
+  const documento = splitDocumento(formData.get("cpf_cnpj") as string);
+  if (documento.error) {
+    return { error: documento.error };
   }
+  const telefone = formData.get("telefone") as string;
 
   const { isValidPhone } = await import("@/lib/validations");
   if (!isValidPhone(telefone)) {
@@ -51,7 +48,8 @@ export async function updateProfile(formData: FormData) {
     where: { id: session.userId },
     data: {
       nome,
-      cpf_cnpj: cpf_cnpj || null,
+      cpf: documento.cpf,
+      cnpj: documento.cnpj,
       telefone,
       ...(foto_perfil !== undefined && { foto_perfil }),
     },

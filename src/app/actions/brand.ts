@@ -4,12 +4,33 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 
+async function syncBrandPaises(brandId: string, formData: FormData) {
+  const paisIds = formData
+    .getAll("pais_id")
+    .map((v) => String(v).trim())
+    .filter(Boolean);
+
+  await prisma.brandPais.deleteMany({ where: { brand_id: brandId } });
+  if (paisIds.length === 0) return;
+
+  const paises = await prisma.pais.findMany({
+    where: { id: { in: paisIds } },
+    select: { id: true },
+  });
+
+  if (paises.length === 0) return;
+
+  await prisma.brandPais.createMany({
+    data: paises.map((p) => ({ brand_id: brandId, pais_id: p.id })),
+    skipDuplicates: true,
+  });
+}
+
 export async function createBrand(formData: FormData) {
   const session = await getSession();
   if (!session?.isAdmin) return { error: "Acesso negado." };
 
   const nome = formData.get("nome") as string;
-  const pais_origem = formData.get("pais_origem") as string | null;
 
   if (!nome) {
     return { error: "O nome da marca é obrigatório." };
@@ -20,12 +41,10 @@ export async function createBrand(formData: FormData) {
     return { error: "Esta marca já está cadastrada." };
   }
 
-  await prisma.brand.create({
-    data: {
-      nome,
-      pais_origem,
-    },
+  const brand = await prisma.brand.create({
+    data: { nome },
   });
+  await syncBrandPaises(brand.id, formData);
 
   revalidatePath("/admin/marcas");
   return { success: true };
@@ -36,7 +55,6 @@ export async function updateBrand(id: string, formData: FormData) {
   if (!session?.isAdmin) return { error: "Acesso negado." };
 
   const nome = formData.get("nome") as string;
-  const pais_origem = formData.get("pais_origem") as string | null;
 
   if (!nome) {
     return { error: "O nome da marca é obrigatório." };
@@ -49,11 +67,9 @@ export async function updateBrand(id: string, formData: FormData) {
 
   await prisma.brand.update({
     where: { id },
-    data: {
-      nome,
-      pais_origem,
-    },
+    data: { nome },
   });
+  await syncBrandPaises(id, formData);
 
   revalidatePath("/admin/marcas");
   return { success: true };

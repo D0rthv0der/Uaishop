@@ -39,6 +39,30 @@ export default function ComparatorClient({
      t.model.nome.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
+  function rankValue(
+    values: number[],
+    value: number,
+    higherIsWorse: boolean
+  ): "best" | "worst" | "neutral" {
+    if (selectedTractors.length < 2) return "neutral";
+    const distinct = [...new Set(values)];
+    if (distinct.length <= 1) return "neutral";
+    const worst = higherIsWorse ? Math.max(...values) : Math.min(...values);
+    const best = higherIsWorse ? Math.min(...values) : Math.max(...values);
+    if (value === worst) return "worst";
+    if (value === best) return "best";
+    return "neutral";
+  }
+
+  function compareClass(rank: "best" | "worst" | "neutral", extra = "") {
+    if (rank === "worst") return `font-bold text-red-500 text-right ${extra}`;
+    if (rank === "best") return `font-bold text-primary-700 text-right ${extra}`;
+    return `font-bold text-earth-800 text-right ${extra}`;
+  }
+
+  const horasValues = selectedTractors.map((t) => t.horas_uso);
+  const precoValues = selectedTractors.map((t) => t.preco);
+
   return (
     <div className="space-y-12">
       
@@ -77,7 +101,9 @@ export default function ComparatorClient({
                   </div>
                   <div className="flex justify-between items-center py-3 border-b border-earth-100">
                     <span className="text-sm text-earth-500">Horas Trabalhadas</span>
-                    <span className="font-bold text-red-500 text-right">{tractor.horas_uso}h</span>
+                    <span className={compareClass(rankValue(horasValues, tractor.horas_uso, true))}>
+                      {tractor.horas_uso}h
+                    </span>
                   </div>
                   <div className="flex justify-between items-center py-3 border-b border-earth-100">
                     <span className="text-sm text-earth-500">Potência</span>
@@ -93,7 +119,7 @@ export default function ComparatorClient({
                   </div>
                   <div className="flex justify-between items-center py-3">
                     <span className="text-sm text-earth-500">Preço</span>
-                    <span className="font-bold text-primary-700 text-right text-lg">
+                    <span className={compareClass(rankValue(precoValues, tractor.preco, true), "text-lg")}>
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(tractor.preco)}
                     </span>
                   </div>

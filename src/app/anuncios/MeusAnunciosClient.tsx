@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Megaphone, MapPin } from "lucide-react";
-import { toggleTractorActive, deleteTractor } from "@/app/actions/tractor";
+import { toggleTractorActive } from "@/app/actions/tractor";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -35,19 +35,6 @@ export default function MeusAnunciosClient({
           t.id === id ? { ...t, is_active: !!result.is_active } : t
         )
       );
-    } else if (result?.error) {
-      alert(result.error);
-    }
-    setLoadingId(null);
-    router.refresh();
-  }
-
-  async function handleDelete(id: string) {
-    if (!confirm("Excluir este anúncio permanentemente?")) return;
-    setLoadingId(id);
-    const result = await deleteTractor(id);
-    if (result?.success) {
-      setList((prev) => prev.filter((t) => t.id !== id));
     } else if (result?.error) {
       alert(result.error);
     }
@@ -143,17 +130,13 @@ export default function MeusAnunciosClient({
               type="button"
               disabled={loadingId === t.id}
               onClick={() => handleToggle(t.id)}
-              className="bg-white border border-earth-300 text-earth-700 hover:bg-earth-50 font-semibold px-3 py-2 rounded-lg text-sm"
+              className={
+                t.is_active
+                  ? "bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-semibold px-3 py-2 rounded-lg text-sm"
+                  : "bg-white border border-earth-300 text-earth-700 hover:bg-earth-50 font-semibold px-3 py-2 rounded-lg text-sm"
+              }
             >
               {t.is_active ? "Desativar" : "Ativar"}
-            </button>
-            <button
-              type="button"
-              disabled={loadingId === t.id}
-              onClick={() => handleDelete(t.id)}
-              className="bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-semibold px-3 py-2 rounded-lg text-sm"
-            >
-              Excluir
             </button>
           </div>
         </div>

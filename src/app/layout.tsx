@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "UaiShop — Tratores agrícolas",
   description:
     "Plataforma de intermediação de anúncios de tratores agrícolas para pequenos e médios produtores rurais.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default async function RootLayout({

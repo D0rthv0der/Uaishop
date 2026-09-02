@@ -7,6 +7,7 @@ import { hashImageFile } from "@/lib/imageHash";
 import { useRouter } from "next/navigation";
 import { Loader2, UploadCloud, X } from "lucide-react";
 import LocationFields from "@/components/LocationFields";
+import VideoFields from "@/components/VideoFields";
 
 interface Marca {
   id: string;
@@ -167,8 +168,11 @@ export default function TractorForm({
     }
 
     const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
-    if (totalBytes > 14 * 1024 * 1024) {
-      setError("As fotos juntas passam de 14 MB. Reduza o tamanho das imagens e tente novamente.");
+    const videoFile = formData.get("video");
+    const extraVideo =
+      videoFile instanceof File && videoFile.size > 0 ? videoFile.size : 0;
+    if (totalBytes + extraVideo > 38 * 1024 * 1024) {
+      setError("Fotos e vídeo juntos passam do limite de envio. Reduza o tamanho e tente novamente.");
       setLoading(false);
       return;
     }
@@ -192,7 +196,7 @@ export default function TractorForm({
         router.refresh();
       }
     } catch {
-      setError("Não foi possível enviar o anúncio. Verifique o tamanho das fotos (máximo 15 MB no total) e tente novamente.");
+      setError("Não foi possível enviar o anúncio. Verifique o tamanho das fotos e do vídeo (máximo 40 MB no total) e tente novamente.");
       setLoading(false);
     }
   }
@@ -258,6 +262,8 @@ export default function TractorForm({
           <label htmlFor="historico_manutencao" className="block text-sm font-bold text-earth-800 mb-1">Histórico de Manutenção (Opcional)</label>
           <textarea id="historico_manutencao" name="historico_manutencao" rows={2} className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors resize-none" placeholder="Informações sobre as últimas revisões."></textarea>
         </div>
+
+        <VideoFields />
 
         {/* Galeria de Fotos */}
         <div className="md:col-span-2 mt-4">

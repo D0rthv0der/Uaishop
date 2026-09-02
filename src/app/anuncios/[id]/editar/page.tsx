@@ -17,6 +17,7 @@ export default async function EditarAnuncioPage({
     include: {
       model: { include: { brand: true } },
       cidade: true,
+      videos: true,
     },
   });
 

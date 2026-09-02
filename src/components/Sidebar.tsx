@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import {
   Tractor,
-  Filter,
   ArrowLeftRight,
   Lightbulb,
   Megaphone,
@@ -14,6 +13,7 @@ import {
   Settings,
   LogOut,
 } from "lucide-react";
+import { NotificationBell } from "@/components/NotificationBell";
 
 function ChevronIcon({ direction }: { direction: "left" | "right" }) {
   return (
@@ -39,9 +39,14 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
 
 const STORAGE_KEY = "uaishop-sidebar-collapsed";
 
-export function Sidebar({ session }: { session: any }) {
+export function Sidebar({
+  session,
+  unreadNotifications = 0,
+}: {
+  session: any;
+  unreadNotifications?: number;
+}) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [collapsed, setCollapsed] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -79,11 +84,6 @@ export function Sidebar({ session }: { session: any }) {
   } else {
     navItems = [
       { name: "Tratores", href: "/", icon: <Tractor className="w-5 h-5" /> },
-      {
-        name: "Filtros",
-        href: "/?filters=open",
-        icon: <Filter className="w-5 h-5" />,
-      },
       {
         name: "Comparação",
         href: "/comparar",
@@ -186,12 +186,10 @@ export function Sidebar({ session }: { session: any }) {
       >
         {navItems.map((item) => {
           const isActive =
-            item.href === "/?filters=open"
-              ? pathname === "/" && searchParams.get("filters") === "open"
-              : item.href === "/"
-                ? pathname === "/" && searchParams.get("filters") !== "open"
-                : pathname === item.href ||
-                  (item.href !== "/" && pathname.startsWith(item.href + "/"));
+            item.href === "/"
+              ? pathname === "/"
+              : pathname === item.href ||
+                (item.href !== "/" && pathname.startsWith(item.href + "/"));
           return (
             <Link
               key={item.name}
@@ -212,10 +210,46 @@ export function Sidebar({ session }: { session: any }) {
             </Link>
           );
         })}
+        {session && !session.isAdmin && (
+          <NotificationBell
+            collapsed={collapsed}
+            initialUnread={unreadNotifications}
+          />
+        )}
       </nav>
 
       {session && (
         <div className={`border-t border-earth-200 ${collapsed ? "p-2" : "p-3"}`}>
+          <Link
+            href="/perfil"
+            title="Editar perfil"
+            className={`w-full flex items-center rounded-lg font-medium transition-colors mb-1 ${
+              collapsed ? "justify-center p-2" : "gap-3 px-3 py-2"
+            } ${
+              pathname === "/perfil"
+                ? "bg-primary-50 text-primary-800"
+                : "text-earth-800 hover:bg-earth-50 hover:text-primary-800"
+            }`}
+          >
+            <div className="w-9 h-9 rounded-full bg-primary-100 overflow-hidden flex items-center justify-center text-primary-800 font-bold text-sm flex-shrink-0">
+              {session.foto_perfil ? (
+                <img
+                  src={session.foto_perfil}
+                  alt={session.nome || "Perfil"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                String(session.nome || "U")
+                  .charAt(0)
+                  .toUpperCase()
+              )}
+            </div>
+            {!collapsed && (
+              <span className="truncate text-sm font-medium">
+                {session.nome || "Meu perfil"}
+              </span>
+            )}
+          </Link>
           <form action={logoutAction} className="w-full">
             <button
               type="submit"

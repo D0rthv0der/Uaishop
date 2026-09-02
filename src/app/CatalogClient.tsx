@@ -46,14 +46,12 @@ export default function CatalogClient({
   tractors,
   favoriteIds,
   isAuthenticated,
-  user,
   filterOptions,
   filtersOpenInitially,
 }: {
   tractors: TractorCard[];
   favoriteIds: string[];
   isAuthenticated: boolean;
-  user: { nome: string; foto_perfil?: string | null } | null;
   filterOptions: FilterOptions;
   filtersOpenInitially: boolean;
 }) {
@@ -193,26 +191,7 @@ export default function CatalogClient({
           >
             Publicar anúncio
           </Link>
-          {user ? (
-            <Link
-              href="/perfil"
-              className="flex items-center gap-2 whitespace-nowrap text-earth-800 hover:text-primary-800 transition-colors"
-              title="Editar perfil"
-            >
-              <div className="w-9 h-9 rounded-full bg-primary-100 overflow-hidden flex items-center justify-center text-primary-800 font-bold text-sm flex-shrink-0">
-                {user.foto_perfil ? (
-                  <img
-                    src={user.foto_perfil}
-                    alt={user.nome}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  user.nome.charAt(0).toUpperCase()
-                )}
-              </div>
-              <span className="text-sm font-medium">{user.nome}</span>
-            </Link>
-          ) : (
+          {!isAuthenticated && (
             <div className="flex items-center gap-2">
               <Link
                 href="/auth/login"

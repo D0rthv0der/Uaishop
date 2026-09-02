@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import ImageGallery from "./ImageGallery";
+import TractorVideoPlayer from "./TractorVideoPlayer";
 import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
 import { formatLocalizacao } from "@/lib/estados";
@@ -20,6 +21,7 @@ export default async function AnuncioDetalhePage({
       cidade: { include: { estado: true } },
       tipo_servico: true,
       images: true,
+      videos: true,
       user: { select: { nome: true, telefone: true, email: true } },
       favorites: session ? {
         where: { user_id: session.userId }
@@ -42,6 +44,7 @@ export default async function AnuncioDetalhePage({
             {/* Galeria de Imagens */}
             <div className="p-6 border-b lg:border-b-0 lg:border-r border-earth-200">
               <ImageGallery images={tractor.images} />
+              <TractorVideoPlayer videos={tractor.videos} />
             </div>
 
             {/* Informações Principais */}

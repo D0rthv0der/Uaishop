@@ -125,22 +125,12 @@ export default async function Home({
   });
 
   let favoriteIds: string[] = [];
-  let catalogUser: { nome: string; foto_perfil?: string | null } | null = null;
   if (session) {
-    const [favorites, dbUser] = await Promise.all([
-      prisma.favorite.findMany({
-        where: { user_id: session.userId },
-        select: { tractor_id: true },
-      }),
-      prisma.user.findUnique({
-        where: { id: session.userId },
-        select: { nome: true, foto_perfil: true },
-      }),
-    ]);
+    const favorites = await prisma.favorite.findMany({
+      where: { user_id: session.userId },
+      select: { tractor_id: true },
+    });
     favoriteIds = favorites.map((f) => f.tractor_id);
-    if (dbUser) {
-      catalogUser = { nome: dbUser.nome, foto_perfil: dbUser.foto_perfil };
-    }
   }
 
   const models = await prisma.model.findMany({
@@ -175,7 +165,6 @@ export default async function Home({
         tractors={catalogTractors}
         favoriteIds={favoriteIds}
         isAuthenticated={!!session}
-        user={catalogUser}
         filterOptions={filterOptions}
         filtersOpenInitially={params.filters === "open"}
       />

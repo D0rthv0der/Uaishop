@@ -67,6 +67,17 @@ export async function acknowledgePriceDrop(favoriteId: string) {
     data: { preco_no_momento: favorite.tractor.preco },
   });
 
+  await prisma.notification.updateMany({
+    where: {
+      user_id: session.userId,
+      tractor_id: favorite.tractor_id,
+      tipo: "queda_preco",
+      lida: false,
+    },
+    data: { lida: true },
+  });
+
   revalidatePath("/favoritos");
+  revalidatePath("/notificacoes");
   return { success: true };
 }

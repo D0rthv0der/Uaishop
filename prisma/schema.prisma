@@ -22,6 +22,7 @@ model User {
   updated_at  DateTime   @updatedAt
   favorites   Favorite[]
   tractors    Tractor[]
+  notifications Notification[]
 }
 
 model Estado {
@@ -107,11 +108,13 @@ model Tractor {
   created_at           DateTime       @default(now())
   updated_at           DateTime       @updatedAt
   favorites            Favorite[]
+  notifications        Notification[]
   model                Model          @relation(fields: [model_id], references: [id])
   user                 User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
   cidade               Cidade         @relation(fields: [cidade_id], references: [id])
   tipo_servico         TipoServico    @relation(fields: [tipo_servico_id], references: [id])
   images               TractorImage[]
+  videos               TractorVideo[]
 }
 
 model TractorImage {
@@ -121,6 +124,14 @@ model TractorImage {
   content_hash String   @unique
   created_at   DateTime @default(now())
   tractor      Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+}
+
+model TractorVideo {
+  id         String   @id @default(cuid())
+  tractor_id String
+  video_url  String
+  created_at DateTime @default(now())
+  tractor    Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
 }
 
 model Favorite {
@@ -133,4 +144,27 @@ model Favorite {
   user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, tractor_id])
+}
+
+model Notification {
+  id             String   @id @default(cuid())
+  user_id        String
+  tractor_id     String
+  tipo           String   @default("queda_preco")
+  titulo         String
+  mensagem       String
+  preco_anterior Float
+  preco_novo     Float
+  lida           Boolean  @default(false)
+  email_enviado  Boolean  @default(false)
+  created_at     DateTime @default(now())
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tractor        Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, lida, created_at])
+}
+
+model MonitoramentoPreco {
+  id          String   @id @default("unico")
+  last_run_at DateTime @default(now())
 }

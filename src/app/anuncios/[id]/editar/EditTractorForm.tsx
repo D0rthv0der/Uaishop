@@ -5,6 +5,7 @@ import { getModelsByBrand } from "@/app/actions/model";
 import { updateTractor } from "@/app/actions/tractor";
 import { useRouter } from "next/navigation";
 import LocationFields from "@/components/LocationFields";
+import VideoFields from "@/components/VideoFields";
 
 interface Marca {
   id: string;
@@ -46,6 +47,7 @@ export default function EditTractorForm({
     tipo_servico_id: string;
     model_id: string;
     cidade: { nome: string; estado_uf: string };
+    videos: { id: string; video_url: string }[];
   };
   marcas: Marca[];
   modelosIniciais: Modelo[];
@@ -221,6 +223,8 @@ export default function EditTractorForm({
             className="w-full px-4 py-3 border border-earth-300 rounded-lg"
           />
         </div>
+
+        <VideoFields existing={tractor.videos} />
       </div>
 
       <button

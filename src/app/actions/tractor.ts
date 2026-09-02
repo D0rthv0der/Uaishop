@@ -9,6 +9,11 @@ import { upsertCidade } from "@/lib/geo";
 import { hashImageBytes, hashImageFile } from "@/lib/imageHash";
 import { validateTractorImage, validateTractorImages } from "@/lib/validateTractorImage";
 import { Prisma } from "@prisma/client";
+import { notifyPriceDropForTractor } from "@/lib/priceMonitor";
+import {
+  parseExternalVideoUrl,
+  validateVideoFile,
+} from "@/lib/video";
 
 const DUPLICATE_PHOTO_ERROR =
   "Esta foto já foi usada em outro anúncio. Envie fotos originais para não publicar anúncios duplicados.";
@@ -19,50 +24,38 @@ async function ensureUploadsDir() {
   return dir;
 }
 
-async function notifyPriceDrop(
-  tractorId: string,
-  oldPrice: number,
-  newPrice: number,
-  titulo: string
-) {
-  if (newPrice >= oldPrice) return;
-  if (!process.env.RESEND_API_KEY) return;
+async function saveVideoFile(file: File, tractorId: string) {
+  await ensureUploadsDir();
+  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "");
+  const fileName = `${tractorId}-video-${Date.now()}-${safeName}`;
+  const filePath = path.join(process.cwd(), "public", "uploads", fileName);
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await writeFile(filePath, buffer);
+  return `/uploads/${fileName}`;
+}
 
-  const favorites = await prisma.favorite.findMany({
-    where: { tractor_id: tractorId },
-    include: { user: { select: { email: true, nome: true } } },
-  });
+async function persistOptionalVideos(tractorId: string, formData: FormData) {
+  const link = String(formData.get("video_link") ?? "").trim();
+  const file = formData.get("video");
 
-  if (favorites.length === 0) return;
-
-  try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const fmt = (n: number) =>
-      new Intl.NumberFormat("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-      }).format(n);
-
-    for (const fav of favorites) {
-      await resend.emails.send({
-        from: "Equipe UaiShop <onboarding@resend.dev>",
-        to: fav.user.email,
-        subject: `Queda de preço: ${titulo}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color:#15803d">Boa notícia, ${fav.user.nome}!</h2>
-            <p>O trator favoritado <strong>${titulo}</strong> teve redução de preço.</p>
-            <p>De <s>${fmt(oldPrice)}</s> para <strong>${fmt(newPrice)}</strong>.</p>
-            <p><a href="${appUrl}/anuncios/${tractorId}" style="background:#15803d;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">Ver anúncio</a></p>
-          </div>
-        `,
-      });
-    }
-  } catch (error) {
-    console.error("Falha ao notificar queda de preço:", error);
+  if (link) {
+    const parsed = parseExternalVideoUrl(link);
+    if ("error" in parsed) return parsed;
+    await prisma.tractorVideo.create({
+      data: { tractor_id: tractorId, video_url: parsed.url },
+    });
   }
+
+  if (file instanceof File && file.size > 0) {
+    const check = validateVideoFile(file);
+    if ("error" in check) return check;
+    const video_url = await saveVideoFile(file, tractorId);
+    await prisma.tractorVideo.create({
+      data: { tractor_id: tractorId, video_url },
+    });
+  }
+
+  return { ok: true as const };
 }
 
 export async function createTractor(formData: FormData) {
@@ -186,6 +179,12 @@ export async function createTractor(formData: FormData) {
     throw error;
   }
 
+  const videoResult = await persistOptionalVideos(tractor.id, formData);
+  if ("error" in videoResult) {
+    await prisma.tractor.delete({ where: { id: tractor.id } }).catch(() => undefined);
+    return { error: videoResult.error };
+  }
+
   revalidatePath("/");
   revalidatePath("/anuncios");
   return { success: true, id: tractor.id };
@@ -284,12 +283,28 @@ export async function updateTractor(formData: FormData) {
     },
   });
 
-  await notifyPriceDrop(id, oldPrice, preco, titulo);
+  await notifyPriceDropForTractor(id, oldPrice, preco, titulo);
+
+  const removerIds = formData
+    .getAll("remover_video")
+    .map(String)
+    .filter(Boolean);
+  if (removerIds.length > 0) {
+    await prisma.tractorVideo.deleteMany({
+      where: { tractor_id: id, id: { in: removerIds } },
+    });
+  }
+
+  const videoResult = await persistOptionalVideos(id, formData);
+  if ("error" in videoResult) {
+    return { error: videoResult.error };
+  }
 
   revalidatePath("/");
   revalidatePath("/anuncios");
   revalidatePath(`/anuncios/${id}`);
   revalidatePath("/favoritos");
+  revalidatePath("/notificacoes");
   return { success: true };
 }
 

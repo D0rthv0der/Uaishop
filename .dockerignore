@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.gitignore
+.env
+.env.*
+.cache
+public/uploads
+!public/uploads/.gitkeep
+Documentação
+*.md
+.cursor
+canvases
+import_excel.js
+scripts

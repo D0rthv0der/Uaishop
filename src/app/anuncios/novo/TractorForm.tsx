@@ -167,6 +167,7 @@ export default function TractorForm({
       return;
     }
 
+    const formData = new FormData(e.currentTarget);
     const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
     const videoFile = formData.get("video");
     const extraVideo =
@@ -176,8 +177,6 @@ export default function TractorForm({
       setLoading(false);
       return;
     }
-
-    const formData = new FormData(e.currentTarget);
     
     // Remover qualquer input "fotos" que exista no form e injetar nosso state
     formData.delete("fotos");

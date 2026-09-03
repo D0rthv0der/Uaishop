@@ -1,4 +1,4 @@
-export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 export const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 
 export type VideoPlayback =
@@ -50,7 +50,7 @@ export function validateVideoFile(file: File): { error: string } | { ok: true } 
     return { error: "O vídeo deve ser MP4, WEBM ou MOV." };
   }
   if (file.size > MAX_VIDEO_BYTES) {
-    return { error: "O vídeo pode ter no máximo 25 MB." };
+    return { error: "O vídeo pode ter no máximo 60 MB." };
   }
   return { ok: true };
 }

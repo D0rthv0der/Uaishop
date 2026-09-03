@@ -5,6 +5,7 @@ import TractorVideoPlayer from "./TractorVideoPlayer";
 import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
 import { formatLocalizacao } from "@/lib/estados";
+import { displayPersonName } from "@/lib/validations";
 
 export default async function AnuncioDetalhePage({
   params,
@@ -22,7 +23,7 @@ export default async function AnuncioDetalhePage({
       tipo_servico: true,
       images: true,
       videos: true,
-      user: { select: { nome: true, telefone: true, email: true } },
+      user: { select: { nome: true, sobrenome: true, telefone: true, email: true } },
       favorites: session ? {
         where: { user_id: session.userId }
       } : false,
@@ -87,7 +88,7 @@ export default async function AnuncioDetalhePage({
                 <h3 className="text-lg font-bold text-primary-900 mb-2">Falar com o Vendedor</h3>
                 {session ? (
                   <div className="space-y-2">
-                    <p className="text-earth-800"><span className="font-semibold">Nome:</span> {tractor.user.nome}</p>
+                    <p className="text-earth-800"><span className="font-semibold">Nome:</span> {displayPersonName(tractor.user)}</p>
                     <p className="text-earth-800"><span className="font-semibold">Telefone:</span> {tractor.user.telefone}</p>
                     <p className="text-earth-800"><span className="font-semibold">Local:</span> {formatLocalizacao(tractor.cidade)}</p>
                     <a 

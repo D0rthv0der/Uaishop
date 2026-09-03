@@ -5,14 +5,13 @@ import { encrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes } from "crypto";
-import { joinPersonName } from "@/lib/validations";
+import { capitalizeName, displayPersonName, joinPersonName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 
 export async function registerAction(formData: FormData) {
-  const nome = joinPersonName(
-    String(formData.get("nome") || ""),
-    String(formData.get("sobrenome") || "")
-  );
+  const firstName = capitalizeName(String(formData.get("nome") || "").trim());
+  const lastName = capitalizeName(String(formData.get("sobrenome") || "").trim());
+  const nome = joinPersonName(firstName, lastName);
   if (!nome) {
     return { error: "Informe o nome e o sobrenome." };
   }
@@ -58,7 +57,8 @@ export async function registerAction(formData: FormData) {
 
   const user = await prisma.user.create({
     data: {
-      nome,
+      nome: firstName,
+      sobrenome: lastName,
       email,
       telefone,
       cpf: documento.cpf,
@@ -68,7 +68,11 @@ export async function registerAction(formData: FormData) {
     },
   });
 
-  const sessionData = { userId: user.id, email: user.email, nome: user.nome };
+  const sessionData = {
+    userId: user.id,
+    email: user.email,
+    nome: displayPersonName(user),
+  };
   const sessionToken = await encrypt(sessionData);
 
   const cookieStore = await cookies();
@@ -100,7 +104,12 @@ export async function loginAction(formData: FormData) {
     return { error: "Sua conta está desativada." };
   }
 
-  const sessionData = { userId: user.id, email: user.email, nome: user.nome, isAdmin: user.is_admin };
+  const sessionData = {
+    userId: user.id,
+    email: user.email,
+    nome: displayPersonName(user),
+    isAdmin: user.is_admin,
+  };
   const sessionToken = await encrypt(sessionData);
 
   const cookieStore = await cookies();
@@ -170,7 +179,7 @@ export async function requestPasswordReset(formData: FormData) {
         </div>
         <div style="padding: 30px; background-color: #fafaf9;">
           <h2 style="color: #1c1917; margin-top: 0;">Recuperação de Senha</h2>
-          <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Olá, <strong>${user.nome}</strong>!</p>
+          <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Olá, <strong>${displayPersonName(user)}</strong>!</p>
           <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Recebemos uma solicitação para redefinir a senha da sua conta no UaiShop.</p>
           <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Clique no botão abaixo para criar uma nova senha. Este link é válido por 15 minutos.</p>
           <div style="text-align: center; margin: 30px 0;">

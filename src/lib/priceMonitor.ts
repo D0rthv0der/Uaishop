@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { displayPersonName } from "@/lib/validations";
 
 export const PRICE_MONITOR_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -122,14 +123,14 @@ export async function notifyPriceDropForTractor(
 
   const favorites = await prisma.favorite.findMany({
     where: { tractor_id: tractorId },
-    include: { user: { select: { id: true, email: true, nome: true } } },
+    include: { user: { select: { id: true, email: true, nome: true, sobrenome: true } } },
   });
 
   let created = 0;
   for (const fav of favorites) {
     const didCreate = await upsertPriceDropNotification({
       userId: fav.user_id,
-      userNome: fav.user.nome,
+      userNome: displayPersonName(fav.user),
       userEmail: fav.user.email,
       tractorId,
       titulo,
@@ -147,7 +148,7 @@ export async function scanFavoritePriceDrops() {
     where: { tractor: { is_active: true } },
     include: {
       tractor: { select: { id: true, preco: true, titulo: true } },
-      user: { select: { email: true, nome: true } },
+      user: { select: { email: true, nome: true, sobrenome: true } },
     },
   });
 
@@ -157,7 +158,7 @@ export async function scanFavoritePriceDrops() {
 
     const didCreate = await upsertPriceDropNotification({
       userId: fav.user_id,
-      userNome: fav.user.nome,
+      userNome: displayPersonName(fav.user),
       userEmail: fav.user.email,
       tractorId: fav.tractor_id,
       titulo: fav.tractor.titulo,

@@ -48,14 +48,39 @@ export function splitPersonName(full: string): { nome: string; sobrenome: string
   const parts = (full || "").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return { nome: "", sobrenome: "" };
   if (parts.length === 1) return { nome: parts[0], sobrenome: "" };
-  return { nome: parts[0], sobrenome: parts.slice(1).join(" ") };
+  return {
+    nome: parts.slice(0, -1).join(" "),
+    sobrenome: parts[parts.length - 1],
+  };
 }
 
 export function joinPersonName(firstRaw: string, lastRaw: string) {
-  const first = (firstRaw || "").trim();
-  const last = (lastRaw || "").trim();
+  const first = capitalizeName((firstRaw || "").trim());
+  const last = capitalizeName((lastRaw || "").trim());
   if (!first || !last) return "";
-  return capitalizeName(`${first} ${last}`.replace(/\s+/g, " "));
+  return `${first} ${last}`.replace(/\s+/g, " ");
+}
+
+export function displayPersonName(user: {
+  nome?: string | null;
+  sobrenome?: string | null;
+}) {
+  const first = capitalizeName((user.nome || "").trim());
+  const last = capitalizeName((user.sobrenome || "").trim());
+  return [first, last].filter(Boolean).join(" ");
+}
+
+export function personNameFields(user: {
+  nome?: string | null;
+  sobrenome?: string | null;
+}) {
+  if ((user.sobrenome || "").trim()) {
+    return {
+      nome: (user.nome || "").trim(),
+      sobrenome: (user.sobrenome || "").trim(),
+    };
+  }
+  return splitPersonName(user.nome || "");
 }
 
 export function isValidPhone(phone: string) {

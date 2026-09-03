@@ -6,7 +6,7 @@ import { updateProfile, deactivateAccount, changePassword } from "@/app/actions/
 import { Trash2, Check, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
-import { splitPersonName } from "@/lib/validations";
+import { displayPersonName, personNameFields } from "@/lib/validations";
 
 // Utility to create a cropped image Blob from a source image and crop area
 const createImage = (url: string): Promise<HTMLImageElement> =>
@@ -57,7 +57,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
-  const nameParts = splitPersonName(user.nome || "");
+  const nameParts = personNameFields(user);
   
   // Cropper State
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -149,7 +149,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
         <div className="flex items-center gap-6 mb-10 pb-8 border-b border-earth-100">
           <UserAvatar
             src={previewUrl}
-            name={user.nome}
+            name={displayPersonName(user)}
             className="h-24 w-24 min-h-24 min-w-24 border-2 border-primary-200"
             initialClassName="text-4xl"
           />

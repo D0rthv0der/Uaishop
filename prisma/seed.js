@@ -13,7 +13,8 @@ async function main() {
     update: {},
     create: {
       email: "admin@uaishop.com.br",
-      nome: "Administrador UaiShop",
+      nome: "Administrador",
+      sobrenome: "UaiShop",
       telefone: "64999999999",
       senha_hash,
       is_admin: true,

@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { joinPersonName } from "@/lib/validations";
+import { capitalizeName, joinPersonName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 import { saveUploadBuffer } from "@/lib/storage";
 
@@ -13,10 +13,9 @@ export async function updateProfile(formData: FormData) {
     return { error: "Não autenticado." };
   }
 
-  const nome = joinPersonName(
-    String(formData.get("nome") || ""),
-    String(formData.get("sobrenome") || "")
-  );
+  const firstName = capitalizeName(String(formData.get("nome") || "").trim());
+  const lastName = capitalizeName(String(formData.get("sobrenome") || "").trim());
+  const nome = joinPersonName(firstName, lastName);
   if (!nome) {
     return { error: "Informe o nome e o sobrenome." };
   }
@@ -48,7 +47,8 @@ export async function updateProfile(formData: FormData) {
   await prisma.user.update({
     where: { id: session.userId },
     data: {
-      nome,
+      nome: firstName,
+      sobrenome: lastName,
       cpf: documento.cpf,
       cnpj: documento.cnpj,
       telefone,

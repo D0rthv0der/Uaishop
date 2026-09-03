@@ -4,6 +4,7 @@ import "./globals.css";
 import { Sidebar } from "@/components/Sidebar";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { displayPersonName } from "@/lib/validations";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,12 +60,12 @@ export default async function RootLayout({
   if (session) {
     const dbUser = await prisma.user.findUnique({
       where: { id: session.userId },
-      select: { foto_perfil: true, nome: true },
+      select: { foto_perfil: true, nome: true, sobrenome: true },
     });
     sidebarSession = {
       userId: session.userId,
       email: session.email,
-      nome: dbUser?.nome ?? session.nome,
+      nome: dbUser ? displayPersonName(dbUser) : session.nome,
       isAdmin: session.isAdmin,
       foto_perfil: dbUser?.foto_perfil ?? null,
     };

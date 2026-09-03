@@ -124,7 +124,7 @@ export default function RegisterPage() {
               Faça Parte da Comunidade
             </div>
             <p className="text-xl text-white/90 max-w-lg font-medium drop-shadow">
-              Crie sua conta agora e tenha acesso imediato às melhores ofertas de máquinas do Brasil.
+              Crie sua conta agora e tenha acesso aos anúncios de tratores.
             </p>
           </div>
         </div>

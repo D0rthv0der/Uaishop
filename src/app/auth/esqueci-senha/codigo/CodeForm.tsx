@@ -1,17 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { resendResetCode, verifyResetCode } from "@/app/actions/auth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { ResetShell } from "@/components/ResetShell";
 
-export function CodeForm({ email }: { email: string }) {
+export function CodeForm({
+  email,
+  initialCooldown,
+}: {
+  email: string;
+  initialCooldown: number;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [codigo, setCodigo] = useState("");
+  const [cooldown, setCooldown] = useState(initialCooldown);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((current) => (current <= 1 ? 0 : current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -69,17 +84,24 @@ export function CodeForm({ email }: { email: string }) {
 
         <button
           type="button"
-          disabled={loading}
+          disabled={loading || cooldown > 0}
           onClick={async () => {
             setLoading(true);
             setError("");
             const result = await resendResetCode();
-            if (result?.error) setError(result.error);
+            if (result?.error) {
+              setError(result.error);
+              if ("retryAfter" in result && typeof result.retryAfter === "number") {
+                setCooldown(result.retryAfter);
+              }
+            } else {
+              setCooldown(60);
+            }
             setLoading(false);
           }}
-          className="w-full text-sm font-bold text-primary-700 hover:text-primary-900"
+          className="w-full text-sm font-bold text-primary-700 hover:text-primary-900 disabled:text-earth-400 disabled:cursor-not-allowed"
         >
-          Reenviar código
+          {cooldown > 0 ? `Reenviar código em ${cooldown}s` : "Reenviar código"}
         </button>
       </form>
       <div className="mt-8 text-center">

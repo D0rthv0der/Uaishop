@@ -10,5 +10,7 @@ export default async function CodigoPage() {
   if (flow.step === "senha") {
     redirect("/auth/esqueci-senha/nova-senha");
   }
-  return <CodeForm email={flow.email} />;
+  return <CodeForm email={flow.email} initialCooldown={
+    flow.sentAt ? Math.max(0, 60 - Math.floor((Date.now() - flow.sentAt) / 1000)) : 60
+  } />;
 }

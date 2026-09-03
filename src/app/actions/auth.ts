@@ -140,6 +140,20 @@ export async function requestPasswordReset(formData: FormData) {
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (user) {
+    const last = await prisma.passwordResetToken.findFirst({
+      where: { user_id: user.id },
+      orderBy: { created_at: "desc" },
+    });
+    const waitMs = last ? 60_000 - (Date.now() - last.created_at.getTime()) : 0;
+    if (waitMs > 0) {
+      await setResetFlow({
+        step: "codigo",
+        email,
+        sentAt: last!.created_at.getTime(),
+      });
+      return { success: true };
+    }
+
     const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
     const token_hash = createHash("sha256").update(`${user.id}:${code}`).digest("hex");
     const expires_at = new Date(Date.now() + 15 * 60 * 1000);
@@ -168,7 +182,7 @@ export async function requestPasswordReset(formData: FormData) {
     }
   }
 
-  await setResetFlow({ step: "codigo", email });
+  await setResetFlow({ step: "codigo", email, sentAt: Date.now() });
   return { success: true };
 }
 
@@ -241,6 +255,15 @@ export async function resendResetCode() {
   if (!flow || flow.step !== "codigo") {
     return { error: "Sessão de recuperação inválida. Comece de novo." };
   }
+
+  const waitMs = flow.sentAt ? 60_000 - (Date.now() - flow.sentAt) : 0;
+  if (waitMs > 0) {
+    return {
+      error: `Aguarde ${Math.ceil(waitMs / 1000)} segundos para reenviar o código.`,
+      retryAfter: Math.ceil(waitMs / 1000),
+    };
+  }
+
   const formData = new FormData();
   formData.set("email", flow.email);
   return requestPasswordReset(formData);

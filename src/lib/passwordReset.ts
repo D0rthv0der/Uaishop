@@ -9,6 +9,7 @@ export type ResetFlow = {
   step: "codigo" | "senha";
   email: string;
   tokenId?: string;
+  sentAt?: number;
 };
 
 export async function getResetFlow(): Promise<ResetFlow | null> {
@@ -24,6 +25,7 @@ export async function getResetFlow(): Promise<ResetFlow | null> {
       step: payload.step,
       email: payload.email,
       tokenId: typeof payload.tokenId === "string" ? payload.tokenId : undefined,
+      sentAt: typeof payload.sentAt === "number" ? payload.sentAt : undefined,
     };
   } catch {
     return null;

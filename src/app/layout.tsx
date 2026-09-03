@@ -47,16 +47,20 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getSession();
+  let sidebarSession = session;
 
   if (session) {
     const dbUser = await prisma.user.findUnique({
       where: { id: session.userId },
       select: { foto_perfil: true, nome: true },
     });
-    if (dbUser) {
-      session.foto_perfil = dbUser.foto_perfil;
-      session.nome = dbUser.nome;
-    }
+    sidebarSession = {
+      userId: session.userId,
+      email: session.email,
+      nome: dbUser?.nome ?? session.nome,
+      isAdmin: session.isAdmin,
+      foto_perfil: dbUser?.foto_perfil ?? null,
+    };
   }
 
   return (
@@ -65,7 +69,7 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex font-sans bg-earth-50 text-earth-900">
-        <Sidebar session={session} />
+        <Sidebar session={sidebarSession} />
         <div className="flex-grow flex flex-col min-h-screen overflow-x-hidden">
           <main className="flex-grow flex flex-col">{children}</main>
         </div>

@@ -52,6 +52,7 @@ export async function updateProfile(formData: FormData) {
   });
 
   revalidatePath("/perfil");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 

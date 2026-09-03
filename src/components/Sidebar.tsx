@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   Tractor,
   ArrowLeftRight,
@@ -214,7 +215,7 @@ export function Sidebar({
           <Link
             href="/perfil"
             title="Editar perfil"
-            className={`w-full flex items-center rounded-lg font-medium transition-colors mb-1 ${
+            className={`w-full flex items-center min-w-0 rounded-lg font-medium transition-colors mb-1 ${
               collapsed ? "justify-center p-2" : "gap-3 px-3 py-2"
             } ${
               pathname === "/perfil"
@@ -222,19 +223,11 @@ export function Sidebar({
                 : "text-earth-800 hover:bg-earth-50 hover:text-primary-800"
             }`}
           >
-            <div className="w-9 h-9 rounded-full bg-primary-100 overflow-hidden flex items-center justify-center text-primary-800 font-bold text-sm flex-shrink-0">
-              {session.foto_perfil ? (
-                <img
-                  src={session.foto_perfil}
-                  alt={session.nome || "Perfil"}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                String(session.nome || "U")
-                  .charAt(0)
-                  .toUpperCase()
-              )}
-            </div>
+            <UserAvatar
+              src={session.foto_perfil}
+              name={session.nome}
+              className="w-9 h-9 min-w-9 min-h-9"
+            />
             {!collapsed && (
               <span className="truncate text-sm font-medium">
                 {session.nome || "Meu perfil"}

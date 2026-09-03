@@ -5,6 +5,7 @@ import Cropper from "react-easy-crop";
 import { updateProfile, deactivateAccount, changePassword } from "@/app/actions/user";
 import { Trash2, Check, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { UserAvatar } from "@/components/UserAvatar";
 
 // Utility to create a cropped image Blob from a source image and crop area
 const createImage = (url: string): Promise<HTMLImageElement> =>
@@ -125,6 +126,8 @@ export default function ProfileFormClient({ user }: { user: any }) {
     
     if (result?.error) {
       alert(result.error);
+    } else {
+      router.refresh();
     }
     
     setLoading(false);
@@ -134,13 +137,12 @@ export default function ProfileFormClient({ user }: { user: any }) {
     <>
       <form onSubmit={handleSubmit} className="space-y-8">
         <div className="flex items-center gap-6 mb-10 pb-8 border-b border-earth-100">
-          <div className="w-24 h-24 bg-primary-100 rounded-full flex items-center justify-center text-primary-800 font-bold text-4xl border-2 border-primary-200 relative group overflow-hidden flex-shrink-0">
-            {previewUrl ? (
-              <img src={previewUrl} alt={user.nome} className="w-full h-full object-cover" />
-            ) : (
-              user.nome.charAt(0).toUpperCase()
-            )}
-          </div>
+          <UserAvatar
+            src={previewUrl}
+            name={user.nome}
+            className="h-24 w-24 min-h-24 min-w-24 border-2 border-primary-200"
+            initialClassName="text-4xl"
+          />
           <div className="flex-grow">
             <div className="flex items-center gap-3">
               <label htmlFor="foto_perfil" className="inline-flex items-center gap-2 bg-earth-100 hover:bg-earth-200 text-earth-800 border border-earth-300 font-bold py-2 px-4 rounded-lg transition-colors text-sm cursor-pointer">

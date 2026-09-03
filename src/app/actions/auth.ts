@@ -195,13 +195,41 @@ export async function resetPassword(formData: FormData) {
     return { error: "Código inválido ou expirado. Solicite um novo." };
   }
 
-  const token_hash = createHash("sha256").update(`${user.id}:${code}`).digest("hex");
-  const record = await prisma.passwordResetToken.findUnique({
-    where: { token_hash },
+  const record = await prisma.passwordResetToken.findFirst({
+    where: {
+      user_id: user.id,
+      used: false,
+      expires_at: { gt: new Date() },
+    },
+    orderBy: { created_at: "desc" },
   });
 
-  if (!record || record.used || record.user_id !== user.id || record.expires_at < new Date()) {
+  if (!record) {
     return { error: "Código inválido ou expirado. Solicite um novo." };
+  }
+
+  if (record.tentativas >= 5) {
+    await prisma.passwordResetToken.update({
+      where: { id: record.id },
+      data: { used: true },
+    });
+    return { error: "Muitas tentativas incorretas. Solicite um novo código." };
+  }
+
+  const token_hash = createHash("sha256").update(`${user.id}:${code}`).digest("hex");
+  if (record.token_hash !== token_hash) {
+    const tentativas = record.tentativas + 1;
+    await prisma.passwordResetToken.update({
+      where: { id: record.id },
+      data: {
+        tentativas,
+        used: tentativas >= 5,
+      },
+    });
+    if (tentativas >= 5) {
+      return { error: "Muitas tentativas incorretas. Solicite um novo código." };
+    }
+    return { error: `Código inválido. Você tem ${5 - tentativas} tentativa(s) restante(s).` };
   }
 
   const senha_hash = await bcrypt.hash(nova_senha, 10);

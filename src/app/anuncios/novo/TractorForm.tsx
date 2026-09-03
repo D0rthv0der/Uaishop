@@ -194,7 +194,7 @@ export default function TractorForm({
         const videoData = new FormData();
         videoData.append("video", videoFile);
         const videoResult = await attachTractorVideo(result.id, videoData);
-        if (videoResult?.error) {
+        if ("error" in videoResult) {
           router.push(`/anuncios/${result.id}`);
           router.refresh();
           return;

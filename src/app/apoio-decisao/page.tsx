@@ -16,10 +16,10 @@ export default async function ApoioDecisaoPage() {
   });
 
   return (
-    <div className="bg-earth-50 min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+    <div className="bg-earth-50 min-h-screen py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-10 max-w-2xl mx-auto">
-          <h1 className="text-3xl font-extrabold text-earth-900 mb-3">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900 mb-3">
             Apoio à Decisão
           </h1>
           <p className="text-earth-600">

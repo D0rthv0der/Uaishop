@@ -36,9 +36,9 @@ export default async function CompararPage({
     .slice(0, 3);
 
   return (
-    <div className="bg-earth-100 min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+    <div className="bg-earth-100 min-h-screen py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-extrabold text-earth-900 mb-6">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900 mb-6">
           Comparador de Tratores
         </h1>
         <p className="text-earth-600 mb-8 max-w-3xl">

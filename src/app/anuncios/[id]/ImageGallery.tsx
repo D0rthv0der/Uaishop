@@ -12,7 +12,7 @@ export default function ImageGallery({ images }: { images: Image[] }) {
 
   if (!images || images.length === 0) {
     return (
-      <div className="w-full h-96 bg-earth-200 flex items-center justify-center rounded-lg">
+      <div className="w-full h-56 sm:h-80 lg:h-[400px] bg-earth-200 flex items-center justify-center rounded-lg">
         <span className="text-earth-500 font-medium">Sem imagens disponíveis</span>
       </div>
     );
@@ -21,7 +21,7 @@ export default function ImageGallery({ images }: { images: Image[] }) {
   return (
     <div className="flex flex-col gap-4">
       {/* Main Image */}
-      <div className="relative w-full h-[400px] bg-earth-900 rounded-lg overflow-hidden flex items-center justify-center">
+      <div className="relative w-full h-56 sm:h-80 lg:h-[400px] bg-earth-900 rounded-lg overflow-hidden flex items-center justify-center">
         <img
           src={images[currentIndex].image_url}
           alt={`Foto ${currentIndex + 1}`}

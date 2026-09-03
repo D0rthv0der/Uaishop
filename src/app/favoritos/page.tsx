@@ -40,7 +40,7 @@ export default async function FavoritosPage() {
   }));
 
   return (
-    <div className="p-8 max-w-7xl mx-auto w-full">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
       <div className="mb-8">
         <h1 className="text-3xl font-extrabold text-earth-900">Meus Favoritos</h1>
         <p className="text-earth-500 mt-1">

@@ -346,17 +346,18 @@ export default function TractorForm({
                 <div key={index} className="relative group rounded-lg overflow-hidden border border-earth-200 aspect-square bg-earth-100 flex items-center justify-center">
                   <img src={url} alt={`Preview ${index + 1}`} className="object-cover w-full h-full" />
                   
-                  {/* Overlay Escuro no Hover */}
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <button 
-                      type="button" 
-                      onClick={(e) => { e.stopPropagation(); removeFile(index); }}
-                      className="bg-red-500 hover:bg-red-600 text-white p-2 rounded-full transform scale-90 group-hover:scale-100 transition-all shadow-md"
-                      title="Remover foto"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFile(index);
+                    }}
+                    className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2.5 rounded-full shadow-md"
+                    title="Remover foto"
+                    aria-label={`Remover foto ${index + 1}`}
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
               ))}
             </div>

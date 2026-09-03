@@ -42,19 +42,19 @@ export default async function AnuncioDetalhePage({
           
           <div className="grid grid-cols-1 lg:grid-cols-2">
             {/* Galeria de Imagens */}
-            <div className="p-6 border-b lg:border-b-0 lg:border-r border-earth-200">
+            <div className="p-4 sm:p-6 border-b lg:border-b-0 lg:border-r border-earth-200">
               <ImageGallery images={tractor.images} />
               <TractorVideoPlayer videos={tractor.videos} />
             </div>
 
             {/* Informações Principais */}
-            <div className="p-6 flex flex-col">
+            <div className="p-4 sm:p-6 flex flex-col">
               <div className="mb-2 text-sm font-bold text-accent-600 uppercase tracking-wide">
                 {tractor.model.brand.nome} • {tractor.model.nome}
               </div>
-              <h1 className="text-3xl font-extrabold text-earth-900 mb-4">{tractor.titulo}</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900 mb-4">{tractor.titulo}</h1>
               
-              <div className="text-4xl font-extrabold text-primary-700 mb-6">
+              <div className="text-3xl sm:text-4xl font-extrabold text-primary-700 mb-6">
                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(tractor.preco)}
               </div>
 

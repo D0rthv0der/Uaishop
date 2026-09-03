@@ -144,10 +144,10 @@ export default function CatalogClient({
   );
 
   return (
-    <div className="p-8 max-w-7xl mx-auto w-full">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-earth-900">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900">
             Catálogo de Tratores
           </h1>
           <p className="text-earth-500 mt-1">
@@ -262,7 +262,7 @@ export default function CatalogClient({
                   <button
                     type="button"
                     onClick={() => handleFavorite(tractor.id)}
-                    className={`absolute top-3 right-3 bg-white/90 hover:bg-white w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors ${
+                    className={`absolute top-3 right-3 bg-white/90 hover:bg-white w-11 h-11 rounded-full flex items-center justify-center shadow-sm transition-colors ${
                       isFav ? "text-red-500" : "text-earth-400 hover:text-red-500"
                     }`}
                     aria-label={isFav ? "Remover dos favoritos" : "Favoritar"}
@@ -354,7 +354,7 @@ export default function CatalogClient({
               <button
                 type="button"
                 onClick={() => setShowFilters(false)}
-                className="text-earth-400 hover:text-earth-700"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-earth-400 hover:text-earth-700 hover:bg-earth-50"
                 aria-label="Fechar"
               >
                 <X className="w-5 h-5" />

@@ -4,8 +4,9 @@ import { useState } from "react";
 import { resetPassword } from "@/app/actions/auth";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Tractor, ArrowRight, Eye, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
+import { PasswordField } from "@/components/PasswordField";
 
 function ResetForm() {
   const router = useRouter();
@@ -65,25 +66,23 @@ function ResetForm() {
         </div>
       )}
 
-      <div className="relative">
-        <label htmlFor="nova_senha" className="block text-sm font-bold text-earth-800 mb-1">Nova Senha *</label>
-        <input
-          id="nova_senha" name="nova_senha" type="password" required
-          className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors"
-          placeholder="••••••••"
-        />
-        <Eye className="absolute right-4 top-10 w-5 h-5 text-earth-400 cursor-pointer" />
-      </div>
+      <PasswordField
+        id="nova_senha"
+        name="nova_senha"
+        label="Nova Senha *"
+        required
+        placeholder="••••••••"
+        className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors pr-12"
+      />
 
-      <div className="relative">
-        <label htmlFor="confirmacao" className="block text-sm font-bold text-earth-800 mb-1">Confirmar Nova Senha *</label>
-        <input
-          id="confirmacao" name="confirmacao" type="password" required
-          className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors"
-          placeholder="••••••••"
-        />
-        <Eye className="absolute right-4 top-10 w-5 h-5 text-earth-400 cursor-pointer" />
-      </div>
+      <PasswordField
+        id="confirmacao"
+        name="confirmacao"
+        label="Confirmar Nova Senha *"
+        required
+        placeholder="••••••••"
+        className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors pr-12"
+      />
 
       <button
         type="submit"

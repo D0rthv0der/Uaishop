@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { registerAction } from "@/app/actions/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Camera, Pencil, Eye, ArrowRight } from "lucide-react";
+import { Camera, Pencil, ArrowRight } from "lucide-react";
 import { LegalModal } from "@/components/LegalModal";
+import { PasswordField } from "@/components/PasswordField";
 
 const DRAFT_KEY = "uaishop-register-draft";
 
@@ -238,25 +239,23 @@ export default function RegisterPage() {
                 />
               </div>
 
-              <div className="relative">
-                <label htmlFor="senha" className="block text-sm font-bold text-earth-800 mb-1.5">Senha *</label>
-                <input
-                  id="senha" name="senha" type="password" required
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm pr-12"
-                  placeholder="••••••••"
-                />
-                <Eye className="absolute right-4 top-[38px] w-5 h-5 text-earth-400 cursor-pointer hover:text-earth-600 transition-colors" />
-              </div>
+              <PasswordField
+                id="senha"
+                name="senha"
+                label="Senha *"
+                required
+                placeholder="••••••••"
+                className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm pr-12"
+              />
 
-              <div className="relative">
-                <label htmlFor="confirmacao" className="block text-sm font-bold text-earth-800 mb-1.5">Confirmar Senha *</label>
-                <input
-                  id="confirmacao" name="confirmacao" type="password" required
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm pr-12"
-                  placeholder="••••••••"
-                />
-                <Eye className="absolute right-4 top-[38px] w-5 h-5 text-earth-400 cursor-pointer hover:text-earth-600 transition-colors" />
-              </div>
+              <PasswordField
+                id="confirmacao"
+                name="confirmacao"
+                label="Confirmar Senha *"
+                required
+                placeholder="••••••••"
+                className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm pr-12"
+              />
             </div>
 
             <div className="flex items-start mt-6 bg-white p-4 rounded-xl border border-earth-200 shadow-sm">
@@ -266,26 +265,34 @@ export default function RegisterPage() {
                   className="w-5 h-5 text-primary-600 border-earth-300 rounded focus:ring-primary-500"
                 />
               </div>
-              <div className="ml-3 text-sm">
-                <label htmlFor="termos" className="font-medium text-earth-700 leading-relaxed">
+              <div className="ml-3 text-sm font-medium text-earth-700 leading-relaxed">
+                <label htmlFor="termos" className="cursor-pointer">
                   Eu li e concordo com os{" "}
-                  <button
-                    type="button"
-                    onClick={() => setLegalDoc("termos")}
-                    className="text-primary-700 font-bold hover:underline"
-                  >
-                    Termos de Uso
-                  </button>{" "}
-                  e a{" "}
-                  <button
-                    type="button"
-                    onClick={() => setLegalDoc("privacidade")}
-                    className="text-primary-700 font-bold hover:underline"
-                  >
-                    Política de Privacidade
-                  </button>{" "}
-                  do UaiShop.
                 </label>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setLegalDoc("termos");
+                  }}
+                  className="text-primary-700 font-bold hover:underline"
+                >
+                  Termos de Uso
+                </button>{" "}
+                e a{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setLegalDoc("privacidade");
+                  }}
+                  className="text-primary-700 font-bold hover:underline"
+                >
+                  Política de Privacidade
+                </button>{" "}
+                do UaiShop.
               </div>
             </div>
 
@@ -299,13 +306,13 @@ export default function RegisterPage() {
               </button>
             </div>
           </form>
-          <LegalModal
-            open={legalDoc !== null}
-            doc={legalDoc}
-            onClose={() => setLegalDoc(null)}
-          />
         </div>
       </div>
+      <LegalModal
+        open={legalDoc !== null}
+        doc={legalDoc}
+        onClose={() => setLegalDoc(null)}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
 import { displayPersonName, formatPhoneBR, personNameFields, phoneDigits } from "@/lib/validations";
 import { PhoneField } from "@/components/PhoneField";
+import { changePassword } from "@/app/actions/user";
 
 // Utility to create a cropped image Blob
 const createImage = (url: string): Promise<HTMLImageElement> =>
@@ -309,7 +310,6 @@ function PasswordChangeForm() {
         onSubmit={async (e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
-          const { changePassword } = await import("@/app/actions/user");
           const result = await changePassword(fd);
           if (result?.error) {
             alert(result.error);

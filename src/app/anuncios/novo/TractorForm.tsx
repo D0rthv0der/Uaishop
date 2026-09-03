@@ -182,14 +182,14 @@ export default function TractorForm({
       setStatus("Publicando anúncio...");
       const result = await createTractor(formData);
 
-      if (result?.error) {
+      if ("error" in result) {
         setError(result.error);
         setLoading(false);
         setStatus("");
         return;
       }
 
-      if (videoFile instanceof File && videoFile.size > 0 && result?.id) {
+      if (videoFile instanceof File && videoFile.size > 0) {
         setStatus("Enviando vídeo...");
         const videoData = new FormData();
         videoData.append("video", videoFile);
@@ -201,7 +201,7 @@ export default function TractorForm({
         }
       }
 
-      router.push(result?.id ? `/anuncios/${result.id}` : "/");
+      router.push(`/anuncios/${result.id}`);
       router.refresh();
     } catch {
       setError("Não foi possível enviar o anúncio. Tente fotos menores ou um vídeo de até 15 MB.");

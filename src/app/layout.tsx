@@ -32,7 +32,11 @@ export const metadata: Metadata = {
   title: "UaiShop — Tratores agrícolas",
   description: siteDescription,
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/images/uaishop-logo.png", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png" }],
   },
   openGraph: {
     title: "UaiShop — Tratores agrícolas",

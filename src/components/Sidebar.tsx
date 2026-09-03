@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
@@ -16,6 +17,13 @@ import {
   Menu,
   X,
 } from "lucide-react";
+
+type NavItem = {
+  name: string;
+  href: string;
+  icon: React.ReactNode;
+  locked?: boolean;
+};
 
 function ChevronIcon({ direction }: { direction: "left" | "right" }) {
   return (
@@ -80,6 +88,7 @@ export function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const [ready, setReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [lockedFeature, setLockedFeature] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -89,6 +98,7 @@ export function Sidebar({
 
   useEffect(() => {
     setMobileOpen(false);
+    setLockedFeature(null);
   }, [pathname]);
 
   useEffect(() => {
@@ -104,6 +114,20 @@ export function Sidebar({
     };
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!lockedFeature) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLockedFeature(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [lockedFeature]);
+
   function toggleCollapsed() {
     setCollapsed((prev) => {
       const next = !prev;
@@ -114,7 +138,8 @@ export function Sidebar({
 
   if (pathname.startsWith("/auth")) return null;
 
-  let navItems: { name: string; href: string; icon: React.ReactNode }[] = [];
+  const guest = !session;
+  let navItems: NavItem[] = [];
 
   if (session?.isAdmin) {
     navItems = [
@@ -136,26 +161,27 @@ export function Sidebar({
         name: "Comparação",
         href: "/comparar",
         icon: <ArrowLeftRight className="w-5 h-5" />,
+        locked: guest,
       },
       {
         name: "Recomendações",
         href: "/apoio-decisao",
         icon: <Lightbulb className="w-5 h-5" />,
+        locked: guest,
       },
-    ];
-
-    if (session) {
-      navItems.push({
+      {
         name: "Meus Anúncios",
         href: "/anuncios",
         icon: <Megaphone className="w-5 h-5" />,
-      });
-      navItems.push({
+        locked: guest,
+      },
+      {
         name: "Favoritos",
         href: "/favoritos",
         icon: <Heart className="w-5 h-5" />,
-      });
-    }
+        locked: guest,
+      },
+    ];
   }
 
   const logoHref = session?.isAdmin ? "/admin/marcas" : "/";
@@ -262,25 +288,50 @@ export function Sidebar({
                 ? pathname === "/"
                 : pathname === item.href ||
                   (item.href !== "/" && pathname.startsWith(item.href + "/"));
+            const itemClass = `flex items-center min-h-11 rounded-lg font-medium transition-colors w-full text-left ${
+              collapsed
+                ? "md:justify-center md:px-0 px-4 py-3 gap-3"
+                : "gap-3 px-4 py-3"
+            } ${
+              item.locked
+                ? "text-earth-300 hover:bg-earth-50 hover:text-earth-400"
+                : isActive
+                  ? `bg-primary-50 text-primary-800 ${
+                      collapsed ? "md:border-r-0 border-r-4 border-primary-700" : "border-r-4 border-primary-700"
+                    }`
+                  : "text-earth-600 hover:bg-earth-50 hover:text-earth-900"
+            }`;
+            const content = (
+              <>
+                <span className={`flex-shrink-0 ${item.locked ? "opacity-40" : ""}`}>
+                  {item.icon}
+                </span>
+                {showLabels && <span className="truncate">{item.name}</span>}
+              </>
+            );
+
+            if (item.locked) {
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  title={`${item.name} — faça login para liberar`}
+                  onClick={() => setLockedFeature(item.name)}
+                  className={itemClass}
+                >
+                  {content}
+                </button>
+              );
+            }
+
             return (
               <Link
                 key={item.name}
                 href={item.href}
                 title={item.name}
-                className={`flex items-center min-h-11 rounded-lg font-medium transition-colors ${
-                  collapsed
-                    ? "md:justify-center md:px-0 px-4 py-3 gap-3"
-                    : "gap-3 px-4 py-3"
-                } ${
-                  isActive
-                    ? `bg-primary-50 text-primary-800 ${
-                        collapsed ? "md:border-r-0 border-r-4 border-primary-700" : "border-r-4 border-primary-700"
-                      }`
-                    : "text-earth-600 hover:bg-earth-50 hover:text-earth-900"
-                }`}
+                className={itemClass}
               >
-                <span className="flex-shrink-0">{item.icon}</span>
-                {showLabels && <span className="truncate">{item.name}</span>}
+                {content}
               </Link>
             );
           })}
@@ -325,6 +376,58 @@ export function Sidebar({
           </div>
         )}
       </aside>
+
+      {lockedFeature &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50"
+            onClick={() => setLockedFeature(null)}
+            role="presentation"
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="auth-required-title"
+              className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 sm:p-8 relative"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setLockedFeature(null)}
+                className="absolute top-4 right-4 p-2 rounded-lg text-earth-500 hover:bg-earth-100"
+                aria-label="Fechar"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <h2
+                id="auth-required-title"
+                className="text-2xl font-black text-earth-900 mb-2 pr-10"
+              >
+                Entre para liberar
+              </h2>
+              <p className="text-earth-600 text-base mb-6">
+                Para acessar <strong>{lockedFeature}</strong>, faça login ou crie
+                sua conta.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Link
+                  href="/auth/login"
+                  className="flex-1 text-center py-3 px-4 rounded-xl text-sm font-bold text-white bg-primary-700 hover:bg-primary-800 transition-colors"
+                >
+                  Entrar
+                </Link>
+                <Link
+                  href="/auth/register"
+                  className="flex-1 text-center py-3 px-4 rounded-xl text-sm font-bold text-primary-800 bg-primary-50 hover:bg-primary-100 transition-colors"
+                >
+                  Criar conta
+                </Link>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }

@@ -39,7 +39,29 @@ export async function sendMail({
   }
 }
 
+function emailAssetOrigin() {
+  const raw = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
+  try {
+    const url = new URL(raw);
+    const host = url.hostname;
+    if (
+      host === "localhost" ||
+      host.endsWith(".local") ||
+      host.startsWith("127.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("10.") ||
+      host.startsWith("100.")
+    ) {
+      return "https://uaishop.net.br";
+    }
+    return url.origin;
+  } catch {
+    return "https://uaishop.net.br";
+  }
+}
+
 export function resetPasswordEmailHtml(code: string, userName: string) {
+  const logoUrl = `${emailAssetOrigin()}/images/uaishop-logo.png`;
   return `
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -50,8 +72,9 @@ export function resetPasswordEmailHtml(code: string, userName: string) {
       <table width="100%" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e7e5e4;overflow:hidden;">
         
         <tr>
-          <td style="background:#15803d;padding:28px 32px;text-align:center;">
-            <span style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:-0.5px;">UaiShop</span>
+          <td style="background:#15803d;padding:24px 32px;text-align:center;">
+            <img src="${logoUrl}" width="56" height="56" alt="UaiShop" style="display:block;margin:0 auto 12px;border:0;outline:none;text-decoration:none;border-radius:14px;background:#fafaf9;" />
+            <span style="font-size:26px;font-weight:900;color:#ffffff;letter-spacing:-0.5px;">UaiShop</span>
           </td>
         </tr>
 

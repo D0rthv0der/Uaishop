@@ -98,6 +98,9 @@ export default function LoginPage() {
           </div>
 
           <form className="space-y-6" onSubmit={handleSubmit}>
+            <button type="submit" tabIndex={-1} className="sr-only">
+              Entrar
+            </button>
             <Suspense>
               <ResetSuccessNotice />
             </Suspense>
@@ -142,7 +145,7 @@ export default function LoginPage() {
                 disabled={loading}
                 className="group relative w-full flex justify-center py-3.5 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-primary-700 hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-70 transition-all shadow-md hover:shadow-lg active:scale-[0.98]"
               >
-                {loading ? "Autenticando..." : "Entrar no Painel"}
+                {loading ? "Entrando..." : "Entrar"}
               </button>
             </div>
           </form>

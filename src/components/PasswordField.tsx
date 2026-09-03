@@ -16,6 +16,7 @@ export function PasswordField({
   labelExtra,
   id,
   className,
+  onKeyDown,
   ...props
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
@@ -33,6 +34,13 @@ export function PasswordField({
         type={visible ? "text" : "password"}
         className={className}
         {...props}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented) return;
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
       />
       <button
         type="button"

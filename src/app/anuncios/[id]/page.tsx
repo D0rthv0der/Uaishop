@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import ImageGallery from "./ImageGallery";
-import TractorVideoPlayer from "./TractorVideoPlayer";
 import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
 import { formatLocalizacao } from "@/lib/estados";
@@ -44,8 +43,7 @@ export default async function AnuncioDetalhePage({
           <div className="grid grid-cols-1 lg:grid-cols-2">
             {/* Galeria de Imagens */}
             <div className="p-4 sm:p-6 border-b lg:border-b-0 lg:border-r border-earth-200">
-              <ImageGallery images={tractor.images} />
-              <TractorVideoPlayer videos={tractor.videos} />
+              <ImageGallery images={tractor.images} videos={tractor.videos} />
             </div>
 
             {/* Informações Principais */}

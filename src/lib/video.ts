@@ -86,6 +86,20 @@ function vimeoIdFromUrl(url: URL): string | null {
   return null;
 }
 
+export function getVideoThumbnail(videoUrl: string): string | null {
+  try {
+    const parsed = videoUrl.startsWith("/") ? null : new URL(videoUrl);
+    if (!parsed) return null;
+    const youtubeId = youtubeIdFromUrl(parsed);
+    if (youtubeId) {
+      return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function getVideoPlayback(videoUrl: string): VideoPlayback {
   if (videoUrl.startsWith("/")) {
     return { type: "file", src: videoUrl };

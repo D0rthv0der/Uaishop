@@ -241,16 +241,23 @@ export default function CatalogClient({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {tractors.map((tractor) => {
             const isFav = favIds.includes(tractor.id);
+            const title = `${tractor.model.brand.nome} ${tractor.model.nome}`;
             return (
-              <div
+              <article
                 key={tractor.id}
-                className="bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden flex flex-col hover:shadow-md transition-all group"
+                className="relative bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden flex flex-col hover:shadow-md hover:border-primary-200 transition-all group"
               >
+                <Link
+                  href={`/anuncios/${tractor.id}`}
+                  className="absolute inset-0 z-0 rounded-xl"
+                  aria-label={`Ver anúncio ${title}`}
+                />
+                <div className="relative z-10 pointer-events-none flex flex-col flex-grow">
                 <div className="h-56 bg-earth-100 relative overflow-hidden">
                   {tractor.images.length > 0 ? (
                     <img
                       src={tractor.images[0].image_url}
-                      alt={tractor.titulo}
+                      alt={title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                   ) : (
@@ -262,7 +269,7 @@ export default function CatalogClient({
                   <button
                     type="button"
                     onClick={() => handleFavorite(tractor.id)}
-                    className={`absolute top-3 right-3 bg-white/90 hover:bg-white w-11 h-11 rounded-full flex items-center justify-center shadow-sm transition-colors ${
+                    className={`pointer-events-auto absolute top-3 right-3 bg-white/90 hover:bg-white w-11 h-11 rounded-full flex items-center justify-center shadow-sm transition-colors ${
                       isFav ? "text-red-500" : "text-earth-400 hover:text-red-500"
                     }`}
                     aria-label={isFav ? "Remover dos favoritos" : "Favoritar"}
@@ -275,7 +282,7 @@ export default function CatalogClient({
 
                 <div className="p-5 flex-grow flex flex-col">
                   <h3 className="text-xl font-bold text-earth-900 line-clamp-2 leading-tight mb-1">
-                    {tractor.model.brand.nome} {tractor.model.nome}
+                    {title}
                   </h3>
                   <div className="text-sm text-earth-500 flex items-center gap-1.5 mb-4">
                     <MapPin className="w-4 h-4 text-earth-400" />{" "}
@@ -314,27 +321,20 @@ export default function CatalogClient({
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-end pt-4 border-t border-earth-100">
-                    <div>
-                      <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">
-                        Preço
-                      </div>
-                      <div className="text-2xl font-black text-primary-700 leading-none">
-                        {new Intl.NumberFormat("pt-BR", {
-                          style: "currency",
-                          currency: "BRL",
-                        }).format(tractor.preco)}
-                      </div>
+                  <div className="pt-4 border-t border-earth-100">
+                    <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">
+                      Preço
                     </div>
-                    <Link
-                      href={`/anuncios/${tractor.id}`}
-                      className="text-sm font-bold text-primary-700 hover:text-primary-800 bg-primary-50 hover:bg-primary-100 px-4 py-2 rounded-lg transition-colors"
-                    >
-                      Ver Mais
-                    </Link>
+                    <div className="text-2xl font-black text-primary-700 leading-none">
+                      {new Intl.NumberFormat("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      }).format(tractor.preco)}
+                    </div>
                   </div>
                 </div>
-              </div>
+                </div>
+              </article>
             );
           })}
         </div>

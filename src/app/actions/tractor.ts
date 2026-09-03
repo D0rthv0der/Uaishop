@@ -5,8 +5,7 @@ import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { upsertCidade } from "@/lib/geo";
 import { saveUploadBuffer, saveUploadFile } from "@/lib/storage";
-import { hashImageBytes, hashImageFile } from "@/lib/imageHash";
-import { validateTractorImage } from "@/lib/validateTractorImage";
+import { hashImageBytes } from "@/lib/imageHash";
 import { Prisma } from "@prisma/client";
 import { notifyPriceDropForTractor } from "@/lib/priceMonitor";
 import { validateVideoFile } from "@/lib/video";
@@ -52,9 +51,6 @@ export async function attachTractorVideo(tractorId: string, formData: FormData) 
   const result = await persistOptionalVideos(tractorId, formData);
   if ("error" in result) return result;
 
-  revalidatePath("/");
-  revalidatePath("/anuncios");
-  revalidatePath(`/anuncios/${tractorId}`);
   return { success: true };
 }
 
@@ -181,8 +177,7 @@ export async function createTractor(
     throw error;
   }
 
-  revalidatePath("/");
-  revalidatePath("/anuncios");
+  console.log("[uaishop] createTractor ok", tractor.id);
   return { success: true, id: tractor.id };
 }
 
@@ -192,15 +187,11 @@ export async function checkTractorPhoto(formData: FormData) {
     return { ok: false as const, error: "Você precisa estar autenticado." };
   }
 
-  const file = formData.get("foto");
-  if (!(file instanceof File) || file.size === 0) {
-    return { ok: false as const, error: "Nenhuma foto enviada." };
+  const hash = String(formData.get("hash") || "");
+  if (!/^[a-f0-9]{64}$/i.test(hash)) {
+    return { ok: false as const, error: "Não foi possível verificar a foto." };
   }
 
-  const photoCheck = await validateTractorImage(file);
-  if (!photoCheck.ok) return photoCheck;
-
-  const hash = await hashImageFile(file);
   const duplicated = await prisma.tractorImage.findUnique({
     where: { content_hash: hash },
     select: { id: true },
@@ -209,7 +200,7 @@ export async function checkTractorPhoto(formData: FormData) {
   if (duplicated) {
     return {
       ok: false as const,
-      error: `A foto "${file.name}" já foi usada em outro anúncio. Envie fotos originais.`,
+      error: "Esta foto já foi usada em outro anúncio. Envie fotos originais.",
     };
   }
 

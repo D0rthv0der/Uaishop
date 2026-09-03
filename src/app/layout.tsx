@@ -15,12 +15,29 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
+const siteDescription =
+  "Plataforma de intermediação de anúncios de tratores agrícolas para pequenos e médios produtores rurais.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "UaiShop — Tratores agrícolas",
-  description:
-    "Plataforma de intermediação de anúncios de tratores agrícolas para pequenos e médios produtores rurais.",
+  description: siteDescription,
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
+  openGraph: {
+    title: "UaiShop — Tratores agrícolas",
+    description: siteDescription,
+    url: siteUrl,
+    siteName: "UaiShop",
+    locale: "pt_BR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "UaiShop — Tratores agrícolas",
+    description: siteDescription,
   },
 };
 

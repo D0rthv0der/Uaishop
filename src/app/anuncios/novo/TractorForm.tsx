@@ -2,8 +2,9 @@
 
 import { useState, useRef } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
-import { checkTractorPhoto, createTractor } from "@/app/actions/tractor";
+import { checkTractorPhoto, createTractor, attachTractorVideo } from "@/app/actions/tractor";
 import { hashImageFile } from "@/lib/imageHash";
+import { compressImage } from "@/lib/compressImage";
 import { useRouter } from "next/navigation";
 import { Loader2, UploadCloud, X } from "lucide-react";
 import LocationFields from "@/components/LocationFields";
@@ -44,6 +45,7 @@ export default function TractorForm({
   const [modelos, setModelos] = useState<Modelo[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
 
   // Galeria de Imagens State
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -168,35 +170,43 @@ export default function TractorForm({
     }
 
     const formData = new FormData(e.currentTarget);
-    const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
     const videoFile = formData.get("video");
-    const extraVideo =
-      videoFile instanceof File && videoFile.size > 0 ? videoFile.size : 0;
-    if (totalBytes + extraVideo > 38 * 1024 * 1024) {
-      setError("Fotos e vídeo juntos passam do limite de envio. Reduza o tamanho e tente novamente.");
-      setLoading(false);
-      return;
-    }
-    
-    // Remover qualquer input "fotos" que exista no form e injetar nosso state
+    formData.delete("video");
     formData.delete("fotos");
-    selectedFiles.forEach(file => {
-      formData.append("fotos", file);
-    });
+
+    setStatus("Preparando fotos...");
+    const compressed = await Promise.all(selectedFiles.map(compressImage));
+    compressed.forEach((file) => formData.append("fotos", file));
 
     try {
+      setStatus("Publicando anúncio...");
       const result = await createTractor(formData);
 
       if (result?.error) {
         setError(result.error);
         setLoading(false);
-      } else {
-        router.push("/");
-        router.refresh();
+        setStatus("");
+        return;
       }
+
+      if (videoFile instanceof File && videoFile.size > 0 && result?.id) {
+        setStatus("Enviando vídeo...");
+        const videoData = new FormData();
+        videoData.append("video", videoFile);
+        const videoResult = await attachTractorVideo(result.id, videoData);
+        if (videoResult?.error) {
+          router.push(`/anuncios/${result.id}`);
+          router.refresh();
+          return;
+        }
+      }
+
+      router.push(result?.id ? `/anuncios/${result.id}` : "/");
+      router.refresh();
     } catch {
-      setError("Não foi possível enviar o anúncio. Verifique o tamanho das fotos e do vídeo (máximo 40 MB no total) e tente novamente.");
+      setError("Não foi possível enviar o anúncio. Tente fotos menores ou um vídeo de até 15 MB.");
       setLoading(false);
+      setStatus("");
     }
   }
 
@@ -345,7 +355,10 @@ export default function TractorForm({
               Verificando fotos...
             </>
           ) : loading ? (
-            "Publicando Anúncio..."
+            <>
+              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              {status || "Publicando anúncio..."}
+            </>
           ) : (
             "Publicar Anúncio Agora"
           )}

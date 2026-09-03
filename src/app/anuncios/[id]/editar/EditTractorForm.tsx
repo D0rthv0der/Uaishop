@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
-import { updateTractor } from "@/app/actions/tractor";
+import { attachTractorVideo, updateTractor } from "@/app/actions/tractor";
 import { useRouter } from "next/navigation";
 import LocationFields from "@/components/LocationFields";
 import VideoFields from "@/components/VideoFields";
@@ -77,16 +77,34 @@ export default function EditTractorForm({
 
     const formData = new FormData(e.currentTarget);
     formData.set("id", tractor.id);
+    const videoFile = formData.get("video");
+    formData.delete("video");
 
-    const result = await updateTractor(formData);
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await updateTractor(formData);
+      if (result?.error) {
+        setError(result.error);
+        setLoading(false);
+        return;
+      }
+
+      if (videoFile instanceof File && videoFile.size > 0) {
+        const videoData = new FormData();
+        videoData.append("video", videoFile);
+        const videoResult = await attachTractorVideo(tractor.id, videoData);
+        if (videoResult?.error) {
+          setError(videoResult.error);
+          setLoading(false);
+          return;
+        }
+      }
+
+      router.push("/anuncios");
+      router.refresh();
+    } catch {
+      setError("Não foi possível salvar. Se incluiu vídeo, tente um arquivo menor.");
       setLoading(false);
-      return;
     }
-
-    router.push("/anuncios");
-    router.refresh();
   }
 
   return (

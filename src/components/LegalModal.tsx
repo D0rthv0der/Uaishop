@@ -61,13 +61,6 @@ export function LegalModal({
           Última atualização: 10 de Junho de 2026
         </p>
         <LegalDocument doc={doc} />
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-8 w-full py-3 rounded-xl bg-primary-800 text-white font-bold hover:bg-primary-900"
-        >
-          Fechar e voltar ao cadastro
-        </button>
       </div>
     </div>,
     document.body

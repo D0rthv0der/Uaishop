@@ -4,6 +4,7 @@ import { useState } from "react";
 import { loginAction } from "@/app/actions/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { PasswordField } from "@/components/PasswordField";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -113,22 +114,19 @@ export default function LoginPage() {
                   placeholder="seu@email.com"
                 />
               </div>
-              <div>
-                <div className="flex justify-between items-center mb-1.5">
-                  <label htmlFor="senha" className="block text-sm font-bold text-earth-800">Senha</label>
+              <PasswordField
+                id="senha"
+                name="senha"
+                label="Senha"
+                required
+                placeholder="••••••••"
+                className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm pr-12"
+                labelExtra={
                   <Link href="/auth/esqueci-senha" className="text-sm font-bold text-primary-600 hover:text-primary-800 transition-colors">
                     Esqueceu a senha?
                   </Link>
-                </div>
-                <input
-                  id="senha" 
-                  name="senha" 
-                  type="password" 
-                  required
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
-                  placeholder="••••••••"
-                />
-              </div>
+                }
+              />
             </div>
 
             <div className="pt-2">

@@ -8,10 +8,12 @@ type PasswordFieldProps = Omit<
   "type"
 > & {
   label: string;
+  labelExtra?: React.ReactNode;
 };
 
 export function PasswordField({
   label,
+  labelExtra,
   id,
   className,
   ...props
@@ -20,9 +22,12 @@ export function PasswordField({
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="block text-sm font-bold text-earth-800 mb-1.5">
-        {label}
-      </label>
+      <div className="flex justify-between items-center mb-1.5">
+        <label htmlFor={id} className="block text-sm font-bold text-earth-800">
+          {label}
+        </label>
+        {labelExtra}
+      </div>
       <input
         id={id}
         type={visible ? "text" : "password"}

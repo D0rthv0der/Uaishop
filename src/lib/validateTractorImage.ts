@@ -98,6 +98,12 @@ export async function validateTractorImage(file: File): Promise<TractorImageChec
     };
   }
 
+  // CLIP carrega um modelo pesado no Node e trava o site no servidor
+  // (túnel Cloudflare). Só liga se ENABLE_CLIP_PHOTO_CHECK=true.
+  if (process.env.ENABLE_CLIP_PHOTO_CHECK !== "true") {
+    return { ok: true };
+  }
+
   const tmpPath = path.join(
     os.tmpdir(),
     `uaishop-img-${randomUUID()}${extensionFor(file)}`

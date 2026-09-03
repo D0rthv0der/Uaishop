@@ -2,9 +2,11 @@
 
 import { useState, useRef } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
-import { checkTractorPhoto, createTractor, attachTractorVideo } from "@/app/actions/tractor";
+import { checkTractorPhoto } from "@/app/actions/tractor";
 import { hashImageFile } from "@/lib/imageHash";
 import { compressImage } from "@/lib/compressImage";
+import { postFormData } from "@/lib/publishClient";
+import { MAX_VIDEO_BYTES } from "@/lib/video";
 import { useRouter } from "next/navigation";
 import { Loader2, UploadCloud, X } from "lucide-react";
 import LocationFields from "@/components/LocationFields";
@@ -95,7 +97,7 @@ export default function TractorForm({
         hashesThisRound.add(hash);
 
         const formData = new FormData();
-        formData.append("foto", file);
+        formData.append("hash", hash);
         const result = await checkTractorPhoto(formData);
 
         if (result.ok) {
@@ -174,16 +176,29 @@ export default function TractorForm({
     formData.delete("video");
     formData.delete("fotos");
 
+    if (videoFile instanceof File && videoFile.size > MAX_VIDEO_BYTES) {
+      setError("O vídeo pode ter no máximo 60 MB.");
+      setLoading(false);
+      return;
+    }
+
     setStatus("Preparando fotos...");
     const compressed = await Promise.all(selectedFiles.map(compressImage));
     compressed.forEach((file) => formData.append("fotos", file));
 
     try {
       setStatus("Publicando anúncio...");
-      const result = await createTractor(formData);
+      const result = await postFormData<{ error?: string; id?: string }>(
+        "/anuncios/novo/enviar",
+        formData,
+        60_000
+      );
 
-      if ("error" in result) {
-        setError(result.error);
+      if (result.error || !result.id) {
+        setError(
+          result.error ||
+            "Não foi possível publicar. Abra Meus anúncios para conferir."
+        );
         setLoading(false);
         setStatus("");
         return;
@@ -193,8 +208,12 @@ export default function TractorForm({
         setStatus("Enviando vídeo...");
         const videoData = new FormData();
         videoData.append("video", videoFile);
-        const videoResult = await attachTractorVideo(result.id, videoData);
-        if ("error" in videoResult) {
+        const videoResult = await postFormData<{ error?: string }>(
+          `/anuncios/${result.id}/video`,
+          videoData,
+          95_000
+        );
+        if (videoResult.error) {
           router.push(`/anuncios/${result.id}`);
           router.refresh();
           return;
@@ -204,7 +223,9 @@ export default function TractorForm({
       router.push(`/anuncios/${result.id}`);
       router.refresh();
     } catch {
-      setError("Não foi possível enviar o anúncio. Tente fotos menores ou um vídeo de até 60 MB.");
+      setError(
+        "Não foi possível enviar o anúncio. Confira em Meus anúncios se ele já foi criado."
+      );
       setLoading(false);
       setStatus("");
     }
@@ -297,7 +318,7 @@ export default function TractorForm({
               <UploadCloud className={`w-12 h-12 mx-auto mb-3 ${isDragging ? "text-primary-600" : "text-earth-400"}`} />
             )}
             <p className="text-earth-700 font-medium text-lg">
-              {checkingPhotos ? "Verificando se as fotos são de trator..." : "Clique ou arraste as fotos para cá"}
+              {checkingPhotos ? "Verificando as fotos..." : "Clique ou arraste as fotos para cá"}
             </p>
           <p className="text-earth-500 text-sm mt-1">
             {checkingPhotos

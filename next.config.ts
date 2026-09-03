@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["100.82.39.76"],
   serverExternalPackages: ["@xenova/transformers", "onnxruntime-node"],
   experimental: {
+    proxyClientMaxBodySize: "64mb",
     serverActions: {
       bodySizeLimit: "64mb",
     },

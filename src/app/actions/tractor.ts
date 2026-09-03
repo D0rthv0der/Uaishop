@@ -9,10 +9,7 @@ import { hashImageBytes, hashImageFile } from "@/lib/imageHash";
 import { validateTractorImage } from "@/lib/validateTractorImage";
 import { Prisma } from "@prisma/client";
 import { notifyPriceDropForTractor } from "@/lib/priceMonitor";
-import {
-  parseExternalVideoUrl,
-  validateVideoFile,
-} from "@/lib/video";
+import { validateVideoFile } from "@/lib/video";
 
 const DUPLICATE_PHOTO_ERROR =
   "Esta foto já foi usada em outro anúncio. Envie fotos originais para não publicar anúncios duplicados.";
@@ -21,20 +18,11 @@ async function saveVideoFile(file: File, tractorId: string) {
   const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "video.mp4";
   const fileName = `${tractorId}-video-${Date.now()}-${safeName}`;
   const buffer = Buffer.from(await file.arrayBuffer());
-  return saveUploadBuffer(buffer, fileName);
+  return saveUploadBuffer(buffer, fileName, "videos");
 }
 
 async function persistOptionalVideos(tractorId: string, formData: FormData) {
-  const link = String(formData.get("video_link") ?? "").trim();
   const file = formData.get("video");
-
-  if (link) {
-    const parsed = parseExternalVideoUrl(link);
-    if ("error" in parsed) return parsed;
-    await prisma.tractorVideo.create({
-      data: { tractor_id: tractorId, video_url: parsed.url },
-    });
-  }
 
   if (file instanceof File && file.size > 0) {
     const check = validateVideoFile(file);

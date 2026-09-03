@@ -64,15 +64,9 @@ export default function LoginPage() {
           </Link>
           
           <div className="mb-8">
-            <div className="inline-block px-3 py-1 bg-primary-500/20 backdrop-blur-md border border-primary-400/30 text-primary-100 rounded-full text-sm font-semibold mb-6">
-              O Maior Portal do Agro
-            </div>
-            <h1 className="text-5xl font-extrabold mb-6 leading-tight drop-shadow-lg">
+            <h1 className="text-5xl font-extrabold leading-tight drop-shadow-lg">
               A força do agronegócio,<br/>na palma da sua mão.
             </h1>
-            <p className="text-xl text-white/90 max-w-lg font-medium drop-shadow">
-              Conectando produtores rurais às melhores oportunidades em maquinário agrícola de todo o Brasil.
-            </p>
           </div>
         </div>
       </div>

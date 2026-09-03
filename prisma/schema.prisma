@@ -23,6 +23,7 @@ model User {
   favorites   Favorite[]
   tractors    Tractor[]
   notifications Notification[]
+  passwordResets PasswordResetToken[]
 }
 
 model Estado {
@@ -162,6 +163,16 @@ model Notification {
   tractor        Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
 
   @@index([user_id, lida, created_at])
+}
+
+model PasswordResetToken {
+  id         String   @id @default(cuid())
+  user_id    String
+  token_hash String   @unique
+  expires_at DateTime
+  used       Boolean  @default(false)
+  created_at DateTime @default(now())
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 model MonitoramentoPreco {

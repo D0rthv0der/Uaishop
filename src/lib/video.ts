@@ -9,8 +9,11 @@ export type VideoPlayback =
 export function parseExternalVideoUrl(
   raw: string
 ): { url: string } | { error: string } {
-  const value = raw.trim();
+  let value = raw.trim();
   if (!value) return { error: "Informe o link do vídeo." };
+  if (!/^https?:\/\//i.test(value)) {
+    value = `https://${value}`;
+  }
 
   let parsed: URL;
   try {

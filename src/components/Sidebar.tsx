@@ -13,7 +13,6 @@ import {
   Settings,
   LogOut,
 } from "lucide-react";
-import { NotificationBell } from "@/components/NotificationBell";
 
 function ChevronIcon({ direction }: { direction: "left" | "right" }) {
   return (
@@ -41,10 +40,8 @@ const STORAGE_KEY = "uaishop-sidebar-collapsed";
 
 export function Sidebar({
   session,
-  unreadNotifications = 0,
 }: {
   session: any;
-  unreadNotifications?: number;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -210,12 +207,6 @@ export function Sidebar({
             </Link>
           );
         })}
-        {session && !session.isAdmin && (
-          <NotificationBell
-            collapsed={collapsed}
-            initialUnread={unreadNotifications}
-          />
-        )}
       </nav>
 
       {session && (

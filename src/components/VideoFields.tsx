@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Video } from "lucide-react";
 
 type ExistingVideo = {
@@ -8,12 +8,14 @@ type ExistingVideo = {
   video_url: string;
 };
 
+type Mode = "none" | "link" | "file";
+
 export default function VideoFields({
   existing = [],
 }: {
   existing?: ExistingVideo[];
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<Mode>("none");
   const [fileName, setFileName] = useState("");
 
   return (
@@ -23,7 +25,7 @@ export default function VideoFields({
           Vídeo de demonstração (opcional)
         </label>
         <p className="text-sm text-earth-500 mb-3">
-          O vídeo é facultativo. Envie um arquivo curto (MP4/WEBM, até 25 MB) ou um link do YouTube/Vimeo para mostrar o trator em funcionamento.
+          Facultativo. Escolha um link do YouTube/Vimeo ou um arquivo curto (MP4, WEBM ou MOV, até 25 MB).
         </p>
       </div>
 
@@ -47,43 +49,69 @@ export default function VideoFields({
         </ul>
       )}
 
-      <div>
-        <label htmlFor="video_link" className="block text-sm font-bold text-earth-800 mb-1">
-          Link do YouTube ou Vimeo
-        </label>
-        <input
-          type="url"
-          id="video_link"
-          name="video_link"
-          placeholder="https://www.youtube.com/watch?v=..."
-          className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
-        />
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["none", "Sem vídeo"],
+            ["link", "Link (YouTube/Vimeo)"],
+            ["file", "Arquivo de vídeo"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => {
+              setMode(value);
+              if (value !== "file") setFileName("");
+            }}
+            className={`px-4 py-2 rounded-lg text-sm font-bold border transition-colors ${
+              mode === value
+                ? "bg-primary-700 text-white border-primary-700"
+                : "bg-white text-earth-700 border-earth-300 hover:bg-earth-50"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      <div>
-        <label className="block text-sm font-bold text-earth-800 mb-1">
-          Ou enviar um arquivo de vídeo
-        </label>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-earth-300 rounded-lg text-earth-700 hover:bg-earth-50"
-        >
-          <Video className="w-5 h-5" />
-          {fileName || "Selecionar vídeo (opcional)"}
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          name="video"
-          accept="video/mp4,video/webm,video/quicktime"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            setFileName(file ? file.name : "");
-          }}
-        />
-      </div>
+      {mode === "link" && (
+        <div>
+          <label htmlFor="video_link" className="block text-sm font-bold text-earth-800 mb-1">
+            Link do YouTube ou Vimeo
+          </label>
+          <input
+            type="text"
+            id="video_link"
+            name="video_link"
+            inputMode="url"
+            placeholder="https://www.youtube.com/watch?v=... ou youtu.be/..."
+            className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
+          />
+        </div>
+      )}
+
+      {mode === "file" && (
+        <div>
+          <label className="block text-sm font-bold text-earth-800 mb-1">
+            Arquivo de vídeo
+          </label>
+          <label className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-earth-300 rounded-lg text-earth-700 hover:bg-earth-50 cursor-pointer">
+            <Video className="w-5 h-5" />
+            {fileName || "Selecionar MP4, WEBM ou MOV (até 25 MB)"}
+            <input
+              type="file"
+              name="video"
+              accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                setFileName(file ? file.name : "");
+              }}
+            />
+          </label>
+        </div>
+      )}
     </div>
   );
 }

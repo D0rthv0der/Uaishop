@@ -3,11 +3,10 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { upsertCidade } from "@/lib/geo";
+import { saveUploadBuffer } from "@/lib/storage";
 import { hashImageBytes, hashImageFile } from "@/lib/imageHash";
-import { validateTractorImage, validateTractorImages } from "@/lib/validateTractorImage";
+import { validateTractorImage } from "@/lib/validateTractorImage";
 import { Prisma } from "@prisma/client";
 import { notifyPriceDropForTractor } from "@/lib/priceMonitor";
 import {
@@ -18,20 +17,11 @@ import {
 const DUPLICATE_PHOTO_ERROR =
   "Esta foto já foi usada em outro anúncio. Envie fotos originais para não publicar anúncios duplicados.";
 
-async function ensureUploadsDir() {
-  const dir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(dir, { recursive: true });
-  return dir;
-}
-
 async function saveVideoFile(file: File, tractorId: string) {
-  await ensureUploadsDir();
-  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "");
+  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "video.mp4";
   const fileName = `${tractorId}-video-${Date.now()}-${safeName}`;
-  const filePath = path.join(process.cwd(), "public", "uploads", fileName);
   const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(filePath, buffer);
-  return `/uploads/${fileName}`;
+  return saveUploadBuffer(buffer, fileName);
 }
 
 async function persistOptionalVideos(tractorId: string, formData: FormData) {
@@ -106,9 +96,12 @@ export async function createTractor(formData: FormData) {
     return { error: "É obrigatório enviar no mínimo 2 fotos do trator." };
   }
 
-  const photoCheck = await validateTractorImages(validFiles);
-  if (!photoCheck.ok) {
-    return { error: photoCheck.error };
+  for (const file of validFiles) {
+    const typeOk = /\.(jpe?g|png|webp|gif)$/i.test(file.name) ||
+      (file.type && file.type.startsWith("image/") && !file.type.includes("svg"));
+    if (!typeOk) {
+      return { error: "Envie fotos do trator em JPG, PNG ou WEBP." };
+    }
   }
 
   const prepared: { file: File; buffer: Buffer; hash: string }[] = [];
@@ -149,19 +142,16 @@ export async function createTractor(formData: FormData) {
     },
   });
 
-  await ensureUploadsDir();
-
   try {
     for (const item of prepared) {
-      const fileName = `${tractor.id}-${Date.now()}-${item.file.name.replace(/[^a-zA-Z0-9.-]/g, "")}`;
-      const filePath = path.join(process.cwd(), "public", "uploads", fileName);
-
-      await writeFile(filePath, item.buffer);
+      const safe = item.file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg";
+      const fileName = `${tractor.id}-${Date.now()}-${safe}`;
+      const image_url = await saveUploadBuffer(item.buffer, fileName);
 
       await prisma.tractorImage.create({
         data: {
           tractor_id: tractor.id,
-          image_url: `/uploads/${fileName}`,
+          image_url,
           content_hash: item.hash,
         },
       });

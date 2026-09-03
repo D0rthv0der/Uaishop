@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { encrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
+import { createHash, randomBytes } from "crypto";
 import { capitalizeName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 
@@ -116,32 +117,50 @@ export async function logoutAction() {
 }
 
 export async function requestPasswordReset(formData: FormData) {
-  const email = formData.get("email") as string;
-  const { prisma } = await import("@/lib/prisma");
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  if (!email) {
+    return { error: "Informe o e-mail cadastrado." };
+  }
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
-    // Retornamos sucesso fake para evitar vazamento de e-mails cadastrados (Segurança)
     return { success: true };
   }
 
-  // Gera token válido por 15 minutos
-  const resetToken = await encrypt({ 
-    userId: user.id, 
-    email: user.email, 
-    purpose: "reset",
-    exp: Date.now() + 15 * 60 * 1000 
+  const token = randomBytes(32).toString("hex");
+  const token_hash = createHash("sha256").update(token).digest("hex");
+  const expires_at = new Date(Date.now() + 15 * 60 * 1000);
+
+  await prisma.passwordResetToken.deleteMany({ where: { user_id: user.id } });
+  await prisma.passwordResetToken.create({
+    data: { user_id: user.id, token_hash, expires_at },
   });
 
-  const resetLink = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/resetar-senha?token=${resetToken}`;
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br").replace(/\/$/, "");
+  const resetLink = `${appUrl}/auth/resetar-senha?token=${token}`;
+
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error("RESET_LINK (RESEND_API_KEY ausente):", resetLink);
+    return {
+      error:
+        "O envio de e-mail ainda não está configurado no servidor. Peça ao administrador para definir RESEND_API_KEY ou use o link registrado nos logs.",
+    };
+  }
 
   try {
     const { Resend } = await import("resend");
-    const resend = new Resend(process.env.RESEND_API_KEY);
+    const resend = new Resend(apiKey);
+    const from =
+      process.env.RESEND_FROM || "Equipe UaiShop <onboarding@resend.dev>";
 
-    const emailHtml = `
+    const { error: resendError } = await resend.emails.send({
+      from,
+      to: email,
+      subject: "Redefinição de Senha - UaiShop",
+      html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-        <div style="background-color: #f59e0b; padding: 20px; text-align: center;">
+        <div style="background-color: #15803d; padding: 20px; text-align: center;">
           <h1 style="color: white; margin: 0; font-size: 24px;">UaiShop</h1>
         </div>
         <div style="padding: 30px; background-color: #fafaf9;">
@@ -149,40 +168,32 @@ export async function requestPasswordReset(formData: FormData) {
           <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Olá, <strong>${user.nome}</strong>!</p>
           <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Recebemos uma solicitação para redefinir a senha da sua conta no UaiShop.</p>
           <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Clique no botão abaixo para criar uma nova senha. Este link é válido por 15 minutos.</p>
-          
           <div style="text-align: center; margin: 30px 0;">
             <a href="${resetLink}" style="background-color: #15803d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Redefinir Minha Senha</a>
           </div>
-          
-          <p style="color: #a8a29e; font-size: 14px; margin-bottom: 0;">Se você não solicitou essa alteração, pode ignorar este e-mail em segurança.</p>
-        </div>
-        <div style="background-color: #f5f5f4; padding: 15px; text-align: center; color: #78716c; font-size: 12px;">
-          &copy; ${new Date().getFullYear()} UaiShop - Plataforma de Tratores.
+          <p style="color: #a8a29e; font-size: 14px; word-break: break-all;">${resetLink}</p>
         </div>
       </div>
-    `;
-
-    const { data, error: resendError } = await resend.emails.send({
-      from: 'Equipe UaiShop <onboarding@resend.dev>',
-      to: email, // Envia para o email do usuário
-      subject: 'Redefinição de Senha - UaiShop',
-      html: emailHtml
+    `,
     });
 
     if (resendError) {
-      console.error("Resend API Error:", resendError);
-      return { error: "Erro no provedor (Resend): " + resendError.message };
+      console.error("Resend API Error:", resendError, resetLink);
+      return {
+        error:
+          "Não foi possível enviar o e-mail agora. No plano gratuito o Resend só envia para o e-mail da conta. Verifique a chave ou tente de novo.",
+      };
     }
   } catch (error) {
     console.error("Failed to send email:", error);
-    return { error: "Erro fatal ao conectar no servidor de e-mail." };
+    return { error: "Erro ao conectar no servidor de e-mail. Tente novamente." };
   }
 
   return { success: true };
 }
 
 export async function resetPassword(formData: FormData) {
-  const token = formData.get("token") as string;
+  const token = String(formData.get("token") || "");
   const nova_senha = formData.get("nova_senha") as string;
   const confirmacao = formData.get("confirmacao") as string;
 
@@ -194,24 +205,31 @@ export async function resetPassword(formData: FormData) {
     return { error: "A senha deve ter pelo menos 6 caracteres." };
   }
 
-  const { decrypt } = await import("@/lib/auth");
-  const payload = await decrypt(token);
-
-  if (!payload || payload.purpose !== "reset") {
+  if (!token || token.length < 16) {
     return { error: "Token inválido ou expirado." };
   }
 
-  if (payload.exp && Date.now() > (payload.exp as number)) {
-    return { error: "O link de recuperação expirou. Solicite um novo." };
+  const token_hash = createHash("sha256").update(token).digest("hex");
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { token_hash },
+  });
+
+  if (!record || record.used || record.expires_at < new Date()) {
+    return { error: "O link de recuperação é inválido ou expirou. Solicite um novo." };
   }
 
-  const { prisma } = await import("@/lib/prisma");
   const senha_hash = await bcrypt.hash(nova_senha, 10);
 
-  await prisma.user.update({
-    where: { id: payload.userId as string },
-    data: { senha_hash },
-  });
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.user_id },
+      data: { senha_hash },
+    }),
+    prisma.passwordResetToken.update({
+      where: { id: record.id },
+      data: { used: true },
+    }),
+  ]);
 
   return { success: true };
 }

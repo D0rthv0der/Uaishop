@@ -289,11 +289,11 @@ export default function TractorForm({
             <p className="text-earth-700 font-medium text-lg">
               {checkingPhotos ? "Verificando se as fotos são de trator..." : "Clique ou arraste as fotos para cá"}
             </p>
-            <p className="text-earth-500 text-sm mt-1">
-              {checkingPhotos
-                ? "A primeira verificação pode levar alguns segundos."
-                : "JPG, PNG ou WEBP. As fotos são analisadas e não podem ser reutilizadas em outro anúncio."}
-            </p>
+          <p className="text-earth-500 text-sm mt-1">
+            {checkingPhotos
+              ? "Aguarde a verificação. Não atualize a página."
+              : "JPG, PNG ou WEBP. Mínimo 2 fotos. Você pode adicionar várias vezes."}
+          </p>
             <input 
               type="file" 
               multiple 
@@ -307,7 +307,10 @@ export default function TractorForm({
 
           {/* Thumbnails */}
           {previewUrls.length > 0 && (
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div
+              className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+              onClick={(e) => e.stopPropagation()}
+            >
               {previewUrls.map((url, index) => (
                 <div key={index} className="relative group rounded-lg overflow-hidden border border-earth-200 aspect-square bg-earth-100 flex items-center justify-center">
                   <img src={url} alt={`Preview ${index + 1}`} className="object-cover w-full h-full" />

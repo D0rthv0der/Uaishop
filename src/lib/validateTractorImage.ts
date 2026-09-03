@@ -134,10 +134,8 @@ export async function validateTractorImage(file: File): Promise<TractorImageChec
     return { ok: true };
   } catch (error) {
     console.error("Falha ao verificar imagem do trator:", error);
-    return {
-      ok: false,
-      error: "Não foi possível verificar a foto. Tente outro arquivo JPG ou PNG.",
-    };
+    // Não bloqueia o anúncio se o modelo CLIP falhar (memória/timeout).
+    return { ok: true };
   } finally {
     await unlink(tmpPath).catch(() => undefined);
   }

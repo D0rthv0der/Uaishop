@@ -3,10 +3,9 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { writeFile } from "fs/promises";
-import path from "path";
 import { capitalizeName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
+import { saveUploadBuffer } from "@/lib/storage";
 
 export async function updateProfile(formData: FormData) {
   const session = await getSession();
@@ -37,11 +36,8 @@ export async function updateProfile(formData: FormData) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
     
-    const fileName = `${session.userId}-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "")}`;
-    const filePath = path.join(process.cwd(), "public", "uploads", fileName);
-    
-    await writeFile(filePath, buffer);
-    foto_perfil = `/uploads/${fileName}`;
+    const fileName = `${session.userId}-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg"}`;
+    foto_perfil = await saveUploadBuffer(buffer, fileName);
   }
 
   await prisma.user.update({

@@ -1,16 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { registerAction } from "@/app/actions/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Tractor, Camera, Pencil, Eye, ArrowRight } from "lucide-react";
+import { Camera, Pencil, Eye, ArrowRight } from "lucide-react";
+import { LegalModal } from "@/components/LegalModal";
+
+const DRAFT_KEY = "uaishop-register-draft";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  const [legalDoc, setLegalDoc] = useState<"termos" | "privacidade" | null>(null);
+  const [draft, setDraft] = useState({
+    nome: "",
+    cpf_cnpj: "",
+    telefone: "",
+    email: "",
+  });
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (raw) setDraft({ ...draft, ...JSON.parse(raw) });
+    } catch {
+      /* ignore */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function updateDraft(field: keyof typeof draft, value: string) {
+    setDraft((prev) => {
+      const next = { ...prev, [field]: value };
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -43,6 +71,7 @@ export default function RegisterPage() {
       setError(result.error);
       setLoading(false);
     } else {
+      sessionStorage.removeItem(DRAFT_KEY);
       router.push("/");
       router.refresh();
     }
@@ -153,6 +182,8 @@ export default function RegisterPage() {
                 <label htmlFor="nome" className="block text-sm font-bold text-earth-800 mb-1.5">Nome Completo *</label>
                 <input
                   id="nome" name="nome" type="text" required
+                  value={draft.nome}
+                  onChange={(e) => updateDraft("nome", e.target.value)}
                   className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
                   placeholder="João da Silva"
                 />
@@ -164,8 +195,13 @@ export default function RegisterPage() {
                   id="cpf_cnpj" name="cpf_cnpj" type="text"
                   maxLength={14}
                   pattern="\d*"
+                  value={draft.cpf_cnpj}
                   title="Digite apenas números (11 para CPF ou 14 para CNPJ)"
-                  onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '') }}
+                  onInput={(e) => {
+                    const v = e.currentTarget.value.replace(/\D/g, "");
+                    e.currentTarget.value = v;
+                    updateDraft("cpf_cnpj", v);
+                  }}
                   className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
                   placeholder="Apenas números"
                 />
@@ -177,8 +213,13 @@ export default function RegisterPage() {
                   id="telefone" name="telefone" type="tel" required
                   maxLength={11}
                   pattern="\d*"
+                  value={draft.telefone}
                   title="Digite o DDD e o número (10 ou 11 dígitos)"
-                  onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '') }}
+                  onInput={(e) => {
+                    const v = e.currentTarget.value.replace(/\D/g, "");
+                    e.currentTarget.value = v;
+                    updateDraft("telefone", v);
+                  }}
                   className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
                   placeholder="DDD + Número"
                 />
@@ -188,6 +229,8 @@ export default function RegisterPage() {
                 <label htmlFor="email" className="block text-sm font-bold text-earth-800 mb-1.5">E-mail *</label>
                 <input
                   id="email" name="email" type="email" required
+                  value={draft.email}
+                  onChange={(e) => updateDraft("email", e.target.value)}
                   pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
                   title="Digite um e-mail válido (ex: joao@exemplo.com)"
                   className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
@@ -225,7 +268,23 @@ export default function RegisterPage() {
               </div>
               <div className="ml-3 text-sm">
                 <label htmlFor="termos" className="font-medium text-earth-700 leading-relaxed">
-                  Eu li e concordo com os <Link href="/termos" target="_blank" className="text-primary-700 font-bold hover:underline">Termos de Uso</Link> e a <Link href="/privacidade" target="_blank" className="text-primary-700 font-bold hover:underline">Política de Privacidade</Link> do UaiShop.
+                  Eu li e concordo com os{" "}
+                  <button
+                    type="button"
+                    onClick={() => setLegalDoc("termos")}
+                    className="text-primary-700 font-bold hover:underline"
+                  >
+                    Termos de Uso
+                  </button>{" "}
+                  e a{" "}
+                  <button
+                    type="button"
+                    onClick={() => setLegalDoc("privacidade")}
+                    className="text-primary-700 font-bold hover:underline"
+                  >
+                    Política de Privacidade
+                  </button>{" "}
+                  do UaiShop.
                 </label>
               </div>
             </div>
@@ -240,6 +299,11 @@ export default function RegisterPage() {
               </button>
             </div>
           </form>
+          <LegalModal
+            open={legalDoc !== null}
+            doc={legalDoc}
+            onClose={() => setLegalDoc(null)}
+          />
         </div>
       </div>
     </div>

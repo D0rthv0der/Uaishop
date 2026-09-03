@@ -47,7 +47,6 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getSession();
-  let unreadNotifications = 0;
 
   if (session) {
     const dbUser = await prisma.user.findUnique({
@@ -58,11 +57,6 @@ export default async function RootLayout({
       session.foto_perfil = dbUser.foto_perfil;
       session.nome = dbUser.nome;
     }
-    if (!session.isAdmin) {
-      unreadNotifications = await prisma.notification.count({
-        where: { user_id: session.userId, lida: false },
-      });
-    }
   }
 
   return (
@@ -71,7 +65,7 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex font-sans bg-earth-50 text-earth-900">
-        <Sidebar session={session} unreadNotifications={unreadNotifications} />
+        <Sidebar session={session} />
         <div className="flex-grow flex flex-col min-h-screen overflow-x-hidden">
           <main className="flex-grow flex flex-col">{children}</main>
         </div>

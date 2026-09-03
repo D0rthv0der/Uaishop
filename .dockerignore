@@ -5,6 +5,7 @@ node_modules
 .env
 .env.*
 .cache
+data
 public/uploads
 !public/uploads/.gitkeep
 Documentação

@@ -93,7 +93,7 @@ export async function createTractor(
     formData.get("cidade") as string,
     formData.get("estado_uf") as string
   );
-  if ("error" in local) return { error: local.error };
+  if ("error" in local) return { error: local.error || "Localização inválida." };
 
   const tipo = await prisma.tipoServico.findUnique({
     where: { id: tipo_servico_id },

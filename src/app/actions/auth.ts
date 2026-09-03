@@ -151,57 +151,25 @@ export async function requestPasswordReset(formData: FormData) {
     data: { user_id: user.id, token_hash, expires_at },
   });
 
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br").replace(/\/$/, "");
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
   const resetLink = `${appUrl}/auth/resetar-senha?token=${token}`;
 
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.error("RESET_LINK (RESEND_API_KEY ausente):", resetLink);
-    return {
-      error:
-        "O envio de e-mail ainda não está configurado no servidor. Peça ao administrador para definir RESEND_API_KEY ou use o link registrado nos logs.",
-    };
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.error("[uaishop] SMTP não configurado. RESET_LINK:", resetLink);
+    return { error: "O envio de e-mail não está configurado no servidor. Contate o administrador." };
   }
 
   try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(apiKey);
-    const from =
-      process.env.RESEND_FROM || "Equipe UaiShop <onboarding@resend.dev>";
-
-    const { error: resendError } = await resend.emails.send({
-      from,
+    const { sendMail, resetPasswordEmailHtml } = await import("@/lib/mailer");
+    const userName = displayPersonName(user);
+    await sendMail({
       to: email,
-      subject: "Redefinição de Senha - UaiShop",
-      html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-        <div style="background-color: #15803d; padding: 20px; text-align: center;">
-          <h1 style="color: white; margin: 0; font-size: 24px;">UaiShop</h1>
-        </div>
-        <div style="padding: 30px; background-color: #fafaf9;">
-          <h2 style="color: #1c1917; margin-top: 0;">Recuperação de Senha</h2>
-          <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Olá, <strong>${displayPersonName(user)}</strong>!</p>
-          <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Recebemos uma solicitação para redefinir a senha da sua conta no UaiShop.</p>
-          <p style="color: #57534e; font-size: 16px; line-height: 1.5;">Clique no botão abaixo para criar uma nova senha. Este link é válido por 15 minutos.</p>
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${resetLink}" style="background-color: #15803d; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Redefinir Minha Senha</a>
-          </div>
-          <p style="color: #a8a29e; font-size: 14px; word-break: break-all;">${resetLink}</p>
-        </div>
-      </div>
-    `,
+      subject: "Redefinição de senha — UaiShop",
+      html: resetPasswordEmailHtml(resetLink, userName),
     });
-
-    if (resendError) {
-      console.error("Resend API Error:", resendError, resetLink);
-      return {
-        error:
-          "Não foi possível enviar o e-mail agora. No plano gratuito o Resend só envia para o e-mail da conta. Verifique a chave ou tente de novo.",
-      };
-    }
   } catch (error) {
-    console.error("Failed to send email:", error);
-    return { error: "Erro ao conectar no servidor de e-mail. Tente novamente." };
+    console.error("[uaishop] Erro ao enviar e-mail de reset:", error);
+    return { error: "Não foi possível enviar o e-mail. Tente novamente em alguns instantes." };
   }
 
   return { success: true };

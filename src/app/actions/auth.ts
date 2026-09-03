@@ -16,15 +16,16 @@ export async function registerAction(formData: FormData) {
     return { error: "Informe o nome e o sobrenome." };
   }
   const email = formData.get("email") as string;
-  const telefone = formData.get("telefone") as string;
+  const { isValidEmail, isValidPhone, phoneDigits } = await import(
+    "@/lib/validations"
+  );
+  const telefone = phoneDigits(String(formData.get("telefone") || ""));
   const documento = splitDocumento(formData.get("cpf_cnpj") as string | null);
   if (documento.error) {
     return { error: documento.error };
   }
   const senha = formData.get("senha") as string;
   const confirmacao = formData.get("confirmacao") as string;
-
-  const { isValidPhone, isValidEmail } = await import("@/lib/validations");
   
   if (!isValidEmail(email)) {
     return { error: "Formato de e-mail inválido." };

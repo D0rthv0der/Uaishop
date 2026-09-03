@@ -5,7 +5,7 @@ import TractorVideoPlayer from "./TractorVideoPlayer";
 import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
 import { formatLocalizacao } from "@/lib/estados";
-import { displayPersonName } from "@/lib/validations";
+import { displayPersonName, formatPhoneBR } from "@/lib/validations";
 
 export default async function AnuncioDetalhePage({
   params,
@@ -89,7 +89,7 @@ export default async function AnuncioDetalhePage({
                 {session ? (
                   <div className="space-y-2">
                     <p className="text-earth-800"><span className="font-semibold">Nome:</span> {displayPersonName(tractor.user)}</p>
-                    <p className="text-earth-800"><span className="font-semibold">Telefone:</span> {tractor.user.telefone}</p>
+                    <p className="text-earth-800"><span className="font-semibold">Telefone:</span> {formatPhoneBR(tractor.user.telefone)}</p>
                     <p className="text-earth-800"><span className="font-semibold">Local:</span> {formatLocalizacao(tractor.cidade)}</p>
                     <a 
                       href={`https://wa.me/55${tractor.user.telefone.replace(/\D/g, '')}?text=Olá! Tenho interesse no trator ${tractor.titulo} anunciado no UaiShop.`}

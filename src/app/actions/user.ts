@@ -23,9 +23,8 @@ export async function updateProfile(formData: FormData) {
   if (documento.error) {
     return { error: documento.error };
   }
-  const telefone = formData.get("telefone") as string;
-
-  const { isValidPhone } = await import("@/lib/validations");
+  const { isValidPhone, phoneDigits } = await import("@/lib/validations");
+  const telefone = phoneDigits(String(formData.get("telefone") || ""));
   if (!isValidPhone(telefone)) {
     return { error: "Telefone inválido. Digite o DDD e o número (10 ou 11 dígitos)." };
   }

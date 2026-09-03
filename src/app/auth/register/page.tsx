@@ -7,7 +7,8 @@ import Link from "next/link";
 import { Camera, Pencil, ArrowRight } from "lucide-react";
 import { LegalModal } from "@/components/LegalModal";
 import { PasswordField } from "@/components/PasswordField";
-import { splitPersonName } from "@/lib/validations";
+import { PhoneField } from "@/components/PhoneField";
+import { phoneDigits, splitPersonName } from "@/lib/validations";
 
 const DRAFT_KEY = "uaishop-register-draft";
 
@@ -38,7 +39,7 @@ export default function RegisterPage() {
           nome: split.nome,
           sobrenome: split.sobrenome,
           cpf_cnpj: parsed.cpf_cnpj || "",
-          telefone: parsed.telefone || "",
+          telefone: phoneDigits(parsed.telefone || ""),
           email: parsed.email || "",
         });
       }
@@ -230,23 +231,11 @@ export default function RegisterPage() {
                 />
               </div>
 
-              <div>
-                <label htmlFor="telefone" className="block text-sm font-bold text-earth-800 mb-1.5">Telefone *</label>
-                <input
-                  id="telefone" name="telefone" type="tel" required
-                  maxLength={11}
-                  pattern="\d*"
-                  value={draft.telefone}
-                  title="Digite o DDD e o número (10 ou 11 dígitos)"
-                  onInput={(e) => {
-                    const v = e.currentTarget.value.replace(/\D/g, "");
-                    e.currentTarget.value = v;
-                    updateDraft("telefone", v);
-                  }}
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
-                  placeholder="DDD + Número"
-                />
-              </div>
+              <PhoneField
+                required
+                value={draft.telefone}
+                onDigitsChange={(digits) => updateDraft("telefone", digits)}
+              />
 
               <div className="md:col-span-2">
                 <label htmlFor="email" className="block text-sm font-bold text-earth-800 mb-1.5">E-mail *</label>

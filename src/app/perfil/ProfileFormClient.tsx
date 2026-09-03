@@ -6,7 +6,8 @@ import { updateProfile, deactivateAccount, changePassword } from "@/app/actions/
 import { Trash2, Check, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
-import { displayPersonName, personNameFields } from "@/lib/validations";
+import { displayPersonName, personNameFields, phoneDigits } from "@/lib/validations";
+import { PhoneField } from "@/components/PhoneField";
 
 // Utility to create a cropped image Blob from a source image and crop area
 const createImage = (url: string): Promise<HTMLImageElement> =>
@@ -58,6 +59,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const nameParts = personNameFields(user);
+  const [telefone, setTelefone] = useState(phoneDigits(user.telefone || ""));
   
   // Cropper State
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -226,20 +228,13 @@ export default function ProfileFormClient({ user }: { user: any }) {
               />
               <p className="text-xs text-earth-400 mt-1">O e-mail não pode ser alterado.</p>
             </div>
-            <div>
-              <label className="block text-sm font-bold text-earth-700 mb-1">Telefone</label>
-              <input
-                type="text"
-                name="telefone"
-                defaultValue={user.telefone}
-                required
-                maxLength={11}
-                pattern="\d*"
-                title="Digite o DDD e o número (10 ou 11 dígitos)"
-                onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '') }}
-                className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
-              />
-            </div>
+            <PhoneField
+              label="Telefone *"
+              required
+              value={telefone}
+              onDigitsChange={setTelefone}
+              className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
+            />
           </div>
         </div>
 

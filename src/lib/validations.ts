@@ -44,6 +44,20 @@ export function capitalizeName(name: string) {
     .join(" ");
 }
 
+export function splitPersonName(full: string): { nome: string; sobrenome: string } {
+  const parts = (full || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { nome: "", sobrenome: "" };
+  if (parts.length === 1) return { nome: parts[0], sobrenome: "" };
+  return { nome: parts[0], sobrenome: parts.slice(1).join(" ") };
+}
+
+export function joinPersonName(firstRaw: string, lastRaw: string) {
+  const first = (firstRaw || "").trim();
+  const last = (lastRaw || "").trim();
+  if (!first || !last) return "";
+  return capitalizeName(`${first} ${last}`.replace(/\s+/g, " "));
+}
+
 export function isValidPhone(phone: string) {
   const digits = phone.replace(/[^\d]+/g, '');
   return digits.length === 10 || digits.length === 11;

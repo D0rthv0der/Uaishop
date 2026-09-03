@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Camera, Pencil, ArrowRight } from "lucide-react";
 import { LegalModal } from "@/components/LegalModal";
 import { PasswordField } from "@/components/PasswordField";
+import { splitPersonName } from "@/lib/validations";
 
 const DRAFT_KEY = "uaishop-register-draft";
 
@@ -18,6 +19,7 @@ export default function RegisterPage() {
   const [legalDoc, setLegalDoc] = useState<"termos" | "privacidade" | null>(null);
   const [draft, setDraft] = useState({
     nome: "",
+    sobrenome: "",
     cpf_cnpj: "",
     telefone: "",
     email: "",
@@ -26,7 +28,20 @@ export default function RegisterPage() {
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
-      if (raw) setDraft({ ...draft, ...JSON.parse(raw) });
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<typeof draft> & { nome?: string };
+        const split =
+          parsed.nome && !parsed.sobrenome
+            ? splitPersonName(parsed.nome)
+            : { nome: parsed.nome || "", sobrenome: parsed.sobrenome || "" };
+        setDraft({
+          nome: split.nome,
+          sobrenome: split.sobrenome,
+          cpf_cnpj: parsed.cpf_cnpj || "",
+          telefone: parsed.telefone || "",
+          email: parsed.email || "",
+        });
+      }
     } catch {
       /* ignore */
     }
@@ -176,14 +191,24 @@ export default function RegisterPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="md:col-span-2">
-                <label htmlFor="nome" className="block text-sm font-bold text-earth-800 mb-1.5">Nome Completo *</label>
+              <div>
+                <label htmlFor="nome" className="block text-sm font-bold text-earth-800 mb-1.5">Nome *</label>
                 <input
                   id="nome" name="nome" type="text" required
                   value={draft.nome}
                   onChange={(e) => updateDraft("nome", e.target.value)}
                   className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
-                  placeholder="João da Silva"
+                  placeholder="João"
+                />
+              </div>
+              <div>
+                <label htmlFor="sobrenome" className="block text-sm font-bold text-earth-800 mb-1.5">Sobrenome *</label>
+                <input
+                  id="sobrenome" name="sobrenome" type="text" required
+                  value={draft.sobrenome}
+                  onChange={(e) => updateDraft("sobrenome", e.target.value)}
+                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
+                  placeholder="da Silva"
                 />
               </div>
 

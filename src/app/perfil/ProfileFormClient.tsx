@@ -6,6 +6,7 @@ import { updateProfile, deactivateAccount, changePassword } from "@/app/actions/
 import { Trash2, Check, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
+import { splitPersonName } from "@/lib/validations";
 
 // Utility to create a cropped image Blob from a source image and crop area
 const createImage = (url: string): Promise<HTMLImageElement> =>
@@ -55,6 +56,8 @@ async function getCroppedImg(
 export default function ProfileFormClient({ user }: { user: any }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+  const nameParts = splitPersonName(user.nome || "");
   
   // Cropper State
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -110,6 +113,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
+    setSuccess("");
 
     const formData = new FormData(e.currentTarget);
     // Remove the original file if exists
@@ -127,6 +131,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
     if (result?.error) {
       alert(result.error);
     } else {
+      setSuccess("Alterações salvas com sucesso.");
       router.refresh();
     }
     
@@ -136,6 +141,11 @@ export default function ProfileFormClient({ user }: { user: any }) {
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-8">
+        {success && (
+          <div className="bg-primary-50 border border-primary-200 text-primary-800 p-4 rounded-lg text-sm font-medium">
+            {success}
+          </div>
+        )}
         <div className="flex items-center gap-6 mb-10 pb-8 border-b border-earth-100">
           <UserAvatar
             src={previewUrl}
@@ -174,11 +184,21 @@ export default function ProfileFormClient({ user }: { user: any }) {
           <h2 className="text-lg font-bold text-earth-900 mb-4">Informações Pessoais</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-bold text-earth-700 mb-1">Nome Completo *</label>
+              <label className="block text-sm font-bold text-earth-700 mb-1">Nome *</label>
               <input
                 type="text"
                 name="nome"
-                defaultValue={user.nome}
+                defaultValue={nameParts.nome}
+                required
+                className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-earth-700 mb-1">Sobrenome *</label>
+              <input
+                type="text"
+                name="sobrenome"
+                defaultValue={nameParts.sobrenome}
                 required
                 className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
               />

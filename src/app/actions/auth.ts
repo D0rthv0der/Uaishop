@@ -5,12 +5,17 @@ import { encrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes } from "crypto";
-import { capitalizeName } from "@/lib/validations";
+import { joinPersonName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 
 export async function registerAction(formData: FormData) {
-  const rawNome = formData.get("nome") as string;
-  const nome = capitalizeName(rawNome);
+  const nome = joinPersonName(
+    String(formData.get("nome") || ""),
+    String(formData.get("sobrenome") || "")
+  );
+  if (!nome) {
+    return { error: "Informe o nome e o sobrenome." };
+  }
   const email = formData.get("email") as string;
   const telefone = formData.get("telefone") as string;
   const documento = splitDocumento(formData.get("cpf_cnpj") as string | null);

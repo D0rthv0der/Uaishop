@@ -172,6 +172,7 @@ model PasswordResetToken {
   token_hash  String   @unique
   expires_at  DateTime
   used        Boolean  @default(false)
+  verified    Boolean  @default(false)
   tentativas  Int      @default(0)
   created_at  DateTime @default(now())
   user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)

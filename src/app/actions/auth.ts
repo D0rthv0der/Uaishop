@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import { createHash, randomInt } from "crypto";
 import { capitalizeName, displayPersonName, joinPersonName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
+import { clearResetFlow, getResetFlow, setResetFlow } from "@/lib/passwordReset";
 
 export async function registerAction(formData: FormData) {
   const firstName = capitalizeName(String(formData.get("nome") || "").trim());
@@ -138,59 +139,54 @@ export async function requestPasswordReset(formData: FormData) {
   }
 
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
-    return { success: true };
-  }
+  if (user) {
+    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+    const token_hash = createHash("sha256").update(`${user.id}:${code}`).digest("hex");
+    const expires_at = new Date(Date.now() + 15 * 60 * 1000);
 
-  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-  const token_hash = createHash("sha256").update(`${user.id}:${code}`).digest("hex");
-  const expires_at = new Date(Date.now() + 15 * 60 * 1000);
-
-  await prisma.passwordResetToken.deleteMany({ where: { user_id: user.id } });
-  await prisma.passwordResetToken.create({
-    data: { user_id: user.id, token_hash, expires_at },
-  });
-
-  if (!process.env.BREVO_API_KEY || !process.env.BREVO_FROM_EMAIL) {
-    console.error("[uaishop] Brevo não configurado.");
-    return { error: "O envio de e-mail não está configurado no servidor. Contate o administrador." };
-  }
-
-  try {
-    const { sendMail, resetPasswordEmailHtml } = await import("@/lib/mailer");
-    const userName = displayPersonName(user);
-    await sendMail({
-      to: email,
-      subject: "Código de verificação — UaiShop",
-      html: resetPasswordEmailHtml(code, userName),
+    await prisma.passwordResetToken.deleteMany({ where: { user_id: user.id } });
+    await prisma.passwordResetToken.create({
+      data: { user_id: user.id, token_hash, expires_at },
     });
-  } catch (error) {
-    console.error("[uaishop] Erro ao enviar e-mail de reset:", error);
-    return { error: "Não foi possível enviar o e-mail. Tente novamente em alguns instantes." };
+
+    if (!process.env.BREVO_API_KEY || !process.env.BREVO_FROM_EMAIL) {
+      console.error("[uaishop] Brevo não configurado.");
+      return { error: "O envio de e-mail não está configurado no servidor. Contate o administrador." };
+    }
+
+    try {
+      const { sendMail, resetPasswordEmailHtml } = await import("@/lib/mailer");
+      const userName = displayPersonName(user);
+      await sendMail({
+        to: email,
+        subject: "Código de verificação — UaiShop",
+        html: resetPasswordEmailHtml(code, userName),
+      });
+    } catch (error) {
+      console.error("[uaishop] Erro ao enviar e-mail de reset:", error);
+      return { error: "Não foi possível enviar o e-mail. Tente novamente em alguns instantes." };
+    }
   }
 
+  await setResetFlow({ step: "codigo", email });
   return { success: true };
 }
 
-export async function resetPassword(formData: FormData) {
-  const email = String(formData.get("email") || "").trim().toLowerCase();
+export async function verifyResetCode(formData: FormData) {
+  const flow = await getResetFlow();
+  if (!flow || flow.step !== "codigo") {
+    return { error: "Sessão de recuperação inválida. Comece de novo." };
+  }
+
   const code = String(formData.get("codigo") || "").replace(/\D/g, "");
-  const nova_senha = formData.get("nova_senha") as string;
-  const confirmacao = formData.get("confirmacao") as string;
-
-  if (nova_senha !== confirmacao) {
-    return { error: "As senhas não coincidem." };
+  if (code.length !== 6) {
+    return { error: "Informe o código de 6 dígitos enviado no e-mail." };
   }
 
-  if (nova_senha.length < 6) {
-    return { error: "A senha deve ter pelo menos 6 caracteres." };
-  }
-
-  if (!email || code.length !== 6) {
-    return { error: "Informe o e-mail e o código de 6 dígitos enviado." };
-  }
-
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  const user = await prisma.user.findUnique({
+    where: { email: flow.email },
+    select: { id: true },
+  });
   if (!user) {
     return { error: "Código inválido ou expirado. Solicite um novo." };
   }
@@ -232,6 +228,56 @@ export async function resetPassword(formData: FormData) {
     return { error: `Código inválido. Você tem ${5 - tentativas} tentativa(s) restante(s).` };
   }
 
+  await prisma.passwordResetToken.update({
+    where: { id: record.id },
+    data: { verified: true },
+  });
+  await setResetFlow({ step: "senha", email: flow.email, tokenId: record.id });
+  return { success: true };
+}
+
+export async function resendResetCode() {
+  const flow = await getResetFlow();
+  if (!flow || flow.step !== "codigo") {
+    return { error: "Sessão de recuperação inválida. Comece de novo." };
+  }
+  const formData = new FormData();
+  formData.set("email", flow.email);
+  return requestPasswordReset(formData);
+}
+
+export async function resetPassword(formData: FormData) {
+  const flow = await getResetFlow();
+  if (!flow || flow.step !== "senha" || !flow.tokenId) {
+    return { error: "Confirme o código do e-mail antes de criar a nova senha." };
+  }
+
+  const nova_senha = formData.get("nova_senha") as string;
+  const confirmacao = formData.get("confirmacao") as string;
+
+  if (nova_senha !== confirmacao) {
+    return { error: "As senhas não coincidem." };
+  }
+
+  if (nova_senha.length < 6) {
+    return { error: "A senha deve ter pelo menos 6 caracteres." };
+  }
+
+  const record = await prisma.passwordResetToken.findFirst({
+    where: {
+      id: flow.tokenId,
+      used: false,
+      verified: true,
+      expires_at: { gt: new Date() },
+    },
+    include: { user: { select: { email: true } } },
+  });
+
+  if (!record || record.user.email !== flow.email) {
+    await clearResetFlow();
+    return { error: "Sessão de recuperação expirada. Comece de novo." };
+  }
+
   const senha_hash = await bcrypt.hash(nova_senha, 10);
 
   await prisma.$transaction([
@@ -245,5 +291,6 @@ export async function resetPassword(formData: FormData) {
     }),
   ]);
 
+  await clearResetFlow();
   return { success: true };
 }

@@ -204,7 +204,7 @@ export default function TractorForm({
       router.push(`/anuncios/${result.id}`);
       router.refresh();
     } catch {
-      setError("Não foi possível enviar o anúncio. Tente fotos menores ou um vídeo de até 15 MB.");
+      setError("Não foi possível enviar o anúncio. Tente fotos menores ou um vídeo de até 60 MB.");
       setLoading(false);
       setStatus("");
     }

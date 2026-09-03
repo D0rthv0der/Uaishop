@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@xenova/transformers", "onnxruntime-node"],
   experimental: {
     serverActions: {
-      bodySizeLimit: "40mb",
+      bodySizeLimit: "64mb",
     },
   },
 };

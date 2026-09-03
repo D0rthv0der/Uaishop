@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { encrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { createHash, randomInt } from "crypto";
 import { capitalizeName, displayPersonName, joinPersonName } from "@/lib/validations";
@@ -315,5 +316,5 @@ export async function resetPassword(formData: FormData) {
   ]);
 
   await clearResetFlow();
-  return { success: true };
+  redirect("/auth/login?recuperada=1");
 }

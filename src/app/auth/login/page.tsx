@@ -1,10 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { loginAction } from "@/app/actions/auth";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { PasswordField } from "@/components/PasswordField";
+
+function ResetSuccessNotice() {
+  const params = useSearchParams();
+  if (params.get("recuperada") !== "1") return null;
+  return (
+    <div className="bg-primary-50 border-l-4 border-primary-600 text-primary-800 p-4 rounded-md text-sm font-medium">
+      Senha alterada com sucesso. Entre com a nova senha.
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -94,6 +104,9 @@ export default function LoginPage() {
           </div>
 
           <form className="space-y-6" onSubmit={handleSubmit}>
+            <Suspense>
+              <ResetSuccessNotice />
+            </Suspense>
             {error && (
               <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-md text-sm font-medium animate-in fade-in slide-in-from-top-2">
                 {error}

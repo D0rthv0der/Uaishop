@@ -92,7 +92,7 @@ export default function EditTractorForm({
         const videoData = new FormData();
         videoData.append("video", videoFile);
         const videoResult = await attachTractorVideo(tractor.id, videoData);
-        if (videoResult?.error) {
+        if ("error" in videoResult) {
           setError(videoResult.error);
           setLoading(false);
           return;

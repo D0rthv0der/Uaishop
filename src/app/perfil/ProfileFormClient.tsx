@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
 import { displayPersonName, formatPhoneBR, personNameFields, phoneDigits } from "@/lib/validations";
 import { PhoneField } from "@/components/PhoneField";
-import { changePassword } from "@/app/actions/user";
 
 // Utility to create a cropped image Blob
 const createImage = (url: string): Promise<HTMLImageElement> =>

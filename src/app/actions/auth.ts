@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { encrypt } from "@/lib/auth";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomInt } from "crypto";
 import { capitalizeName, displayPersonName, joinPersonName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 
@@ -142,8 +142,8 @@ export async function requestPasswordReset(formData: FormData) {
     return { success: true };
   }
 
-  const token = randomBytes(32).toString("hex");
-  const token_hash = createHash("sha256").update(token).digest("hex");
+  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+  const token_hash = createHash("sha256").update(`${user.id}:${code}`).digest("hex");
   const expires_at = new Date(Date.now() + 15 * 60 * 1000);
 
   await prisma.passwordResetToken.deleteMany({ where: { user_id: user.id } });
@@ -151,11 +151,8 @@ export async function requestPasswordReset(formData: FormData) {
     data: { user_id: user.id, token_hash, expires_at },
   });
 
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
-  const resetLink = `${appUrl}/auth/resetar-senha?token=${token}`;
-
   if (!process.env.BREVO_API_KEY || !process.env.BREVO_FROM_EMAIL) {
-    console.error("[uaishop] Brevo não configurado. RESET_LINK:", resetLink);
+    console.error("[uaishop] Brevo não configurado.");
     return { error: "O envio de e-mail não está configurado no servidor. Contate o administrador." };
   }
 
@@ -164,8 +161,8 @@ export async function requestPasswordReset(formData: FormData) {
     const userName = displayPersonName(user);
     await sendMail({
       to: email,
-      subject: "Redefinição de senha — UaiShop",
-      html: resetPasswordEmailHtml(resetLink, userName),
+      subject: "Código de verificação — UaiShop",
+      html: resetPasswordEmailHtml(code, userName),
     });
   } catch (error) {
     console.error("[uaishop] Erro ao enviar e-mail de reset:", error);
@@ -176,7 +173,8 @@ export async function requestPasswordReset(formData: FormData) {
 }
 
 export async function resetPassword(formData: FormData) {
-  const token = String(formData.get("token") || "");
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const code = String(formData.get("codigo") || "").replace(/\D/g, "");
   const nova_senha = formData.get("nova_senha") as string;
   const confirmacao = formData.get("confirmacao") as string;
 
@@ -188,17 +186,22 @@ export async function resetPassword(formData: FormData) {
     return { error: "A senha deve ter pelo menos 6 caracteres." };
   }
 
-  if (!token || token.length < 16) {
-    return { error: "Token inválido ou expirado." };
+  if (!email || code.length !== 6) {
+    return { error: "Informe o e-mail e o código de 6 dígitos enviado." };
   }
 
-  const token_hash = createHash("sha256").update(token).digest("hex");
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  if (!user) {
+    return { error: "Código inválido ou expirado. Solicite um novo." };
+  }
+
+  const token_hash = createHash("sha256").update(`${user.id}:${code}`).digest("hex");
   const record = await prisma.passwordResetToken.findUnique({
     where: { token_hash },
   });
 
-  if (!record || record.used || record.expires_at < new Date()) {
-    return { error: "O link de recuperação é inválido ou expirou. Solicite um novo." };
+  if (!record || record.used || record.user_id !== user.id || record.expires_at < new Date()) {
+    return { error: "Código inválido ou expirado. Solicite um novo." };
   }
 
   const senha_hash = await bcrypt.hash(nova_senha, 10);

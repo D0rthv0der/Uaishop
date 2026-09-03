@@ -39,7 +39,7 @@ export async function sendMail({
   }
 }
 
-export function resetPasswordEmailHtml(resetLink: string, userName: string) {
+export function resetPasswordEmailHtml(code: string, userName: string) {
   return `
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -57,26 +57,23 @@ export function resetPasswordEmailHtml(resetLink: string, userName: string) {
 
         <tr>
           <td style="padding:36px 32px;">
-            <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#1c1917;">Redefinição de senha</h1>
+            <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#1c1917;">Código de verificação</h1>
             <p style="margin:0 0 8px;color:#57534e;font-size:15px;line-height:1.6;">
               Olá, <strong>${userName}</strong>!
             </p>
-            <p style="margin:0 0 28px;color:#57534e;font-size:15px;line-height:1.6;">
-              Recebemos uma solicitação para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha. O link é válido por <strong>15 minutos</strong>.
+            <p style="margin:0 0 24px;color:#57534e;font-size:15px;line-height:1.6;">
+              Use o código abaixo no UaiShop para redefinir sua senha. Ele vale por <strong>15 minutos</strong>.
             </p>
 
-            <div style="text-align:center;margin-bottom:28px;">
-              <a href="${resetLink}" 
-                 style="display:inline-block;background:#15803d;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 32px;border-radius:10px;">
-                Redefinir minha senha
-              </a>
+            <div style="text-align:center;margin-bottom:24px;padding:20px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;">
+              <p style="margin:0 0 8px;color:#166534;font-size:13px;font-weight:700;letter-spacing:0.08em;">SEU CÓDIGO</p>
+              <p style="margin:0;font-size:36px;font-weight:800;letter-spacing:0.28em;color:#15803d;font-family:ui-monospace,Consolas,monospace;">
+                ${code}
+              </p>
             </div>
 
-            <p style="margin:0 0 8px;color:#78716c;font-size:13px;line-height:1.6;">
-              Se o botão não funcionar, copie e cole este link no navegador:
-            </p>
-            <p style="margin:0;word-break:break-all;">
-              <a href="${resetLink}" style="color:#15803d;font-size:13px;">${resetLink}</a>
+            <p style="margin:0;color:#78716c;font-size:13px;line-height:1.6;">
+              Digite este código na tela de recuperação de senha. Não compartilhe com ninguém.
             </p>
           </td>
         </tr>

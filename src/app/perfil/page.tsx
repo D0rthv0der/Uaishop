@@ -20,14 +20,14 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto w-full">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto w-full">
       <div className="bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden">
-        <div className="p-8 border-b border-earth-100">
+        <div className="p-5 sm:p-8 border-b border-earth-100">
           <h1 className="text-2xl font-bold text-earth-900">Configurações de Perfil</h1>
           <p className="text-earth-500 mt-1">Gerencie suas informações pessoais e de segurança.</p>
         </div>
 
-        <div className="p-8">
+        <div className="p-5 sm:p-8">
           <ProfileFormClient user={user} />
         </div>
       </div>

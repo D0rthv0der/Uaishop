@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Sidebar } from "@/components/Sidebar";
@@ -18,6 +18,13 @@ const geistMono = Geist_Mono({
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
 const siteDescription =
   "Plataforma de intermediação de anúncios de tratores agrícolas para pequenos e médios produtores rurais.";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#15803d",
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -68,9 +75,9 @@ export default async function RootLayout({
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex font-sans bg-earth-50 text-earth-900">
+      <body className="min-h-full flex flex-col md:flex-row font-sans bg-earth-50 text-earth-900">
         <Sidebar session={sidebarSession} />
-        <div className="flex-grow flex flex-col min-h-screen overflow-x-hidden">
+        <div className="flex-grow flex flex-col min-h-0 md:min-h-screen min-w-0 overflow-x-hidden">
           <main className="flex-grow flex flex-col">{children}</main>
         </div>
       </body>

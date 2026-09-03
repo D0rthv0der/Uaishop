@@ -73,7 +73,7 @@ export default function ComparatorClient({
             <div key={tractor.id} className="w-full md:w-1/2 lg:w-1/3 bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden relative">
               <button 
                 onClick={() => toggleSelection(tractor.id)}
-                className="absolute top-4 right-4 bg-white hover:bg-red-50 text-earth-500 hover:text-red-500 w-8 h-8 rounded-full flex items-center justify-center shadow-md z-10 transition-colors"
+                className="absolute top-3 right-3 bg-white hover:bg-red-50 text-earth-500 hover:text-red-500 w-11 h-11 rounded-full flex items-center justify-center shadow-md z-10 transition-colors"
                 title="Remover"
               >
                 <X className="w-4 h-4" />
@@ -182,11 +182,14 @@ export default function ComparatorClient({
         <div className="flex gap-6 overflow-x-auto pb-6 snap-x">
           {availableTractors.map((tractor) => (
             <div key={tractor.id} className="w-64 flex-shrink-0 bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden snap-start group relative">
-              <button 
+              <button
+                type="button"
                 onClick={() => toggleSelection(tractor.id)}
-                className="absolute inset-0 z-10 w-full h-full opacity-0 group-hover:opacity-100 flex items-center justify-center bg-primary-900/40 transition-opacity"
+                className="absolute inset-0 z-10 w-full h-full md:opacity-0 md:group-hover:opacity-100 flex items-end justify-center pb-4 bg-gradient-to-t from-primary-900/70 via-transparent to-transparent md:bg-primary-900/40 md:items-center md:pb-0 transition-opacity"
               >
-                <span className="bg-white text-primary-800 font-bold px-4 py-2 rounded-full shadow-lg">Comparar +</span>
+                <span className="bg-white text-primary-800 font-bold px-4 py-2.5 rounded-full shadow-lg">
+                  Comparar +
+                </span>
               </button>
               
               <div className="h-40 bg-earth-200 relative">

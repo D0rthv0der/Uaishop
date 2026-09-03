@@ -58,7 +58,9 @@ export async function attachTractorVideo(tractorId: string, formData: FormData) 
   return { success: true };
 }
 
-export async function createTractor(formData: FormData) {
+export async function createTractor(
+  formData: FormData
+): Promise<{ error: string } | { success: true; id: string }> {
   const session = await getSession();
   if (!session) {
     return { error: "Você precisa estar autenticado para anunciar." };
@@ -91,7 +93,7 @@ export async function createTractor(formData: FormData) {
     formData.get("cidade") as string,
     formData.get("estado_uf") as string
   );
-  if ("error" in local) return local;
+  if ("error" in local) return { error: local.error };
 
   const tipo = await prisma.tipoServico.findUnique({
     where: { id: tipo_servico_id },

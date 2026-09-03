@@ -3,13 +3,13 @@
 import { useState, useCallback, useRef } from "react";
 import Cropper from "react-easy-crop";
 import { updateProfile, deactivateAccount, changePassword } from "@/app/actions/user";
-import { Trash2, Check, Upload, X } from "lucide-react";
+import { Trash2, Check, Upload, X, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
-import { displayPersonName, personNameFields, phoneDigits } from "@/lib/validations";
+import { displayPersonName, formatPhoneBR, personNameFields, phoneDigits } from "@/lib/validations";
 import { PhoneField } from "@/components/PhoneField";
 
-// Utility to create a cropped image Blob from a source image and crop area
+// Utility to create a cropped image Blob
 const createImage = (url: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const image = new Image();
@@ -25,43 +25,36 @@ async function getCroppedImg(
   const image = await createImage(imageSrc);
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
-
   if (!ctx) return null;
-
   canvas.width = pixelCrop.width;
   canvas.height = pixelCrop.height;
-
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    pixelCrop.width,
-    pixelCrop.height
-  );
-
+  ctx.drawImage(image, pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height, 0, 0, pixelCrop.width, pixelCrop.height);
   return new Promise((resolve) => {
     canvas.toBlob((file) => {
-      if (file) {
-        resolve(new File([file], "cropped.jpg", { type: "image/jpeg" }));
-      } else {
-        resolve(null);
-      }
+      resolve(file ? new File([file], "cropped.jpg", { type: "image/jpeg" }) : null);
     }, "image/jpeg");
   });
 }
 
+function ReadField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold text-earth-500 uppercase tracking-wider mb-1">{label}</p>
+      <p className="text-earth-900 font-medium">{value || "—"}</p>
+    </div>
+  );
+}
+
 export default function ProfileFormClient({ user }: { user: any }) {
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
+
   const nameParts = personNameFields(user);
   const [telefone, setTelefone] = useState(phoneDigits(user.telefone || ""));
-  
-  // Cropper State
+
+  // Photo state
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -69,16 +62,13 @@ export default function ProfileFormClient({ user }: { user: any }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(user.foto_perfil || null);
   const [croppedFile, setCroppedFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
       const reader = new FileReader();
-      reader.addEventListener("load", () =>
-        setImageSrc(reader.result?.toString() || null)
-      );
+      reader.addEventListener("load", () => setImageSrc(reader.result?.toString() || null));
       reader.readAsDataURL(file);
     }
   };
@@ -87,13 +77,11 @@ export default function ProfileFormClient({ user }: { user: any }) {
     setPreviewUrl(null);
     setCroppedFile(null);
     setRemovePhoto(true);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
-    setCroppedAreaPixels(croppedAreaPixels);
+  const onCropComplete = useCallback((_: any, pixels: any) => {
+    setCroppedAreaPixels(pixels);
   }, []);
 
   const handleCropSave = async () => {
@@ -109,252 +97,195 @@ export default function ProfileFormClient({ user }: { user: any }) {
     } catch (e) {
       console.error(e);
     }
-    setImageSrc(null); // Close cropper modal
+    setImageSrc(null);
   };
+
+  function cancelEdit() {
+    setEditing(false);
+    setSuccess("");
+    setPreviewUrl(user.foto_perfil || null);
+    setCroppedFile(null);
+    setRemovePhoto(false);
+    setTelefone(phoneDigits(user.telefone || ""));
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setSuccess("");
-
     const formData = new FormData(e.currentTarget);
-    // Remove the original file if exists
-    formData.delete("foto_perfil"); 
-    // Append the cropped file if we created one
-    if (croppedFile) {
-      formData.append("foto_perfil", croppedFile);
-    }
-    if (removePhoto) {
-      formData.append("remove_foto", "true");
-    }
+    formData.delete("foto_perfil");
+    if (croppedFile) formData.append("foto_perfil", croppedFile);
+    if (removePhoto) formData.append("remove_foto", "true");
 
     const result = await updateProfile(formData);
-    
     if (result?.error) {
       alert(result.error);
     } else {
       setSuccess("Alterações salvas com sucesso.");
+      setEditing(false);
       router.refresh();
     }
-    
     setLoading(false);
   }
 
+  const fullName = displayPersonName(user);
+
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {success && (
-          <div className="bg-primary-50 border border-primary-200 text-primary-800 p-4 rounded-lg text-sm font-medium">
-            {success}
-          </div>
-        )}
-        <div className="flex items-center gap-6 mb-10 pb-8 border-b border-earth-100">
-          <UserAvatar
-            src={previewUrl}
-            name={displayPersonName(user)}
-            className="h-24 w-24 min-h-24 min-w-24 border-2 border-primary-200"
-            initialClassName="text-4xl"
-          />
-          <div className="flex-grow">
-            <div className="flex items-center gap-3">
-              <label htmlFor="foto_perfil" className="inline-flex items-center gap-2 bg-earth-100 hover:bg-earth-200 text-earth-800 border border-earth-300 font-bold py-2 px-4 rounded-lg transition-colors text-sm cursor-pointer">
-                <Upload className="w-4 h-4" /> Carregar nova imagem
-              </label>
-              {previewUrl && (
-                <button
-                  type="button"
-                  onClick={handleRemovePhoto}
-                  className="inline-flex items-center gap-2 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 font-bold py-2 px-4 rounded-lg transition-colors text-sm cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" /> Remover
-                </button>
-              )}
-            </div>
-            <input 
-              type="file" 
-              id="foto_perfil" 
-              accept="image/*" 
-              className="hidden" 
-              ref={fileInputRef}
-              onChange={onFileChange}
+      {success && (
+        <div className="mb-6 bg-primary-50 border border-primary-200 text-primary-800 p-4 rounded-lg text-sm font-medium">
+          {success}
+        </div>
+      )}
+
+      {/* ── MODO LEITURA ── */}
+      {!editing && (
+        <div className="space-y-8">
+          {/* Foto + nome + botão editar */}
+          <div className="flex items-center gap-5 pb-8 border-b border-earth-100">
+            <UserAvatar
+              src={user.foto_perfil}
+              name={fullName}
+              className="h-20 w-20 min-h-20 min-w-20 border-2 border-primary-200"
+              initialClassName="text-3xl"
             />
-            <p className="text-xs text-earth-500 mt-2">JPG, GIF ou PNG. Selecione para cortar a imagem.</p>
+            <div className="flex-grow min-w-0">
+              <p className="text-xl font-bold text-earth-900 truncate">{fullName}</p>
+              <p className="text-earth-500 text-sm truncate">{user.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setEditing(true); setSuccess(""); }}
+              className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white px-4 py-2.5 rounded-lg font-bold transition-colors text-sm whitespace-nowrap"
+            >
+              <Pencil className="w-4 h-4" /> Editar informações
+            </button>
           </div>
-        </div>
 
-        <div>
-          <h2 className="text-lg font-bold text-earth-900 mb-4">Informações Pessoais</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-bold text-earth-700 mb-1">Nome *</label>
-              <input
-                type="text"
-                name="nome"
-                defaultValue={nameParts.nome}
-                required
-                className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
-              />
+          {/* Dados em modo leitura */}
+          <div>
+            <h2 className="text-lg font-bold text-earth-900 mb-4">Informações Pessoais</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <ReadField label="Nome" value={nameParts.nome} />
+              <ReadField label="Sobrenome" value={nameParts.sobrenome} />
+              <ReadField label="CPF/CNPJ" value={user.cpf || user.cnpj || ""} />
+              <ReadField label="E-mail" value={user.email} />
+              <ReadField label="Telefone" value={formatPhoneBR(user.telefone || "")} />
             </div>
-            <div>
-              <label className="block text-sm font-bold text-earth-700 mb-1">Sobrenome *</label>
-              <input
-                type="text"
-                name="sobrenome"
-                defaultValue={nameParts.sobrenome}
-                required
-                className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-earth-700 mb-1">CPF/CNPJ (Opcional)</label>
-              <input
-                type="text"
-                name="cpf_cnpj"
-                defaultValue={user.cpf || user.cnpj || ""}
-                maxLength={14}
-                pattern="\d*"
-                title="Digite apenas números (11 para CPF ou 14 para CNPJ)"
-                onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, '') }}
-                className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-earth-700 mb-1">E-mail *</label>
-              <input
-                type="email"
-                defaultValue={user.email}
-                disabled
-                className="w-full px-4 py-3 border border-earth-200 rounded-lg outline-none bg-earth-100 text-earth-500 cursor-not-allowed"
-              />
-              <p className="text-xs text-earth-400 mt-1">O e-mail não pode ser alterado.</p>
-            </div>
-            <PhoneField
-              label="Telefone *"
-              required
-              value={telefone}
-              onDigitsChange={setTelefone}
-              className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50"
+          </div>
+
+          {/* Alterar senha (sempre visível) */}
+          <PasswordChangeForm />
+        </div>
+      )}
+
+      {/* ── MODO EDIÇÃO ── */}
+      {editing && (
+        <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Foto */}
+          <div className="flex items-center gap-5 pb-8 border-b border-earth-100">
+            <UserAvatar
+              src={previewUrl}
+              name={fullName}
+              className="h-20 w-20 min-h-20 min-w-20 border-2 border-primary-200"
+              initialClassName="text-3xl"
             />
+            <div className="flex-grow">
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="foto_perfil" className="inline-flex items-center gap-2 bg-earth-100 hover:bg-earth-200 text-earth-800 border border-earth-300 font-bold py-2 px-4 rounded-lg transition-colors text-sm cursor-pointer">
+                  <Upload className="w-4 h-4" /> Carregar nova imagem
+                </label>
+                {previewUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    className="inline-flex items-center gap-2 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 font-bold py-2 px-4 rounded-lg transition-colors text-sm"
+                  >
+                    <Trash2 className="w-4 h-4" /> Remover foto
+                  </button>
+                )}
+              </div>
+              <input type="file" id="foto_perfil" accept="image/*" className="hidden" ref={fileInputRef} onChange={onFileChange} />
+              <p className="text-xs text-earth-500 mt-2">JPG, GIF ou PNG. Selecione para cortar a imagem.</p>
+            </div>
           </div>
-        </div>
 
-        <div className="pt-8 border-t border-earth-100 flex flex-col md:flex-row justify-between items-center gap-4">
-          <button
-            type="button"
-            onClick={async () => {
-              if (!confirm("Desativar sua conta? Você poderá pedir reativação ao administrador.")) return;
-              const result = await deactivateAccount();
-              if (result?.error) {
-                alert(result.error);
-                return;
-              }
-              router.push("/auth/login");
-              router.refresh();
-            }}
-            className="text-red-500 hover:text-red-600 font-bold text-sm flex items-center gap-2"
-          >
-            <Trash2 className="w-4 h-4" /> Desativar conta
-          </button>
-          
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-primary-900 hover:bg-primary-800 text-white px-8 py-3 rounded-lg font-bold transition-colors shadow-sm w-full md:w-auto flex items-center justify-center gap-2 disabled:opacity-70"
-          >
-            <Check className="w-5 h-5" /> {loading ? "Salvando..." : "Salvar alterações"}
-          </button>
-        </div>
-      </form>
+          {/* Campos */}
+          <div>
+            <h2 className="text-lg font-bold text-earth-900 mb-4">Informações Pessoais</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-bold text-earth-700 mb-1">Nome *</label>
+                <input type="text" name="nome" defaultValue={nameParts.nome} required className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50" />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-earth-700 mb-1">Sobrenome *</label>
+                <input type="text" name="sobrenome" defaultValue={nameParts.sobrenome} required className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50" />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-earth-700 mb-1">CPF/CNPJ (Opcional)</label>
+                <input type="text" name="cpf_cnpj" defaultValue={user.cpf || user.cnpj || ""} maxLength={14} pattern="\d*" title="Digite apenas números" onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "") }} className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50" />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-earth-700 mb-1">E-mail</label>
+                <input type="email" defaultValue={user.email} disabled className="w-full px-4 py-3 border border-earth-200 rounded-lg outline-none bg-earth-100 text-earth-500 cursor-not-allowed" />
+                <p className="text-xs text-earth-400 mt-1">O e-mail não pode ser alterado.</p>
+              </div>
+              <PhoneField label="Telefone *" required value={telefone} onDigitsChange={setTelefone} className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50" />
+            </div>
+          </div>
 
-      <form
-        className="mt-8 bg-white rounded-xl border border-earth-200 p-6 shadow-sm space-y-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.currentTarget);
-          const result = await changePassword(fd);
-          if (result?.error) {
-            alert(result.error);
-            return;
-          }
-          alert("Senha alterada com sucesso.");
-          e.currentTarget.reset();
-        }}
-      >
-        <h2 className="text-lg font-bold text-earth-900">Alterar senha</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <input
-            type="password"
-            name="senha_atual"
-            required
-            placeholder="Senha atual"
-            className="px-4 py-3 border border-earth-300 rounded-lg"
-          />
-          <input
-            type="password"
-            name="nova_senha"
-            required
-            minLength={6}
-            placeholder="Nova senha"
-            className="px-4 py-3 border border-earth-300 rounded-lg"
-          />
-          <input
-            type="password"
-            name="confirmacao"
-            required
-            minLength={6}
-            placeholder="Confirmar nova senha"
-            className="px-4 py-3 border border-earth-300 rounded-lg"
-          />
-        </div>
-        <button
-          type="submit"
-          className="bg-primary-700 hover:bg-primary-800 text-white px-5 py-2.5 rounded-lg font-bold"
-        >
-          Atualizar senha
-        </button>
-      </form>
+          {/* Rodapé: desativar + cancelar + salvar */}
+          <div className="pt-6 border-t border-earth-100 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirm("Desativar sua conta? Você poderá pedir reativação ao administrador.")) return;
+                const result = await deactivateAccount();
+                if (result?.error) { alert(result.error); return; }
+                router.push("/auth/login");
+                router.refresh();
+              }}
+              className="text-red-500 hover:text-red-600 font-bold text-sm flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" /> Desativar conta
+            </button>
+
+            <div className="flex gap-3 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="flex-1 sm:flex-none px-6 py-3 rounded-lg border border-earth-300 text-earth-700 hover:bg-earth-50 font-bold transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex-1 sm:flex-none bg-primary-800 hover:bg-primary-700 text-white px-8 py-3 rounded-lg font-bold transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-70"
+              >
+                <Check className="w-5 h-5" /> {loading ? "Salvando..." : "Salvar alterações"}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
 
       {/* Cropper Modal */}
       {imageSrc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
           <div className="bg-white p-6 rounded-xl w-full max-w-lg shadow-2xl relative">
-            <button 
-              onClick={() => setImageSrc(null)}
-              className="absolute top-4 right-4 text-earth-500 hover:text-earth-800 bg-earth-100 rounded-full p-2 z-10"
-            >
+            <button onClick={() => setImageSrc(null)} className="absolute top-4 right-4 text-earth-500 hover:text-earth-800 bg-earth-100 rounded-full p-2 z-10">
               <X className="w-5 h-5" />
             </button>
             <h3 className="text-xl font-bold text-earth-900 mb-4">Ajustar Imagem de Perfil</h3>
-            
             <div className="relative w-full h-64 sm:h-80 bg-earth-900 rounded-lg overflow-hidden">
-              <Cropper
-                image={imageSrc}
-                crop={crop}
-                zoom={zoom}
-                aspect={1}
-                cropShape="round"
-                showGrid={false}
-                onCropChange={setCrop}
-                onCropComplete={onCropComplete}
-                onZoomChange={setZoom}
-              />
+              <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={1} cropShape="round" showGrid={false} onCropChange={setCrop} onCropComplete={onCropComplete} onZoomChange={setZoom} />
             </div>
-            
             <div className="mt-6 flex flex-col sm:flex-row gap-4 items-center">
-              <input
-                type="range"
-                value={zoom}
-                min={1}
-                max={3}
-                step={0.1}
-                aria-labelledby="Zoom"
-                onChange={(e) => setZoom(Number(e.target.value))}
-                className="w-full accent-primary-600"
-              />
-              <button
-                onClick={handleCropSave}
-                className="w-full sm:w-auto bg-primary-700 hover:bg-primary-800 text-white px-6 py-2.5 rounded-lg font-bold whitespace-nowrap"
-              >
+              <input type="range" value={zoom} min={1} max={3} step={0.1} onChange={(e) => setZoom(Number(e.target.value))} className="w-full accent-primary-600" />
+              <button onClick={handleCropSave} className="w-full sm:w-auto bg-primary-700 hover:bg-primary-800 text-white px-6 py-2.5 rounded-lg font-bold whitespace-nowrap">
                 Aplicar Recorte
               </button>
             </div>
@@ -362,5 +293,41 @@ export default function ProfileFormClient({ user }: { user: any }) {
         </div>
       )}
     </>
+  );
+}
+
+function PasswordChangeForm() {
+  const [success, setSuccess] = useState("");
+  return (
+    <div className="bg-white rounded-xl border border-earth-200 p-6 shadow-sm space-y-4">
+      <h2 className="text-lg font-bold text-earth-900">Alterar senha</h2>
+      {success && (
+        <p className="text-sm font-medium text-primary-700 bg-primary-50 border border-primary-200 p-3 rounded-lg">{success}</p>
+      )}
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const { changePassword } = await import("@/app/actions/user");
+          const result = await changePassword(fd);
+          if (result?.error) {
+            alert(result.error);
+            return;
+          }
+          setSuccess("Senha alterada com sucesso.");
+          (e.target as HTMLFormElement).reset();
+        }}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input type="password" name="senha_atual" required placeholder="Senha atual" className="px-4 py-3 border border-earth-300 rounded-lg" />
+          <input type="password" name="nova_senha" required minLength={6} placeholder="Nova senha" className="px-4 py-3 border border-earth-300 rounded-lg" />
+          <input type="password" name="confirmacao" required minLength={6} placeholder="Confirmar nova senha" className="px-4 py-3 border border-earth-300 rounded-lg" />
+        </div>
+        <button type="submit" className="bg-primary-700 hover:bg-primary-800 text-white px-5 py-2.5 rounded-lg font-bold">
+          Atualizar senha
+        </button>
+      </form>
+    </div>
   );
 }

@@ -154,8 +154,8 @@ export async function requestPasswordReset(formData: FormData) {
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
   const resetLink = `${appUrl}/auth/resetar-senha?token=${token}`;
 
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.error("[uaishop] SMTP não configurado. RESET_LINK:", resetLink);
+  if (!process.env.BREVO_API_KEY || !process.env.BREVO_FROM_EMAIL) {
+    console.error("[uaishop] Brevo não configurado. RESET_LINK:", resetLink);
     return { error: "O envio de e-mail não está configurado no servidor. Contate o administrador." };
   }
 

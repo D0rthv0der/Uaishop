@@ -1,15 +1,3 @@
-import nodemailer from "nodemailer";
-
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
-
 export async function sendMail({
   to,
   subject,
@@ -19,8 +7,36 @@ export async function sendMail({
   subject: string;
   html: string;
 }) {
-  const from = `UaiShop <${process.env.SMTP_USER}>`;
-  await transporter.sendMail({ from, to, subject, html });
+  const apiKey = process.env.BREVO_API_KEY;
+  const fromEmail = process.env.BREVO_FROM_EMAIL;
+  const fromName = process.env.BREVO_FROM_NAME || "UaiShop";
+
+  if (!apiKey) {
+    throw new Error("BREVO_API_KEY ausente");
+  }
+  if (!fromEmail) {
+    throw new Error("BREVO_FROM_EMAIL ausente");
+  }
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "api-key": apiKey,
+    },
+    body: JSON.stringify({
+      sender: { name: fromName, email: fromEmail },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+    }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Brevo ${response.status}: ${body}`);
+  }
 }
 
 export function resetPasswordEmailHtml(resetLink: string, userName: string) {
@@ -33,14 +49,12 @@ export function resetPasswordEmailHtml(resetLink: string, userName: string) {
     <tr><td align="center">
       <table width="100%" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e7e5e4;overflow:hidden;">
         
-        <!-- Header -->
         <tr>
           <td style="background:#15803d;padding:28px 32px;text-align:center;">
             <span style="font-size:28px;font-weight:900;color:#ffffff;letter-spacing:-0.5px;">UaiShop</span>
           </td>
         </tr>
 
-        <!-- Body -->
         <tr>
           <td style="padding:36px 32px;">
             <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#1c1917;">Redefinição de senha</h1>
@@ -67,10 +81,8 @@ export function resetPasswordEmailHtml(resetLink: string, userName: string) {
           </td>
         </tr>
 
-        <!-- Divider -->
         <tr><td style="padding:0 32px;"><hr style="border:none;border-top:1px solid #e7e5e4;margin:0;"></td></tr>
 
-        <!-- Footer -->
         <tr>
           <td style="padding:24px 32px;text-align:center;">
             <p style="margin:0 0 4px;color:#a8a29e;font-size:12px;">

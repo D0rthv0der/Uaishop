@@ -41,3 +41,21 @@ export async function saveUploadBuffer(
   await writeFile(path.join(dir, fileName), buffer);
   return publicUploadUrl(fileName, folder);
 }
+
+export async function saveUploadFile(
+  file: File,
+  fileName: string,
+  folder?: string
+) {
+  const dir = folder ? path.join(uploadsRoot(), folder) : uploadsRoot();
+  await mkdir(dir, { recursive: true });
+  const dest = path.join(dir, fileName);
+  const { createWriteStream } = await import("fs");
+  const { pipeline } = await import("stream/promises");
+  const { Readable } = await import("stream");
+  await pipeline(
+    Readable.fromWeb(file.stream() as import("stream/web").ReadableStream),
+    createWriteStream(dest)
+  );
+  return publicUploadUrl(fileName, folder);
+}

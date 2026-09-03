@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { upsertCidade } from "@/lib/geo";
-import { saveUploadBuffer } from "@/lib/storage";
+import { saveUploadBuffer, saveUploadFile } from "@/lib/storage";
 import { hashImageBytes, hashImageFile } from "@/lib/imageHash";
 import { validateTractorImage } from "@/lib/validateTractorImage";
 import { Prisma } from "@prisma/client";
@@ -17,8 +17,7 @@ const DUPLICATE_PHOTO_ERROR =
 async function saveVideoFile(file: File, tractorId: string) {
   const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "video.mp4";
   const fileName = `${tractorId}-video-${Date.now()}-${safeName}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
-  return saveUploadBuffer(buffer, fileName, "videos");
+  return saveUploadFile(file, fileName, "videos");
 }
 
 async function persistOptionalVideos(tractorId: string, formData: FormData) {
@@ -34,6 +33,29 @@ async function persistOptionalVideos(tractorId: string, formData: FormData) {
   }
 
   return { ok: true as const };
+}
+
+export async function attachTractorVideo(tractorId: string, formData: FormData) {
+  const session = await getSession();
+  if (!session) {
+    return { error: "Você precisa estar autenticado." };
+  }
+
+  const tractor = await prisma.tractor.findUnique({
+    where: { id: tractorId },
+    select: { id: true, user_id: true },
+  });
+  if (!tractor || tractor.user_id !== session.userId) {
+    return { error: "Anúncio não encontrado ou sem permissão." };
+  }
+
+  const result = await persistOptionalVideos(tractorId, formData);
+  if ("error" in result) return result;
+
+  revalidatePath("/");
+  revalidatePath("/anuncios");
+  revalidatePath(`/anuncios/${tractorId}`);
+  return { success: true };
 }
 
 export async function createTractor(formData: FormData) {
@@ -157,12 +179,6 @@ export async function createTractor(formData: FormData) {
     throw error;
   }
 
-  const videoResult = await persistOptionalVideos(tractor.id, formData);
-  if ("error" in videoResult) {
-    await prisma.tractor.delete({ where: { id: tractor.id } }).catch(() => undefined);
-    return { error: videoResult.error };
-  }
-
   revalidatePath("/");
   revalidatePath("/anuncios");
   return { success: true, id: tractor.id };
@@ -271,11 +287,6 @@ export async function updateTractor(formData: FormData) {
     await prisma.tractorVideo.deleteMany({
       where: { tractor_id: id, id: { in: removerIds } },
     });
-  }
-
-  const videoResult = await persistOptionalVideos(id, formData);
-  if ("error" in videoResult) {
-    return { error: videoResult.error };
   }
 
   revalidatePath("/");

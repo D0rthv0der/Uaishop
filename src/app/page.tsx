@@ -160,7 +160,7 @@ export default async function Home({
   }));
 
   return (
-    <Suspense fallback={<div className="p-8">Carregando catálogo...</div>}>
+    <Suspense fallback={<div className="p-8">Carregando tratores...</div>}>
       <CatalogClient
         tractors={catalogTractors}
         favoriteIds={favoriteIds}

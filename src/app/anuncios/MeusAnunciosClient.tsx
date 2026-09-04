@@ -47,10 +47,10 @@ export default function MeusAnunciosClient({
       <div className="text-center py-20 bg-white rounded-xl border border-earth-200 shadow-sm">
         <Megaphone className="w-16 h-16 text-earth-300 mx-auto mb-4" />
         <h3 className="text-lg font-bold text-earth-900">
-          Você ainda não publicou anúncios
+          Você ainda não anunciou nenhum trator
         </h3>
         <p className="mt-2 text-earth-500 mb-6">
-          Publique um trator para começar a intermediação.
+          Anuncie um trator para começar a vender.
         </p>
         <Link
           href="/anuncios/novo"

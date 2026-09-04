@@ -344,7 +344,7 @@ export default function TractorForm({
             >
               {previewUrls.map((url, index) => (
                 <div key={index} className="relative group rounded-lg overflow-hidden border border-earth-200 aspect-square bg-earth-100 flex items-center justify-center">
-                  <img src={url} alt={`Preview ${index + 1}`} className="object-cover w-full h-full" />
+                  <img src={url} alt={`Foto ${index + 1}`} className="object-cover w-full h-full" />
                   
                   <button
                     type="button"
@@ -382,7 +382,7 @@ export default function TractorForm({
               {status || "Publicando anúncio..."}
             </>
           ) : (
-            "Publicar Anúncio Agora"
+            "Anunciar trator"
           )}
         </button>
       </div>

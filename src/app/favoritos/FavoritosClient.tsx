@@ -69,7 +69,7 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
           Nenhum favorito ainda
         </h3>
         <p className="mt-2 text-earth-500 mb-6">
-          Explore o catálogo e salve tratores para acompanhar depois.
+          Olhe os tratores à venda e salve os que te interessam.
         </p>
         <Link
           href="/"
@@ -132,7 +132,7 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
                 <div className="flex items-center gap-2 flex-grow">
                   <TrendingDown className="w-5 h-5" />
                   <span className="text-sm font-semibold">
-                    Queda de preço detectada! Economia de{" "}
+                    O preço baixou! Você economiza{" "}
                     {money(item.precoNoMomento - item.precoAtual)}.
                   </span>
                 </div>

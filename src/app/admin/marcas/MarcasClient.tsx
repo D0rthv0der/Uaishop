@@ -68,7 +68,10 @@ export default function MarcasClient({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-earth-900 mb-6">Gerenciar Marcas</h1>
+      <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900 mb-2">
+        Marcas
+      </h1>
+      <p className="text-earth-500 mb-8">Cadastre as marcas dos tratores.</p>
       
       <div className="bg-earth-50 p-6 rounded-xl border border-earth-200 mb-8">
         <h2 className="text-lg font-bold text-earth-800 mb-4">

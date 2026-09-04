@@ -16,7 +16,7 @@ export default function FavoriteButton({ tractorId, initialIsFavorite }: { tract
     if (result?.success) {
       setIsFavorite(!isFavorite);
     } else if (result?.error) {
-      if (result.error.includes("autenticado")) {
+      if (result.error.includes("Entre na sua conta") || result.error.includes("autenticado")) {
         router.push("/auth/login");
       } else {
         alert(result.error);
@@ -47,7 +47,7 @@ export default function FavoriteButton({ tractorId, initialIsFavorite }: { tract
       >
         <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
       </svg>
-      {isFavorite ? 'Salvo nos Favoritos' : 'Salvar Favorito'}
+      {isFavorite ? "Já está nos salvos" : "Salvar para depois"}
     </button>
   );
 }

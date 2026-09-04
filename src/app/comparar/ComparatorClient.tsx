@@ -166,7 +166,7 @@ export default function ComparatorClient({
           <div className="flex items-center gap-2 text-primary-600">
             <Heart className="w-5 h-5" />
             <h2 className="text-lg font-bold text-earth-700">
-              {showOnlyFavorites ? "Seus Favoritos" : "Catálogo"}
+              {showOnlyFavorites ? "Seus salvos" : "Tratores à venda"}
             </h2>
           </div>
           <button
@@ -174,10 +174,10 @@ export default function ComparatorClient({
             onClick={() => setShowOnlyFavorites((v) => !v)}
             className="text-sm font-semibold text-primary-700 hover:text-primary-800"
           >
-            {showOnlyFavorites ? "Ver catálogo completo" : "Ver só favoritos"}
+            {showOnlyFavorites ? "Ver todos os tratores" : "Ver só os salvos"}
           </button>
         </div>
-        <p className="text-sm text-earth-500 mb-6">Selecione até 3 itens para comparar as especificações</p>
+        <p className="text-sm text-earth-500 mb-6">Escolha até 3 tratores para comparar</p>
         
         <div className="flex gap-6 overflow-x-auto pb-6 snap-x">
           {availableTractors.map((tractor) => (

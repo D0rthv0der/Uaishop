@@ -95,12 +95,12 @@ export async function loginAction(formData: FormData) {
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
-    return { error: "Credenciais inválidas." };
+    return { error: "E-mail ou senha incorretos." };
   }
 
   const isValid = await bcrypt.compare(senha, user.senha_hash);
   if (!isValid) {
-    return { error: "Credenciais inválidas." };
+    return { error: "E-mail ou senha incorretos." };
   }
 
   if (!user.is_active) {

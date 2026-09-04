@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 export async function toggleFavorite(tractorId: string) {
   const session = await getSession();
   if (!session) {
-    return { error: "Você precisa estar autenticado para adicionar aos favoritos." };
+    return { error: "Entre na sua conta para salvar este trator." };
   }
 
   const existing = await prisma.favorite.findUnique({
@@ -50,7 +50,7 @@ export async function toggleFavorite(tractorId: string) {
 export async function acknowledgePriceDrop(favoriteId: string) {
   const session = await getSession();
   if (!session) {
-    return { error: "Não autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   const favorite = await prisma.favorite.findUnique({

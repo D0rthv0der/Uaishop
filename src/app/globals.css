@@ -47,3 +47,8 @@ body {
 input, select, textarea {
   @apply text-earth-900 bg-white;
 }
+
+:focus-visible {
+  outline: 2px solid #15803d;
+  outline-offset: 2px;
+}

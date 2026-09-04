@@ -159,13 +159,13 @@ export default function ProfileFormClient({ user }: { user: any }) {
               onClick={() => { setEditing(true); setSuccess(""); }}
               className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white px-4 py-2.5 rounded-lg font-bold transition-colors text-sm whitespace-nowrap"
             >
-              <Pencil className="w-4 h-4" /> Editar informações
+              <Pencil className="w-4 h-4" /> Editar dados
             </button>
           </div>
 
           {/* Dados em modo leitura */}
           <div>
-            <h2 className="text-lg font-bold text-earth-900 mb-4">Informações Pessoais</h2>
+            <h2 className="text-lg font-bold text-earth-900 mb-4">Seus dados</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <ReadField label="Nome" value={nameParts.nome} />
               <ReadField label="Sobrenome" value={nameParts.sobrenome} />
@@ -213,7 +213,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
 
           {/* Campos */}
           <div>
-            <h2 className="text-lg font-bold text-earth-900 mb-4">Informações Pessoais</h2>
+            <h2 className="text-lg font-bold text-earth-900 mb-4">Seus dados</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-bold text-earth-700 mb-1">Nome *</label>

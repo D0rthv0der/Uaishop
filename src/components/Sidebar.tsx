@@ -158,19 +158,19 @@ export function Sidebar({
     navItems = [
       { name: "Tratores", href: "/", icon: <Tractor className="w-5 h-5" /> },
       {
-        name: "Comparação",
+        name: "Comparar",
         href: "/comparar",
         icon: <ArrowLeftRight className="w-5 h-5" />,
         locked: guest,
       },
       {
-        name: "Recomendações",
+        name: "Qual trator comprar",
         href: "/apoio-decisao",
         icon: <Lightbulb className="w-5 h-5" />,
         locked: guest,
       },
       {
-        name: "Meus Anúncios",
+        name: "Meus tratores",
         href: "/anuncios",
         icon: <Megaphone className="w-5 h-5" />,
         locked: guest,
@@ -315,7 +315,7 @@ export function Sidebar({
                 <button
                   key={item.name}
                   type="button"
-                  title={`${item.name} — faça login para liberar`}
+                  title={`${item.name} — entre na conta para usar`}
                   onClick={() => setLockedFeature(item.name)}
                   className={itemClass}
                 >
@@ -329,6 +329,7 @@ export function Sidebar({
                 key={item.name}
                 href={item.href}
                 title={item.name}
+                aria-current={isActive ? "page" : undefined}
                 className={itemClass}
               >
                 {content}
@@ -404,11 +405,11 @@ export function Sidebar({
                 id="auth-required-title"
                 className="text-2xl font-black text-earth-900 mb-2 pr-10"
               >
-                Entre para liberar
+                Entre para usar
               </h2>
               <p className="text-earth-600 text-base mb-6">
-                Para acessar <strong>{lockedFeature}</strong>, faça login ou crie
-                sua conta.
+                Para usar <strong>{lockedFeature}</strong>, entre na sua conta
+                ou se cadastre.
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <Link

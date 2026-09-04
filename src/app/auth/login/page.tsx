@@ -88,11 +88,11 @@ export default function LoginPage() {
               </span>
             </Link>
 
-            <h2 className="text-4xl font-extrabold text-earth-900 tracking-tight mb-2">Bem-vindo de volta</h2>
+            <h2 className="text-4xl font-extrabold text-earth-900 tracking-tight mb-2">Entrar na conta</h2>
             <p className="text-earth-600 text-lg">
               Ainda não tem conta?{" "}
               <Link href="/auth/register" className="font-bold text-primary-700 hover:text-primary-600 transition-colors underline decoration-primary-300 underline-offset-4">
-                Crie agora mesmo
+                Cadastre-se
               </Link>
             </p>
           </div>

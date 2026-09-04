@@ -121,7 +121,7 @@ export default function RegisterPage() {
           
           <div className="mb-8">
             <div className="inline-block px-3 py-1 bg-primary-500/20 backdrop-blur-md border border-primary-400/30 text-primary-100 rounded-full text-sm font-semibold mb-6">
-              Faça Parte da Comunidade
+              Cadastro grátis
             </div>
             <p className="text-xl text-white/90 max-w-lg font-medium drop-shadow">
               Crie sua conta agora e tenha acesso aos anúncios de tratores.
@@ -188,7 +188,7 @@ export default function RegisterPage() {
                 className="hidden" 
                 onChange={handleFileChange}
               />
-              <span className="text-sm font-bold text-earth-600 mt-3">Adicionar Foto (Opcional)</span>
+              <span className="text-sm font-bold text-earth-600 mt-3">Foto (se quiser)</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -313,7 +313,7 @@ export default function RegisterPage() {
                 disabled={loading}
                 className="group relative w-full flex justify-center items-center gap-2 py-4 px-4 border border-transparent rounded-xl text-white bg-primary-800 hover:bg-primary-900 font-bold text-lg shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-70 transition-all active:scale-[0.98]"
               >
-                {loading ? "Cadastrando..." : "Cadastrar Agora"} <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
+                {loading ? "Cadastrando..." : "Cadastrar"} <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
               </button>
             </div>
           </form>

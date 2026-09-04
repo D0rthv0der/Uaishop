@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
@@ -14,12 +13,10 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex-grow flex flex-col bg-earth-50">
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-4xl mx-auto bg-white p-4 sm:p-6 lg:p-8 rounded-xl shadow-sm border border-earth-200">
-          {children}
-        </div>
-      </main>
+    <div className="p-4 sm:p-6 lg:p-8 mx-auto w-full max-w-4xl">
+      <div className="bg-white rounded-xl shadow-sm border border-earth-200 p-4 sm:p-8">
+        {children}
+      </div>
     </div>
   );
 }

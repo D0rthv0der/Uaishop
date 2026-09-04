@@ -27,11 +27,11 @@ export default function EsqueciSenhaPage() {
   }
 
   return (
-    <ResetShell subtitle="Recuperação de senha">
+    <ResetShell subtitle="Trocar senha">
       <form className="space-y-6" onSubmit={handleSubmit}>
         <div>
           <h2 className="text-xl font-bold text-earth-900 mb-1">Esqueceu sua senha?</h2>
-          <p className="text-earth-500 text-sm">Digite seu e-mail. Enviaremos um código de 6 dígitos para confirmar que a conta é sua.</p>
+          <p className="text-earth-500 text-sm">Digite seu e-mail. Vamos mandar um código de 6 números para você.</p>
         </div>
 
         {error && (

@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
 const siteDescription =
-  "Plataforma de intermediação de anúncios de tratores agrícolas para pequenos e médios produtores rurais.";
+  "Compre e venda tratores. Feito para o produtor rural."
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -81,9 +81,17 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col md:flex-row font-sans bg-earth-50 text-earth-900">
+        <a
+          href="#conteudo"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-[200] focus:top-3 focus:left-3 focus:px-4 focus:py-3 focus:bg-primary-800 focus:text-white focus:rounded-lg focus:font-bold focus:shadow-lg"
+        >
+          Ir para o conteúdo
+        </a>
         <Sidebar session={sidebarSession} />
         <div className="flex-grow flex flex-col min-h-0 md:min-h-screen min-w-0 overflow-x-hidden">
-          <main className="flex-grow flex flex-col">{children}</main>
+          <main id="conteudo" className="flex-grow flex flex-col" tabIndex={-1}>
+            {children}
+          </main>
         </div>
       </body>
     </html>

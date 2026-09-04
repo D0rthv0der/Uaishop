@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { toggleFavorite } from "@/app/actions/favorite";
+import { PageHeader, PageShell } from "@/components/PageHeader";
 
 type TractorCard = {
   id: string;
@@ -134,7 +135,10 @@ export default function CatalogClient({
           ? prev.filter((id) => id !== tractorId)
           : [...prev, tractorId]
       );
-    } else if (result?.error?.includes("autenticado")) {
+    } else if (
+      result?.error?.includes("Entre na sua conta") ||
+      result?.error?.includes("autenticado")
+    ) {
       router.push("/auth/login");
     }
   }
@@ -144,17 +148,12 @@ export default function CatalogClient({
   );
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900">
-            Catálogo de Tratores
-          </h1>
-          <p className="text-earth-500 mt-1">
-            Encontre o maquinário ideal para sua safra.
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+    <PageShell>
+      <PageHeader
+        title="Tratores à venda"
+        description="Encontre o trator certo para a sua terra."
+        actions={
+          <>
           <form
             onSubmit={(e) => applyFilters(e)}
             className="relative flex-grow sm:w-80"
@@ -164,7 +163,7 @@ export default function CatalogClient({
               name="q"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar modelos, marcas ou especificações..."
+              placeholder="Buscar marca, modelo ou cidade..."
               className="w-full pl-4 pr-10 py-2.5 border border-earth-200 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm bg-white text-earth-900"
             />
             <button
@@ -189,7 +188,7 @@ export default function CatalogClient({
             href={isAuthenticated ? "/anuncios/novo" : "/auth/register"}
             className="bg-primary-800 hover:bg-primary-900 text-white px-5 py-2.5 rounded-lg font-bold shadow-sm transition-colors whitespace-nowrap text-center"
           >
-            Publicar anúncio
+            Anunciar trator
           </Link>
           {!isAuthenticated && (
             <div className="flex items-center gap-2">
@@ -203,12 +202,13 @@ export default function CatalogClient({
                 href="/auth/register"
                 className="px-5 py-2.5 rounded-lg font-bold text-primary-800 bg-primary-50 hover:bg-primary-100 border border-primary-100 transition-colors whitespace-nowrap text-center"
               >
-                Criar Conta
+                Criar conta
               </Link>
             </div>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {hasActiveFilters && (
         <div className="mb-6 flex items-center gap-3 flex-wrap">
@@ -234,7 +234,7 @@ export default function CatalogClient({
           <p className="mt-2 text-earth-500">
             {hasActiveFilters
               ? "Tente ajustar ou limpar os filtros."
-              : "Seja o primeiro a publicar um anúncio no UaiShop!"}
+              : "Seja o primeiro a anunciar um trator."}
           </p>
         </div>
       ) : (
@@ -346,9 +346,14 @@ export default function CatalogClient({
             className="absolute inset-0 bg-earth-900/40"
             onClick={() => setShowFilters(false)}
           />
-          <div className="relative bg-white rounded-xl shadow-xl border border-earth-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="filtros-titulo"
+            className="relative bg-white rounded-xl shadow-xl border border-earth-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between p-5 border-b border-earth-100 sticky top-0 bg-white">
-              <h2 className="text-xl font-bold text-earth-900 flex items-center gap-2">
+              <h2 id="filtros-titulo" className="text-xl font-bold text-earth-900 flex items-center gap-2">
                 <Filter className="w-5 h-5 text-primary-700" /> Filtrar tratores
               </h2>
               <button
@@ -528,13 +533,13 @@ export default function CatalogClient({
                   type="submit"
                   className="flex-1 px-4 py-2.5 rounded-lg bg-primary-700 hover:bg-primary-800 text-white font-bold"
                 >
-                  Ver recomendações
+                  Aplicar filtros
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

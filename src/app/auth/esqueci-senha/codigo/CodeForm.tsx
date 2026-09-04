@@ -43,7 +43,7 @@ export function CodeForm({
   }
 
   return (
-    <ResetShell subtitle="Recuperação de senha">
+    <ResetShell subtitle="Trocar senha">
       <form className="space-y-6" onSubmit={handleSubmit}>
         <div>
           <h2 className="text-xl font-bold text-earth-900 mb-1">Verifique seu e-mail</h2>
@@ -59,7 +59,7 @@ export function CodeForm({
         )}
 
         <div>
-          <label htmlFor="codigo" className="block text-sm font-bold text-earth-700 mb-1.5">Código de verificação *</label>
+          <label htmlFor="codigo" className="block text-sm font-bold text-earth-700 mb-1.5">Código do e-mail *</label>
           <input
             id="codigo"
             name="codigo"

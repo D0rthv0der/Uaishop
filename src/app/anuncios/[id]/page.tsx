@@ -5,6 +5,7 @@ import FavoriteButton from "./FavoriteButton";
 import { getSession } from "@/lib/auth";
 import { formatLocalizacao } from "@/lib/estados";
 import { displayPersonName, formatPhoneBR } from "@/lib/validations";
+import { PageShell } from "@/components/PageHeader";
 
 export default async function AnuncioDetalhePage({
   params,
@@ -36,9 +37,8 @@ export default async function AnuncioDetalhePage({
   const isFavorite = session ? tractor.favorites.length > 0 : false;
 
   return (
-    <div className="bg-earth-100 min-h-screen py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="bg-white rounded-lg shadow-sm border border-earth-200 overflow-hidden">
+    <PageShell>
+        <div className="bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden">
           
           <div className="grid grid-cols-1 lg:grid-cols-2">
             {/* Galeria de Imagens */}
@@ -68,7 +68,7 @@ export default async function AnuncioDetalhePage({
                   <div className="font-medium text-earth-900">{tractor.model.ano}</div>
                 </div>
                 <div className="bg-earth-50 p-3 rounded-md border border-earth-200">
-                  <div className="text-xs text-earth-500 uppercase font-semibold">Horas de Uso</div>
+                  <div className="text-xs text-earth-500 uppercase font-semibold">Horas de uso</div>
                   <div className="font-medium text-earth-900">{tractor.horas_uso}h</div>
                 </div>
                 <div className="bg-earth-50 p-3 rounded-md border border-earth-200">
@@ -83,7 +83,7 @@ export default async function AnuncioDetalhePage({
 
               {/* Contato do Vendedor */}
               <div className="mt-auto bg-primary-50 p-6 rounded-lg border border-primary-100">
-                <h3 className="text-lg font-bold text-primary-900 mb-2">Falar com o Vendedor</h3>
+                <h3 className="text-lg font-bold text-primary-900 mb-2">Falar com o vendedor</h3>
                 {session ? (
                   <div className="space-y-2">
                     <p className="text-earth-800"><span className="font-semibold">Nome:</span> {displayPersonName(tractor.user)}</p>
@@ -100,9 +100,9 @@ export default async function AnuncioDetalhePage({
                   </div>
                 ) : (
                   <div>
-                    <p className="text-earth-700 mb-4">Você precisa estar logado para ver os dados de contato do vendedor.</p>
+                    <p className="text-earth-700 mb-4">Entre na sua conta para ver o telefone do vendedor.</p>
                     <a href="/auth/login" className="inline-block bg-primary-700 hover:bg-primary-800 text-white font-medium py-2 px-4 rounded-md transition-colors">
-                      Fazer Login
+                      Entrar
                     </a>
                   </div>
                 )}
@@ -112,28 +112,28 @@ export default async function AnuncioDetalhePage({
           
           {/* Descrição Detalhada */}
           <div className="border-t border-earth-200 p-6 lg:p-8">
-            <h2 className="text-2xl font-bold text-earth-900 mb-6">Detalhes do Trator</h2>
+            <h2 className="text-2xl font-bold text-earth-900 mb-6">Mais sobre o trator</h2>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="md:col-span-2 space-y-6">
                 <div>
-                  <h3 className="text-lg font-semibold text-earth-800 mb-2">Descrição do Anunciante</h3>
+                  <h3 className="text-lg font-semibold text-earth-800 mb-2">O que o vendedor diz</h3>
                   <p className="text-earth-600 whitespace-pre-line">{tractor.descricao}</p>
                 </div>
                 
                 {tractor.historico_manutencao && (
                   <div>
-                    <h3 className="text-lg font-semibold text-earth-800 mb-2">Histórico de Manutenção</h3>
+                    <h3 className="text-lg font-semibold text-earth-800 mb-2">Manutenção</h3>
                     <p className="text-earth-600 whitespace-pre-line">{tractor.historico_manutencao}</p>
                   </div>
                 )}
               </div>
               
               <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-earth-800 mb-2">Ficha Técnica</h3>
+                <h3 className="text-lg font-semibold text-earth-800 mb-2">Dados do trator</h3>
                 <ul className="divide-y divide-earth-200 border-t border-b border-earth-200">
                   <li className="py-3 flex justify-between">
-                    <span className="text-earth-500">País de Fabricação</span>
+                    <span className="text-earth-500">País</span>
                     <span className="font-medium text-earth-900">{tractor.model.pais.nome}</span>
                   </li>
                   <li className="py-3 flex justify-between">
@@ -158,7 +158,6 @@ export default async function AnuncioDetalhePage({
           </div>
 
         </div>
-      </div>
-    </div>
+    </PageShell>
   );
 }

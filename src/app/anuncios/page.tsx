@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import MeusAnunciosClient from "./MeusAnunciosClient";
 import { formatLocalizacao } from "@/lib/estados";
+import { PageHeader, PageShell } from "@/components/PageHeader";
 
 export default async function MeusAnunciosPage() {
   const session = await getSession();
@@ -21,30 +22,25 @@ export default async function MeusAnunciosPage() {
   });
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-extrabold text-earth-900">
-            Meus Anúncios
-          </h1>
-          <p className="text-earth-500 mt-1">
-            Gerencie, edite ou desative seus tratores publicados.
-          </p>
-        </div>
-        <Link
-          href="/anuncios/novo"
-          className="bg-primary-800 hover:bg-primary-900 text-white px-5 py-2.5 rounded-lg font-bold shadow-sm text-center"
-        >
-          Novo anúncio
-        </Link>
-      </div>
-
+    <PageShell>
+      <PageHeader
+        title="Meus tratores"
+        description="Veja, edite ou pause os tratores que você anunciou."
+        actions={
+          <Link
+            href="/anuncios/novo"
+            className="bg-primary-800 hover:bg-primary-900 text-white px-5 py-2.5 rounded-lg font-bold shadow-sm text-center"
+          >
+            Anunciar trator
+          </Link>
+        }
+      />
       <MeusAnunciosClient
         tractors={tractors.map((t) => ({
           ...t,
           cidade_estado: formatLocalizacao(t.cidade),
         }))}
       />
-    </div>
+    </PageShell>
   );
 }

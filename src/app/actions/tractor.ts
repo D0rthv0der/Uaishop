@@ -37,7 +37,7 @@ async function persistOptionalVideos(tractorId: string, formData: FormData) {
 export async function attachTractorVideo(tractorId: string, formData: FormData) {
   const session = await getSession();
   if (!session) {
-    return { error: "Você precisa estar autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   const tractor = await prisma.tractor.findUnique({
@@ -59,7 +59,7 @@ export async function createTractor(
 ): Promise<{ error: string } | { success: true; id: string }> {
   const session = await getSession();
   if (!session) {
-    return { error: "Você precisa estar autenticado para anunciar." };
+    return { error: "Entre na sua conta para anunciar um trator." };
   }
 
   const titulo = formData.get("titulo") as string;
@@ -184,7 +184,7 @@ export async function createTractor(
 export async function checkTractorPhoto(formData: FormData) {
   const session = await getSession();
   if (!session) {
-    return { ok: false as const, error: "Você precisa estar autenticado." };
+    return { ok: false as const, error: "Entre na sua conta para continuar." };
   }
 
   const hash = String(formData.get("hash") || "");
@@ -210,7 +210,7 @@ export async function checkTractorPhoto(formData: FormData) {
 export async function updateTractor(formData: FormData) {
   const session = await getSession();
   if (!session) {
-    return { error: "Você precisa estar autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   const id = formData.get("id") as string;
@@ -293,7 +293,7 @@ export async function updateTractor(formData: FormData) {
 export async function toggleTractorActive(tractorId: string) {
   const session = await getSession();
   if (!session) {
-    return { error: "Você precisa estar autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   const existing = await prisma.tractor.findUnique({ where: { id: tractorId } });

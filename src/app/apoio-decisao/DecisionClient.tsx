@@ -54,15 +54,15 @@ const STEPS: {
   {
     key: "cultura",
     title: "Qual a cultura ou atividade principal?",
-    subtitle: "Cada atividade pede um perfil diferente de maquinário.",
+    subtitle: "Cada lavoura pede um trator diferente.",
     icon: <Leaf className="w-6 h-6" />,
     required: true,
     options: [
-      { value: "hortifruti", label: "Hortifruti", hint: "Olericultura e hortas" },
-      { value: "cafe", label: "Café / Perenes", hint: "Culturas permanentes" },
+      { value: "hortifruti", label: "Hortifruti", hint: "Horta e verdura" },
+      { value: "cafe", label: "Café / Perenes", hint: "Café e fruta" },
       { value: "graos", label: "Grãos", hint: "Soja, milho e similares" },
-      { value: "pecuaria", label: "Pecuária", hint: "Pastagem e manejo" },
-      { value: "misto", label: "Misto / Outros", hint: "Uso diversificado" },
+      { value: "pecuaria", label: "Pecuária", hint: "Pasto e gado" },
+      { value: "misto", label: "Misto / Outros", hint: "Várias culturas" },
     ],
   },
   {
@@ -236,10 +236,10 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-extrabold text-earth-900">
-                Suas recomendações
+                Tratores para a sua fazenda
               </h2>
               <p className="text-earth-500 mt-1">
-                Ordenadas por compatibilidade com o perfil da sua fazenda.
+                Os que mais combinam com o que você respondeu.
               </p>
             </div>
             <button
@@ -247,7 +247,7 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
               onClick={restart}
               className="inline-flex items-center gap-2 text-sm font-semibold text-primary-700 hover:text-primary-900"
             >
-              <RotateCcw className="w-4 h-4" /> Refazer questionário
+              <RotateCcw className="w-4 h-4" /> Responder de novo
             </button>
           </div>
         </div>
@@ -256,7 +256,7 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
           <div className="bg-white p-10 rounded-2xl border border-earth-200 text-center shadow-sm">
             <Tractor className="w-14 h-14 text-earth-300 mx-auto mb-4" />
             <p className="text-earth-700 font-semibold">
-              Nenhum trator do catálogo combina bem com esse perfil agora.
+              Nenhum trator à venda combina bem com o que você respondeu.
             </p>
             <p className="text-sm text-earth-500 mt-2 mb-6">
               Tente ampliar o orçamento, o tipo de serviço ou o porte informado.
@@ -289,10 +289,10 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
                     </div>
                   )}
                   <div className="absolute top-3 left-3 bg-primary-700 text-white px-2.5 py-1 text-xs font-bold rounded-md">
-                    {index === 0 ? "Melhor combinação" : `#${index + 1}`}
+                    {index === 0 ? "Melhor para você" : `#${index + 1}`}
                   </div>
                   <div className="absolute top-3 right-3 bg-white/95 text-primary-800 px-2.5 py-1 text-xs font-bold rounded-md border border-primary-100">
-                    {tractor.compatibility}% compatível
+                    {tractor.compatibility}% combina
                   </div>
                 </div>
 
@@ -461,7 +461,7 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
               disabled={current.required && !canContinue()}
               className="inline-flex items-center justify-center gap-2 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:pointer-events-none text-white font-bold px-5 py-2.5 rounded-lg transition-colors"
             >
-              {step === STEPS.length - 1 ? "Ver recomendações" : "Continuar"}
+              {step === STEPS.length - 1 ? "Ver tratores" : "Continuar"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import ComparatorClient from "./ComparatorClient";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { PageHeader, PageShell } from "@/components/PageHeader";
 
 export default async function CompararPage({
   searchParams,
@@ -36,26 +37,19 @@ export default async function CompararPage({
     .slice(0, 3);
 
   return (
-    <div className="bg-earth-100 min-h-screen py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900 mb-6">
-          Comparador de Tratores
-        </h1>
-        <p className="text-earth-600 mb-8 max-w-3xl">
-          Selecione até 3 tratores abaixo para comparar suas especificações lado
-          a lado e decidir qual atende melhor às necessidades da sua propriedade
-          rural.
-        </p>
-
-        <ComparatorClient
-          tractors={tractors.map((t) => ({
-            ...t,
-            tipo_servico: t.tipo_servico.nome,
-          }))}
-          favoriteIds={favoriteIds}
-          initialSelectedIds={initialIds}
-        />
-      </div>
-    </div>
+    <PageShell>
+      <PageHeader
+        title="Comparar tratores"
+        description="Escolha até 3 tratores e veja lado a lado qual serve melhor na sua fazenda."
+      />
+      <ComparatorClient
+        tractors={tractors.map((t) => ({
+          ...t,
+          tipo_servico: t.tipo_servico.nome,
+        }))}
+        favoriteIds={favoriteIds}
+        initialSelectedIds={initialIds}
+      />
+    </PageShell>
   );
 }

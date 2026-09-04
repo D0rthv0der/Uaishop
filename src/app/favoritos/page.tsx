@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import FavoritosClient from "./FavoritosClient";
 import { formatLocalizacao } from "@/lib/estados";
+import { PageHeader, PageShell } from "@/components/PageHeader";
 
 export default async function FavoritosPage() {
   const session = await getSession();
@@ -40,14 +41,12 @@ export default async function FavoritosPage() {
   }));
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-      <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-earth-900">Meus Favoritos</h1>
-        <p className="text-earth-500 mt-1">
-          Acompanhe os tratores de interesse e alertas de variação de preço.
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Favoritos"
+        description="Tratores que você salvou. Se o preço cair, avisamos aqui."
+      />
       <FavoritosClient items={items} />
-    </div>
+    </PageShell>
   );
 }

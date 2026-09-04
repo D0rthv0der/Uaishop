@@ -8,7 +8,7 @@ import { runPeriodicPriceMonitor } from "@/lib/priceMonitor";
 export async function tickPriceMonitor() {
   const session = await getSession();
   if (!session) {
-    return { error: "Não autenticado.", unread: 0 };
+    return { error: "Entre na sua conta para continuar.", unread: 0 };
   }
 
   await runPeriodicPriceMonitor();
@@ -25,7 +25,7 @@ export async function tickPriceMonitor() {
 export async function markNotificationRead(notificationId: string) {
   const session = await getSession();
   if (!session) {
-    return { error: "Não autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   const notification = await prisma.notification.findUnique({
@@ -48,7 +48,7 @@ export async function markNotificationRead(notificationId: string) {
 export async function markAllNotificationsRead() {
   const session = await getSession();
   if (!session) {
-    return { error: "Não autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   await prisma.notification.updateMany({

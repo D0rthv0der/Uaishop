@@ -10,7 +10,7 @@ import { saveUploadBuffer } from "@/lib/storage";
 export async function updateProfile(formData: FormData) {
   const session = await getSession();
   if (!session) {
-    return { error: "Não autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   const firstName = capitalizeName(String(formData.get("nome") || "").trim());
@@ -63,7 +63,7 @@ export async function updateProfile(formData: FormData) {
 export async function deactivateAccount() {
   const session = await getSession();
   if (!session) {
-    return { error: "Não autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   if (session.isAdmin) {
@@ -85,7 +85,7 @@ export async function deactivateAccount() {
 export async function changePassword(formData: FormData) {
   const session = await getSession();
   if (!session) {
-    return { error: "Não autenticado." };
+    return { error: "Entre na sua conta para continuar." };
   }
 
   const senha_atual = formData.get("senha_atual") as string;

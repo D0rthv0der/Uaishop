@@ -108,7 +108,7 @@ export function resetPasswordEmailHtml(code: string, userName: string) {
             <p style="margin:0 0 4px;color:#a8a29e;font-size:12px;">
               Se você não solicitou a redefinição, ignore este e-mail. Sua senha não será alterada.
             </p>
-            <p style="margin:0;color:#a8a29e;font-size:12px;">© ${new Date().getFullYear()} UaiShop — Plataforma de Máquinas Agrícolas</p>
+            <p style="margin:0;color:#a8a29e;font-size:12px;">© ${new Date().getFullYear()} UaiShop — Compra e venda de tratores</p>
           </td>
         </tr>
 

@@ -9,6 +9,7 @@ import { createHash, randomInt } from "crypto";
 import { capitalizeName, displayPersonName, joinPersonName } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 import { clearResetFlow, getResetFlow, setResetFlow } from "@/lib/passwordReset";
+import { saveUploadBuffer } from "@/lib/storage";
 
 export async function registerAction(formData: FormData) {
   const firstName = capitalizeName(String(formData.get("nome") || "").trim());
@@ -51,11 +52,9 @@ export async function registerAction(formData: FormData) {
   let foto_perfil = null;
   const fotoPerfilFile = formData.get("foto_perfil") as File | null;
   if (fotoPerfilFile && fotoPerfilFile.size > 0) {
-    const { uploadImage } = await import("@/lib/upload");
-    const uploadResult = await uploadImage(fotoPerfilFile, "users");
-    if (uploadResult.url) {
-      foto_perfil = uploadResult.url;
-    }
+    const buffer = Buffer.from(await fotoPerfilFile.arrayBuffer());
+    const fileName = `${Date.now()}-${fotoPerfilFile.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg"}`;
+    foto_perfil = await saveUploadBuffer(buffer, fileName, "users");
   }
 
   const user = await prisma.user.create({

@@ -21,13 +21,14 @@ services:
     container_name: uaishop-web
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3000:3000"
+      # Só a Tailscale. Sem 127.0.0.1 o túnel Cloudflare não alcança o app.
+      - "${TAILSCALE_IP:-100.85.126.44}:3000:3000"
     environment:
       DATABASE_URL: postgresql://uaishop:${POSTGRES_PASSWORD}@db:5432/uaishop
       JWT_SECRET: ${JWT_SECRET}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      RESEND_FROM: ${RESEND_FROM:-}
+      SITE_ACCESS: ${SITE_ACCESS:-dev}
+      DEV_ACCESS_KEY: ${DEV_ACCESS_KEY:-}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       BREVO_FROM_EMAIL: ${BREVO_FROM_EMAIL:-}
       BREVO_FROM_NAME: ${BREVO_FROM_NAME:-UaiShop}
@@ -35,7 +36,6 @@ services:
       NODE_OPTIONS: --max-old-space-size=3072
     volumes:
       - uploads:/app/data/uploads
-      - transformers_cache:/app/.cache
     depends_on:
       db:
         condition: service_healthy
@@ -43,4 +43,3 @@ services:
 volumes:
   postgres_data:
   uploads:
-  transformers_cache:

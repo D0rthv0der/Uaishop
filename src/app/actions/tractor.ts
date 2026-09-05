@@ -286,7 +286,6 @@ export async function updateTractor(formData: FormData) {
   revalidatePath("/anuncios");
   revalidatePath(`/anuncios/${id}`);
   revalidatePath("/favoritos");
-  revalidatePath("/notificacoes");
   return { success: true };
 }
 

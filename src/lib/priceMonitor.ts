@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
+import { sendMail } from "@/lib/mailer";
 
 export const PRICE_MONITOR_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -17,15 +18,11 @@ async function sendPriceDropEmail(params: {
   oldPrice: number;
   newPrice: number;
 }): Promise<boolean> {
-  if (!process.env.RESEND_API_KEY) return false;
+  if (!process.env.BREVO_API_KEY || !process.env.BREVO_FROM_EMAIL) return false;
 
   try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(process.env.RESEND_API_KEY);
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-
-    const { error } = await resend.emails.send({
-      from: "Equipe UaiShop <onboarding@resend.dev>",
+    await sendMail({
       to: params.email,
       subject: `Queda de preço: ${params.titulo}`,
       html: `
@@ -37,11 +34,6 @@ async function sendPriceDropEmail(params: {
         </div>
       `,
     });
-
-    if (error) {
-      console.error("Falha ao notificar queda de preço:", error);
-      return false;
-    }
     return true;
   } catch (error) {
     console.error("Falha ao notificar queda de preço:", error);

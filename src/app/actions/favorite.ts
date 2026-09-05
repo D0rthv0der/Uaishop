@@ -78,6 +78,5 @@ export async function acknowledgePriceDrop(favoriteId: string) {
   });
 
   revalidatePath("/favoritos");
-  revalidatePath("/notificacoes");
   return { success: true };
 }

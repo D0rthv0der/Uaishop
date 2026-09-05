@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { capitalizeName, joinPersonName } from "@/lib/validations";
+import { capitalizeName, isValidPhone, joinPersonName, phoneDigits } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 import { saveUploadBuffer } from "@/lib/storage";
 
@@ -23,7 +23,6 @@ export async function updateProfile(formData: FormData) {
   if (documento.error) {
     return { error: documento.error };
   }
-  const { isValidPhone, phoneDigits } = await import("@/lib/validations");
   const telefone = phoneDigits(String(formData.get("telefone") || ""));
   if (!isValidPhone(telefone)) {
     return { error: "Telefone inválido. Digite o DDD e o número (10 ou 11 dígitos)." };

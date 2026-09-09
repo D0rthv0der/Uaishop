@@ -24,8 +24,6 @@ const FILTER_KEYS = [
   "ano",
   "marca",
   "estado",
-  "potencia_min",
-  "potencia_max",
   "horas_min",
   "horas_max",
   "tracao",
@@ -121,28 +119,6 @@ function FilterFields({
             name="horas_max"
             min={0}
             defaultValue={searchParams.get("horas_max") || ""}
-            className={storeFieldClass}
-          />
-        </label>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className={storeLabelClass}>Pot. mín.</span>
-          <input
-            type="number"
-            name="potencia_min"
-            min={0}
-            defaultValue={searchParams.get("potencia_min") || ""}
-            className={storeFieldClass}
-          />
-        </label>
-        <label className="block">
-          <span className={storeLabelClass}>Pot. máx.</span>
-          <input
-            type="number"
-            name="potencia_max"
-            min={0}
-            defaultValue={searchParams.get("potencia_max") || ""}
             className={storeFieldClass}
           />
         </label>

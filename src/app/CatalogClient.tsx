@@ -10,6 +10,7 @@ import { storeFieldClass } from "@/components/storefrontUi";
 import { SearchField } from "@/components/SearchField";
 import { addSearchHistory } from "@/lib/searchHistory";
 import { ESTADOS_BR } from "@/lib/estados";
+import { parseHourFaixas, HOUR_RANGES } from "@/lib/hourRanges";
 import { parsePriceFaixas, PRICE_RANGES } from "@/lib/priceRanges";
 
 const filterLabelClass =
@@ -27,8 +28,6 @@ const FILTER_KEYS = [
   "ano",
   "marca",
   "estado",
-  "horas_min",
-  "horas_max",
   "tracao",
   "transmissao",
   "combustivel",
@@ -44,8 +43,11 @@ function FilterFields({
   filterOptions: FilterOptions;
   q: string;
 }) {
-  const faixasSelecionadas = new Set(
+  const faixasPreco = new Set(
     parsePriceFaixas(searchParams.get("preco_faixa")).map((faixa) => faixa.id)
+  );
+  const faixasHoras = new Set(
+    parseHourFaixas(searchParams.get("horas_faixa")).map((faixa) => faixa.id)
   );
 
   return (
@@ -95,7 +97,7 @@ function FilterFields({
                   type="checkbox"
                   name="preco_faixa"
                   value={faixa.id}
-                  defaultChecked={faixasSelecionadas.has(faixa.id)}
+                  defaultChecked={faixasPreco.has(faixa.id)}
                   className="h-4 w-4 shrink-0 rounded border-earth-300 accent-primary-700"
                 />
                 {faixa.label}
@@ -104,28 +106,25 @@ function FilterFields({
           ))}
         </ul>
       </fieldset>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className={filterLabelClass}>Horas mín.</span>
-          <input
-            type="number"
-            name="horas_min"
-            min={0}
-            defaultValue={searchParams.get("horas_min") || ""}
-            className={storeFieldClass}
-          />
-        </label>
-        <label className="block">
-          <span className={filterLabelClass}>Horas máx.</span>
-          <input
-            type="number"
-            name="horas_max"
-            min={0}
-            defaultValue={searchParams.get("horas_max") || ""}
-            className={storeFieldClass}
-          />
-        </label>
-      </div>
+      <fieldset>
+        <legend className={filterLabelClass}>Horas</legend>
+        <ul className="space-y-1">
+          {HOUR_RANGES.map((faixa) => (
+            <li key={faixa.id}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-earth-800">
+                <input
+                  type="checkbox"
+                  name="horas_faixa"
+                  value={faixa.id}
+                  defaultChecked={faixasHoras.has(faixa.id)}
+                  className="h-4 w-4 shrink-0 rounded border-earth-300 accent-primary-700"
+                />
+                {faixa.label}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
       <label className="block">
         <span className={filterLabelClass}>Tipo de serviço</span>
         <select
@@ -229,7 +228,11 @@ export default function CatalogClient({
       : searchParams.get("ordem") || "";
     if (ordem) params.set("ordem", ordem);
 
-    const priceKeys = ["preco_faixa", "preco_min", "preco_max"] as const;
+    const faixaKeys = {
+      preco_faixa: ["preco_faixa", "preco_min", "preco_max"],
+      horas_faixa: ["horas_faixa", "horas_min", "horas_max"],
+    } as const;
+
     if (form) {
       const data = new FormData(form);
       for (const key of FILTER_KEYS) {
@@ -242,15 +245,18 @@ export default function CatalogClient({
           if (value) params.set(key, value);
         }
       }
-      if (form.querySelector('[name="preco_faixa"]')) {
-        const faixas = data.getAll("preco_faixa").map(String).filter(Boolean);
-        if (faixas.length > 0) params.set("preco_faixa", faixas.join(","));
-      } else {
-        copySearchKeys(params, priceKeys);
+      for (const [name, keys] of Object.entries(faixaKeys)) {
+        if (form.querySelector(`[name="${name}"]`)) {
+          const faixas = data.getAll(name).map(String).filter(Boolean);
+          if (faixas.length > 0) params.set(name, faixas.join(","));
+        } else {
+          copySearchKeys(params, keys);
+        }
       }
     } else {
       copySearchKeys(params, FILTER_KEYS);
-      copySearchKeys(params, priceKeys);
+      copySearchKeys(params, faixaKeys.preco_faixa);
+      copySearchKeys(params, faixaKeys.horas_faixa);
     }
     return params;
   }

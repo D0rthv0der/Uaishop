@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { parseHourFaixas } from "@/lib/hourRanges";
 import { parsePriceFaixas } from "@/lib/priceRanges";
 
 export type CatalogSearchParams = {
@@ -18,6 +19,7 @@ export type CatalogSearchParams = {
   estado?: string;
   horas_min?: string;
   horas_max?: string;
+  horas_faixa?: string;
   ordem?: string;
 };
 
@@ -37,6 +39,7 @@ const LISTING_KEYS: (keyof CatalogSearchParams)[] = [
   "estado",
   "horas_min",
   "horas_max",
+  "horas_faixa",
   "ordem",
   "filters",
 ];
@@ -52,6 +55,31 @@ export function catalogQueryString(params: CatalogSearchParams) {
 
 export function hasCatalogFilters(params: CatalogSearchParams) {
   return LISTING_KEYS.some((key) => Boolean(params[key]?.trim()));
+}
+
+function addRangeOr(
+  where: Prisma.TractorWhereInput,
+  field: "preco" | "horas_uso",
+  faixas: { min: number | null; max: number | null }[]
+) {
+  if (faixas.length === 0) return;
+  const currentAnd = where.AND;
+  const andList = Array.isArray(currentAnd)
+    ? currentAnd
+    : currentAnd
+      ? [currentAnd]
+      : [];
+  where.AND = [
+    ...andList,
+    {
+      OR: faixas.map((faixa) => {
+        const filter: Prisma.FloatFilter = {};
+        if (faixa.min != null) filter.gte = faixa.min;
+        if (faixa.max != null) filter.lte = faixa.max;
+        return { [field]: filter };
+      }),
+    },
+  ];
 }
 
 export function buildTractorWhere(
@@ -111,25 +139,9 @@ export function buildTractorWhere(
     };
   }
 
-  const faixas = parsePriceFaixas(params.preco_faixa);
-  if (faixas.length > 0) {
-    const currentAnd = where.AND;
-    const andList = Array.isArray(currentAnd)
-      ? currentAnd
-      : currentAnd
-        ? [currentAnd]
-        : [];
-    where.AND = [
-      ...andList,
-      {
-        OR: faixas.map((faixa) => {
-          const preco: Prisma.FloatFilter = {};
-          if (faixa.min != null) preco.gte = faixa.min;
-          if (faixa.max != null) preco.lte = faixa.max;
-          return { preco };
-        }),
-      },
-    ];
+  const priceFaixas = parsePriceFaixas(params.preco_faixa);
+  if (priceFaixas.length > 0) {
+    addRangeOr(where, "preco", priceFaixas);
   } else {
     const precoMin = params.preco_min ? parseFloat(params.preco_min) : undefined;
     const precoMax = params.preco_max ? parseFloat(params.preco_max) : undefined;
@@ -147,18 +159,23 @@ export function buildTractorWhere(
     }
   }
 
-  const horasMin = params.horas_min ? parseFloat(params.horas_min) : undefined;
-  const horasMax = params.horas_max ? parseFloat(params.horas_max) : undefined;
-  if (
-    (horasMin !== undefined && !Number.isNaN(horasMin)) ||
-    (horasMax !== undefined && !Number.isNaN(horasMax))
-  ) {
-    where.horas_uso = {};
-    if (horasMin !== undefined && !Number.isNaN(horasMin)) {
-      where.horas_uso.gte = horasMin;
-    }
-    if (horasMax !== undefined && !Number.isNaN(horasMax)) {
-      where.horas_uso.lte = horasMax;
+  const hourFaixas = parseHourFaixas(params.horas_faixa);
+  if (hourFaixas.length > 0) {
+    addRangeOr(where, "horas_uso", hourFaixas);
+  } else {
+    const horasMin = params.horas_min ? parseFloat(params.horas_min) : undefined;
+    const horasMax = params.horas_max ? parseFloat(params.horas_max) : undefined;
+    if (
+      (horasMin !== undefined && !Number.isNaN(horasMin)) ||
+      (horasMax !== undefined && !Number.isNaN(horasMax))
+    ) {
+      where.horas_uso = {};
+      if (horasMin !== undefined && !Number.isNaN(horasMin)) {
+        where.horas_uso.gte = horasMin;
+      }
+      if (horasMax !== undefined && !Number.isNaN(horasMax)) {
+        where.horas_uso.lte = horasMax;
+      }
     }
   }
 

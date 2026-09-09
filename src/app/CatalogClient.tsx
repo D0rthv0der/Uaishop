@@ -6,11 +6,14 @@ import { Filter, Search, Tractor, X } from "lucide-react";
 import { toggleFavorite } from "@/app/actions/favorite";
 import { TractorListingCard, type ListingTractor } from "@/components/TractorListingCard";
 import { BrandStrip } from "@/components/BrandStrip";
-import { storeFieldClass, storeLabelClass } from "@/components/storefrontUi";
+import { storeFieldClass } from "@/components/storefrontUi";
 import { SearchField } from "@/components/SearchField";
 import { addSearchHistory } from "@/lib/searchHistory";
 import { ESTADOS_BR } from "@/lib/estados";
 import { parsePriceFaixas, PRICE_RANGES } from "@/lib/priceRanges";
+
+const filterLabelClass =
+  "mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-earth-800";
 
 type FilterOptions = {
   marcas: string[];
@@ -49,7 +52,7 @@ function FilterFields({
     <div className="space-y-3">
       <input type="hidden" name="q" value={q} />
       <label className="block">
-        <span className={storeLabelClass}>Marca</span>
+        <span className={filterLabelClass}>Marca</span>
         <select name="marca" defaultValue={searchParams.get("marca") || ""} className={storeFieldClass}>
           <option value="">Todas</option>
           {filterOptions.marcas.map((marca) => (
@@ -60,7 +63,7 @@ function FilterFields({
         </select>
       </label>
       <label className="block">
-        <span className={storeLabelClass}>Estado</span>
+        <span className={filterLabelClass}>Estado</span>
         <select name="estado" defaultValue={searchParams.get("estado") || ""} className={storeFieldClass}>
           <option value="">Todos os estados</option>
           {ESTADOS_BR.map((estado) => (
@@ -71,7 +74,7 @@ function FilterFields({
         </select>
       </label>
       <label className="block">
-        <span className={storeLabelClass}>Ano</span>
+        <span className={filterLabelClass}>Ano</span>
         <input
           type="number"
           name="ano"
@@ -83,7 +86,7 @@ function FilterFields({
         />
       </label>
       <fieldset>
-        <legend className={storeLabelClass}>Preço</legend>
+        <legend className={filterLabelClass}>Preço</legend>
         <ul className="space-y-1">
           {PRICE_RANGES.map((faixa) => (
             <li key={faixa.id}>
@@ -103,7 +106,7 @@ function FilterFields({
       </fieldset>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className={storeLabelClass}>Horas mín.</span>
+          <span className={filterLabelClass}>Horas mín.</span>
           <input
             type="number"
             name="horas_min"
@@ -113,7 +116,7 @@ function FilterFields({
           />
         </label>
         <label className="block">
-          <span className={storeLabelClass}>Horas máx.</span>
+          <span className={filterLabelClass}>Horas máx.</span>
           <input
             type="number"
             name="horas_max"
@@ -124,7 +127,7 @@ function FilterFields({
         </label>
       </div>
       <label className="block">
-        <span className={storeLabelClass}>Tipo de serviço</span>
+        <span className={filterLabelClass}>Tipo de serviço</span>
         <select
           name="tipo_servico"
           defaultValue={searchParams.get("tipo_servico") || ""}
@@ -139,7 +142,7 @@ function FilterFields({
         </select>
       </label>
       <label className="block">
-        <span className={storeLabelClass}>Tração</span>
+        <span className={filterLabelClass}>Tração</span>
         <select name="tracao" defaultValue={searchParams.get("tracao") || ""} className={storeFieldClass}>
           <option value="">Todas</option>
           {filterOptions.tracoes.map((tracao) => (
@@ -150,7 +153,7 @@ function FilterFields({
         </select>
       </label>
       <label className="block">
-        <span className={storeLabelClass}>Transmissão</span>
+        <span className={filterLabelClass}>Transmissão</span>
         <select
           name="transmissao"
           defaultValue={searchParams.get("transmissao") || ""}
@@ -165,7 +168,7 @@ function FilterFields({
         </select>
       </label>
       <label className="block">
-        <span className={storeLabelClass}>Combustível</span>
+        <span className={filterLabelClass}>Combustível</span>
         <select
           name="combustivel"
           defaultValue={searchParams.get("combustivel") || ""}
@@ -428,7 +431,7 @@ export default function CatalogClient({
       <div className="flex gap-8">
         <aside className="hidden w-72 shrink-0 lg:block">
           <div className="sticky top-24 rounded-2xl border border-earth-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-earth-500">
+            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-earth-800">
               Filtros
             </h2>
             {renderFilterForm()}

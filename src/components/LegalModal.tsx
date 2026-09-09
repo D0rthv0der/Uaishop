@@ -32,7 +32,7 @@ export function LegalModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
       onClick={onClose}
       role="presentation"
     >
@@ -40,7 +40,7 @@ export function LegalModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="legal-modal-title"
-        className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 relative"
+        className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:max-h-[85vh] sm:rounded-2xl sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         <button

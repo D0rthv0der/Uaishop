@@ -24,13 +24,25 @@ async function sendPriceDropEmail(params: {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     await sendMail({
       to: params.email,
-      subject: `Queda de preço: ${params.titulo}`,
+      subject: `Preço reduziu: ${params.titulo}`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color:#15803d">Boa notícia, ${params.nome}!</h2>
-          <p>O trator favoritado <strong>${params.titulo}</strong> teve redução de preço.</p>
-          <p>De <s>${money(params.oldPrice)}</s> para <strong>${money(params.newPrice)}</strong>.</p>
-          <p><a href="${appUrl}/anuncios/${params.tractorId}" style="background:#15803d;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;">Ver anúncio</a></p>
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:16px;overflow:hidden;">
+          <div style="background:#15803d;padding:20px 24px;color:#ffffff;font-weight:800;font-size:20px;">UaiShop</div>
+          <div style="padding:28px 24px;">
+            <p style="margin:0 0 12px;color:#1c1917;font-size:16px;">Olá, ${params.nome}!</p>
+            <p style="margin:0 0 16px;color:#57534e;font-size:15px;line-height:1.6;">
+              O trator favoritado <strong>${params.titulo}</strong> teve o preço reduzido.
+            </p>
+            <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Antes</p>
+            <p style="margin:0 0 12px;color:#78716c;font-size:16px;"><s>${money(params.oldPrice)}</s></p>
+            <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Novo valor</p>
+            <p style="margin:0 0 24px;color:#15803d;font-size:24px;font-weight:800;">${money(params.newPrice)}</p>
+            <p>
+              <a href="${appUrl}/anuncios/${params.tractorId}" style="background:#15803d;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:700;">
+                Ver anúncio
+              </a>
+            </p>
+          </div>
         </div>
       `,
     });

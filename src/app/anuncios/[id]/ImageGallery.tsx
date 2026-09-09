@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Play } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { getVideoPlayback, getVideoThumbnail } from "@/lib/video";
 
 type Image = {
@@ -107,15 +107,17 @@ export default function ImageGallery({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playVideo, setPlayVideo] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   function select(index: number) {
-    setCurrentIndex(index);
-    setPlayVideo(items[index]?.kind === "video");
+    const next = (index + items.length) % items.length;
+    setCurrentIndex(next);
+    setPlayVideo(items[next]?.kind === "video");
   }
 
   if (items.length === 0) {
     return (
-      <div className="w-full h-56 sm:h-80 lg:h-[400px] bg-earth-200 flex items-center justify-center rounded-lg">
+      <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-earth-200 sm:aspect-auto sm:h-80 lg:h-[400px]">
         <span className="text-earth-500 font-medium">
           Sem imagens disponíveis
         </span>
@@ -127,7 +129,19 @@ export default function ImageGallery({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative w-full h-56 sm:h-80 lg:h-[400px] bg-earth-900 rounded-lg overflow-hidden flex items-center justify-center">
+      <div
+        className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg bg-earth-900 sm:aspect-auto sm:h-80 lg:h-[400px]"
+        onTouchStart={(event) => {
+          touchStartX.current = event.changedTouches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(event) => {
+          if (touchStartX.current == null || items.length < 2) return;
+          const delta = (event.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+          touchStartX.current = null;
+          if (delta > 40) select(currentIndex - 1);
+          if (delta < -40) select(currentIndex + 1);
+        }}
+      >
         {current.kind === "image" ? (
           <img
             src={current.src}
@@ -137,10 +151,30 @@ export default function ImageGallery({
         ) : (
           <VideoStage key={current.id} src={current.src} autoPlay={playVideo} />
         )}
+        {items.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => select(currentIndex - 1)}
+              className="absolute top-1/2 left-2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white sm:hidden"
+              aria-label="Mídia anterior"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => select(currentIndex + 1)}
+              className="absolute top-1/2 right-2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white sm:hidden"
+              aria-label="Próxima mídia"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </>
+        )}
       </div>
 
       {items.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
           {items.map((item, idx) => (
             <button
               key={`${item.kind}-${item.id}`}
@@ -149,7 +183,7 @@ export default function ImageGallery({
               aria-label={
                 item.kind === "video" ? "Ver vídeo" : `Ver foto ${idx + 1}`
               }
-              className={`relative flex-shrink-0 w-24 h-24 rounded-md overflow-hidden border-2 ${
+              className={`relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md border-2 sm:h-24 sm:w-24 ${
                 currentIndex === idx
                   ? "border-primary-500"
                   : "border-transparent opacity-70 hover:opacity-100"

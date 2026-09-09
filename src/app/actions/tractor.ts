@@ -66,19 +66,25 @@ export async function createTractor(
   const preco = parseFloat(formData.get("preco") as string);
   const model_id = formData.get("model_id") as string;
   const horas_uso = parseInt(formData.get("horas_uso") as string, 10);
+  const ano_fabricacao = parseInt(formData.get("ano_fabricacao") as string, 10);
   const descricao = formData.get("descricao") as string;
-  const historico_manutencao = formData.get("historico_manutencao") as
-    | string
-    | null;
   const tipo_servico_id = formData.get("tipo_servico_id") as string;
+  const aceitouTermos = formData.get("aceite_termos") === "on";
 
   const files = formData.getAll("fotos") as File[];
+
+  if (!aceitouTermos) {
+    return { error: "Aceite os termos do anúncio para publicar." };
+  }
 
   if (
     !titulo ||
     !model_id ||
     isNaN(preco) ||
     isNaN(horas_uso) ||
+    isNaN(ano_fabricacao) ||
+    ano_fabricacao < 1800 ||
+    ano_fabricacao > 2030 ||
     !descricao ||
     !tipo_servico_id
   ) {
@@ -145,8 +151,9 @@ export async function createTractor(
       titulo,
       preco,
       horas_uso,
+      ano_fabricacao,
       descricao,
-      historico_manutencao,
+      historico_manutencao: null,
     },
   });
 
@@ -178,6 +185,9 @@ export async function createTractor(
   }
 
   console.log("[uaishop] createTractor ok", tractor.id);
+  revalidatePath("/");
+  revalidatePath("/tratores");
+  revalidatePath("/anuncios");
   return { success: true, id: tractor.id };
 }
 
@@ -218,10 +228,8 @@ export async function updateTractor(formData: FormData) {
   const preco = parseFloat(formData.get("preco") as string);
   const model_id = formData.get("model_id") as string;
   const horas_uso = parseInt(formData.get("horas_uso") as string, 10);
+  const ano_fabricacao = parseInt(formData.get("ano_fabricacao") as string, 10);
   const descricao = formData.get("descricao") as string;
-  const historico_manutencao = formData.get("historico_manutencao") as
-    | string
-    | null;
   const tipo_servico_id = formData.get("tipo_servico_id") as string;
 
   if (
@@ -230,6 +238,9 @@ export async function updateTractor(formData: FormData) {
     !model_id ||
     isNaN(preco) ||
     isNaN(horas_uso) ||
+    isNaN(ano_fabricacao) ||
+    ano_fabricacao < 1800 ||
+    ano_fabricacao > 2030 ||
     !descricao ||
     !tipo_servico_id
   ) {
@@ -263,10 +274,11 @@ export async function updateTractor(formData: FormData) {
       preco,
       model_id,
       horas_uso,
+      ano_fabricacao,
       cidade_id: local.cidade.id,
       tipo_servico_id,
       descricao,
-      historico_manutencao,
+      historico_manutencao: null,
     },
   });
 
@@ -283,6 +295,7 @@ export async function updateTractor(formData: FormData) {
   }
 
   revalidatePath("/");
+  revalidatePath("/tratores");
   revalidatePath("/anuncios");
   revalidatePath(`/anuncios/${id}`);
   revalidatePath("/favoritos");
@@ -306,6 +319,7 @@ export async function toggleTractorActive(tractorId: string) {
   });
 
   revalidatePath("/");
+  revalidatePath("/tratores");
   revalidatePath("/anuncios");
   revalidatePath(`/anuncios/${tractorId}`);
   return { success: true, is_active: !existing.is_active };

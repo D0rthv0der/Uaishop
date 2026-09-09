@@ -22,16 +22,3 @@ export async function upsertCidade(nomeRaw: string, estadoUfRaw: string) {
 
   return { cidade };
 }
-
-export async function upsertPais(nomeRaw: string) {
-  const nome = nomeRaw.trim();
-  if (!nome) return { error: "Informe o país." as const };
-
-  const pais = await prisma.pais.upsert({
-    where: { nome },
-    update: {},
-    create: { nome },
-  });
-
-  return { pais };
-}

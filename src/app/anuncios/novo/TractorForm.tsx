@@ -6,23 +6,22 @@ import { checkTractorPhoto } from "@/app/actions/tractor";
 import { hashImageFile } from "@/lib/imageHash";
 import { compressImage } from "@/lib/compressImage";
 import { postFormData } from "@/lib/publishClient";
-import { MAX_VIDEO_BYTES } from "@/lib/video";
+import { validateVideoFile } from "@/lib/video";
 import { useRouter } from "next/navigation";
-import { Loader2, UploadCloud, X } from "lucide-react";
+import { Loader2, UploadCloud, Video, X } from "lucide-react";
 import LocationFields from "@/components/LocationFields";
-import VideoFields from "@/components/VideoFields";
+import { LegalModal } from "@/components/LegalModal";
+import {
+  ListingSpecFields,
+  type ListingModelSpecs,
+} from "@/components/ListingSpecFields";
 
 interface Marca {
   id: string;
   nome: string;
 }
 
-interface Modelo {
-  id: string;
-  nome: string;
-  potencia: number;
-  ano: number;
-}
+type Modelo = ListingModelSpecs;
 
 interface TipoServico {
   id: string;
@@ -45,9 +44,13 @@ export default function TractorForm({
 }) {
   const router = useRouter();
   const [modelos, setModelos] = useState<Modelo[]>([]);
+  const [modeloSelecionado, setModeloSelecionado] = useState<Modelo | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [legalDoc, setLegalDoc] = useState<"termos" | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
 
   // Galeria de Imagens State
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -63,15 +66,55 @@ export default function TractorForm({
     if (brandId) {
       const fetchedModels = await getModelsByBrand(brandId);
       setModelos(fetchedModels);
+      setModeloSelecionado(null);
     } else {
       setModelos([]);
+      setModeloSelecionado(null);
     }
   }
 
   // File Handlers
-  async function processFiles(files: FileList | File[]) {
-    const newFiles = Array.from(files).filter((f) => f.type.startsWith("image/"));
-    if (newFiles.length === 0 || checkingRef.current) return;
+  function isVideoFile(file: File) {
+    return file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
+  }
+
+  function applyVideo(file: File) {
+    const check = validateVideoFile(file);
+    if ("error" in check) {
+      setError(check.error);
+      return false;
+    }
+    setVideoPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return URL.createObjectURL(file);
+    });
+    setVideoFile(file);
+    return true;
+  }
+
+  function removeVideo() {
+    setVideoFile(null);
+    setVideoPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return null;
+    });
+  }
+
+  async function processMedia(files: FileList | File[]) {
+    const incoming = Array.from(files);
+    const videos = incoming.filter(isVideoFile);
+    const newFiles = incoming.filter((f) => f.type.startsWith("image/"));
+
+    if (videos[0]) {
+      applyVideo(videos[0]);
+    }
+
+    if (newFiles.length === 0) {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (checkingRef.current) return;
 
     checkingRef.current = true;
     setCheckingPhotos(true);
@@ -132,7 +175,7 @@ export default function TractorForm({
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     if (e.target.files) {
-      processFiles(e.target.files);
+      processMedia(e.target.files);
     }
   }
 
@@ -140,7 +183,7 @@ export default function TractorForm({
     e.preventDefault();
     setIsDragging(false);
     if (!checkingRef.current && e.dataTransfer.files) {
-      processFiles(e.dataTransfer.files);
+      processMedia(e.dataTransfer.files);
     }
   }
 
@@ -172,14 +215,16 @@ export default function TractorForm({
     }
 
     const formData = new FormData(e.currentTarget);
-    const videoFile = formData.get("video");
-    formData.delete("video");
     formData.delete("fotos");
+    formData.delete("video");
 
-    if (videoFile instanceof File && videoFile.size > MAX_VIDEO_BYTES) {
-      setError("O vídeo pode ter no máximo 60 MB.");
-      setLoading(false);
-      return;
+    if (videoFile) {
+      const check = validateVideoFile(videoFile);
+      if ("error" in check) {
+        setError(check.error);
+        setLoading(false);
+        return;
+      }
     }
 
     setStatus("Preparando fotos...");
@@ -232,6 +277,7 @@ export default function TractorForm({
   }
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div className="bg-red-50 text-red-700 p-4 rounded-md text-sm font-medium border border-red-200">
@@ -255,11 +301,22 @@ export default function TractorForm({
 
         <div>
           <label htmlFor="model_id" className="block text-sm font-bold text-earth-800 mb-1">Modelo *</label>
-          <select id="model_id" name="model_id" required disabled={modelos.length === 0} className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-white disabled:bg-earth-100 disabled:text-earth-500 transition-colors">
+          <select
+            id="model_id"
+            name="model_id"
+            required
+            disabled={modelos.length === 0}
+            onChange={(e) => {
+              setModeloSelecionado(modelos.find((m) => m.id === e.target.value) ?? null);
+            }}
+            className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-white disabled:bg-earth-100 disabled:text-earth-500 transition-colors"
+          >
             <option value="">Selecione o Modelo</option>
             {modelos.map(m => <option key={m.id} value={m.id}>{m.nome} ({m.ano} - {m.potencia}cv)</option>)}
           </select>
         </div>
+
+        <ListingSpecFields specs={modeloSelecionado} />
 
         <div>
           <label htmlFor="preco" className="block text-sm font-bold text-earth-800 mb-1">Preço (R$) *</label>
@@ -285,22 +342,30 @@ export default function TractorForm({
 
         <div className="md:col-span-2">
           <label htmlFor="descricao" className="block text-sm font-bold text-earth-800 mb-1">Descrição *</label>
-          <textarea id="descricao" name="descricao" rows={4} required className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors resize-none" placeholder="Detalhes sobre o estado do trator, itens adicionais, motivos da venda, etc."></textarea>
+          <p className="mb-2 text-sm text-earth-500">
+            Conte o estado do trator, o que acompanha a venda e o histórico de manutenção
+            (revisões, troca de óleo, peças trocadas e quando foram feitas).
+          </p>
+          <textarea
+            id="descricao"
+            name="descricao"
+            rows={6}
+            required
+            className="w-full resize-none rounded-lg border border-earth-300 bg-earth-50/50 px-4 py-3 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
+            placeholder="Ex.: Trator em bom estado, pneus dianteiros novos. Última revisão em março de 2026, óleo e filtros trocados. Acompanha lâmina e conjunto de pesos."
+          />
         </div>
 
-        <div className="md:col-span-2">
-          <label htmlFor="historico_manutencao" className="block text-sm font-bold text-earth-800 mb-1">Histórico de Manutenção (Opcional)</label>
-          <textarea id="historico_manutencao" name="historico_manutencao" rows={2} className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors resize-none" placeholder="Informações sobre as últimas revisões."></textarea>
-        </div>
-
-        <VideoFields />
-
-        {/* Galeria de Fotos */}
         <div className="md:col-span-2 mt-4">
-          <label className="block text-sm font-bold text-earth-800 mb-2">Fotos do Trator (Mínimo 2) *</label>
-          
-          <div 
-            className={`w-full border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+          <label className="mb-1 block text-sm font-bold text-earth-800">
+            Fotos e vídeo *
+          </label>
+          <p className="mb-3 text-sm text-earth-500">
+            Envie no mínimo 2 fotos. O vídeo de demonstração é opcional (MP4, WEBM ou MOV, até 60 MB).
+          </p>
+
+          <div
+            className={`w-full rounded-xl border-2 border-dashed p-5 text-center transition-colors sm:p-8 ${
               checkingPhotos
                 ? "border-primary-500 bg-primary-50 cursor-wait"
                 : isDragging
@@ -317,55 +382,99 @@ export default function TractorForm({
             ) : (
               <UploadCloud className={`w-12 h-12 mx-auto mb-3 ${isDragging ? "text-primary-600" : "text-earth-400"}`} />
             )}
-            <p className="text-earth-700 font-medium text-lg">
-              {checkingPhotos ? "Verificando as fotos..." : "Clique ou arraste as fotos para cá"}
+            <p className="text-base font-medium text-earth-700 sm:text-lg">
+              {checkingPhotos ? "Verificando as fotos..." : "Toque ou arraste fotos e vídeo para cá"}
             </p>
-          <p className="text-earth-500 text-sm mt-1">
-            {checkingPhotos
-              ? "Aguarde a verificação. Não atualize a página."
-              : "JPG, PNG ou WEBP. Mínimo 2 fotos. Você pode adicionar várias vezes."}
-          </p>
-            <input 
-              type="file" 
-              multiple 
-              accept="image/jpeg,image/png,image/webp,image/gif" 
-              className="hidden" 
+            <p className="text-earth-500 text-sm mt-1">
+              {checkingPhotos
+                ? "Aguarde a verificação. Não atualize a página."
+                : "Fotos: JPG, PNG ou WEBP. Vídeo: um arquivo curto do trator em funcionamento."}
+            </p>
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+              className="hidden"
               ref={fileInputRef}
               disabled={checkingPhotos}
               onChange={handleFileSelect}
             />
           </div>
 
-          {/* Thumbnails */}
-          {previewUrls.length > 0 && (
+          {(previewUrls.length > 0 || videoFile) && (
             <div
-              className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+              className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
               onClick={(e) => e.stopPropagation()}
             >
               {previewUrls.map((url, index) => (
-                <div key={index} className="relative group rounded-lg overflow-hidden border border-earth-200 aspect-square bg-earth-100 flex items-center justify-center">
-                  <img src={url} alt={`Foto ${index + 1}`} className="object-cover w-full h-full" />
-                  
+                <div key={`foto-${index}`} className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-earth-200 bg-earth-100">
+                  <img src={url} alt={`Foto ${index + 1}`} className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       removeFile(index);
                     }}
-                    className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2.5 rounded-full shadow-md"
+                    className="absolute top-2 right-2 rounded-full bg-red-500 p-2.5 text-white shadow-md hover:bg-red-600"
                     title="Remover foto"
                     aria-label={`Remover foto ${index + 1}`}
                   >
-                    <X className="w-5 h-5" />
+                    <X className="h-5 w-5" />
                   </button>
                 </div>
               ))}
+              {videoFile && (
+                <div className="relative flex aspect-square flex-col items-center justify-center overflow-hidden rounded-lg border border-earth-200 bg-earth-900 text-white">
+                  {videoPreviewUrl ? (
+                    <video src={videoPreviewUrl} className="h-full w-full object-cover" muted />
+                  ) : (
+                    <Video className="h-10 w-10 text-white/80" />
+                  )}
+                  <span className="absolute bottom-0 left-0 right-0 truncate bg-black/60 px-2 py-1 text-center text-xs font-bold">
+                    Vídeo · {videoFile.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeVideo();
+                    }}
+                    className="absolute top-2 right-2 rounded-full bg-red-500 p-2.5 text-white shadow-md hover:bg-red-600"
+                    title="Remover vídeo"
+                    aria-label="Remover vídeo"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
 
       <div className="pt-6 border-t border-earth-200 mt-8">
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-earth-200 bg-white p-4 text-sm font-medium text-earth-700">
+          <input
+            id="aceite_termos"
+            type="checkbox"
+            name="aceite_termos"
+            required
+            className="mt-0.5 h-5 w-5 accent-primary-700"
+          />
+          <div className="leading-relaxed">
+            <label htmlFor="aceite_termos" className="cursor-pointer">
+              Li e aceito os{" "}
+            </label>
+            <button
+              type="button"
+              onClick={() => setLegalDoc("termos")}
+              className="font-bold text-primary-700 hover:underline"
+            >
+              termos do anúncio
+            </button>
+            .
+          </div>
+        </div>
         <button 
           type="submit" 
           disabled={loading || checkingPhotos} 
@@ -387,5 +496,11 @@ export default function TractorForm({
         </button>
       </div>
     </form>
+    <LegalModal
+      open={legalDoc !== null}
+      doc={legalDoc}
+      onClose={() => setLegalDoc(null)}
+    />
+    </>
   );
 }

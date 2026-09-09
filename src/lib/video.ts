@@ -6,45 +6,6 @@ export type VideoPlayback =
   | { type: "vimeo"; src: string }
   | { type: "file"; src: string };
 
-export function parseExternalVideoUrl(
-  raw: string
-): { url: string } | { error: string } {
-  let value = raw.trim();
-  if (!value) return { error: "Informe o link do vídeo." };
-  if (!/^https?:\/\//i.test(value)) {
-    value = `https://${value}`;
-  }
-
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    return { error: "O link do vídeo não é válido." };
-  }
-
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return { error: "Use um link http ou https." };
-  }
-
-  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
-  const youtube =
-    host === "youtube.com" ||
-    host === "m.youtube.com" ||
-    host === "youtu.be" ||
-    host === "youtube-nocookie.com";
-  const vimeo = host === "vimeo.com" || host === "player.vimeo.com";
-  const direct = /\.(mp4|webm|mov)(\?.*)?$/i.test(parsed.pathname);
-
-  if (!youtube && !vimeo && !direct) {
-    return {
-      error:
-        "Use um link do YouTube, Vimeo ou um arquivo .mp4/.webm público.",
-    };
-  }
-
-  return { url: value };
-}
-
 export function validateVideoFile(file: File): { error: string } | { ok: true } {
   if (!ALLOWED_VIDEO_TYPES.includes(file.type) && !/\.(mp4|webm|mov)$/i.test(file.name)) {
     return { error: "O vídeo deve ser MP4, WEBM ou MOV." };

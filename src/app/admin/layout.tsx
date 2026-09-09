@@ -12,11 +12,5 @@ export default async function AdminLayout({
     redirect("/");
   }
 
-  return (
-    <div className="p-4 sm:p-6 lg:p-8 mx-auto w-full max-w-4xl">
-      <div className="bg-white rounded-xl shadow-sm border border-earth-200 p-4 sm:p-8">
-        {children}
-      </div>
-    </div>
-  );
+  return children;
 }

@@ -17,7 +17,3 @@ export function splitDocumento(raw: string | null | undefined): {
   }
   return { cpf: null, cnpj: digits };
 }
-
-export function documentoAtual(user: { cpf?: string | null; cnpj?: string | null }) {
-  return user.cpf || user.cnpj || "";
-}

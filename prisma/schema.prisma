@@ -104,6 +104,7 @@ model Tractor {
   titulo               String
   preco                Float
   horas_uso            Int
+  ano_fabricacao       Int?
   descricao            String
   historico_manutencao String?
   is_active            Boolean        @default(true)

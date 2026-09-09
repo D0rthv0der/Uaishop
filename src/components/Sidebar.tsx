@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { logoutAction } from "@/app/actions/auth";
+import { LogoMark } from "@/components/LogoMark";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   Tractor,
@@ -43,36 +44,6 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
       ) : (
         <path d="M9 6 L15 12 L9 18" />
       )}
-    </svg>
-  );
-}
-
-function LogoMark() {
-  return (
-    <svg
-      width="36"
-      height="36"
-      viewBox="0 0 100 100"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="flex-shrink-0"
-      aria-hidden="true"
-    >
-      <path
-        d="M 35 40 C 35 15, 65 15, 65 40"
-        stroke="#d6d3d1"
-        strokeWidth="8"
-        fill="none"
-      />
-      <path d="M 50 45 Q 25 45, 20 25 Q 45 20, 50 45" fill="#4ade80" />
-      <path d="M 50 45 Q 75 45, 80 25 Q 55 20, 50 45" fill="#4ade80" />
-      <path
-        d="M 25 45 L 25 65 C 25 90, 75 90, 75 65 L 75 45"
-        stroke="#84cc16"
-        strokeWidth="16"
-        strokeLinecap="round"
-        fill="none"
-      />
     </svg>
   );
 }
@@ -156,7 +127,7 @@ export function Sidebar({
     ];
   } else {
     navItems = [
-      { name: "Tratores", href: "/", icon: <Tractor className="w-5 h-5" /> },
+      { name: "Tratores", href: "/tratores", icon: <Tractor className="w-5 h-5" /> },
       {
         name: "Comparar",
         href: "/comparar",
@@ -189,7 +160,7 @@ export function Sidebar({
 
   return (
     <>
-      <header className="md:hidden sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-earth-200 bg-white px-3">
+      <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-earth-200 bg-white px-3 pt-[env(safe-area-inset-top)] lg:hidden">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
@@ -217,28 +188,28 @@ export function Sidebar({
       {mobileOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-earth-900/40 md:hidden"
+          className="fixed inset-0 z-40 bg-earth-900/40 lg:hidden"
           aria-label="Fechar menu"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       <aside
-        className={`bg-white border-r border-earth-200 flex flex-col transition-[width,transform] duration-300 ease-in-out max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-72 ${
-          mobileOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full"
-        } md:sticky md:top-0 md:h-screen ${
-          collapsed ? "md:w-[4.5rem]" : "md:w-64"
-        } ${ready ? "opacity-100" : "md:opacity-0"}`}
+        className={`bg-white border-r border-earth-200 flex flex-col transition-[width,transform] duration-300 ease-in-out max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-72 ${
+          mobileOpen ? "max-lg:translate-x-0" : "max-lg:-translate-x-full"
+        } lg:sticky lg:top-0 lg:h-screen ${
+          collapsed ? "lg:w-[4.5rem]" : "lg:w-64"
+        } ${ready ? "opacity-100" : "lg:opacity-0"}`}
       >
         <div
           className={`border-b border-earth-100 flex-shrink-0 flex items-center gap-2 ${
-            collapsed ? "md:p-3 md:flex-col p-4" : "p-4 pl-5"
+            collapsed ? "lg:p-3 lg:flex-col p-4" : "p-4 pl-5"
           }`}
         >
           <Link
             href={logoHref}
             className={`flex items-center gap-2 min-w-0 ${
-              collapsed ? "md:justify-center flex-1" : "flex-1"
+              collapsed ? "lg:justify-center flex-1" : "flex-1"
             }`}
             title="UaiShop"
           >
@@ -256,7 +227,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="md:hidden flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-earth-500 hover:bg-earth-50"
+            className="lg:hidden flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-earth-500 hover:bg-earth-50"
             aria-label="Fechar menu"
           >
             <X className="w-5 h-5" />
@@ -265,7 +236,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={toggleCollapsed}
-            className="hidden md:flex flex-shrink-0 p-2 rounded-lg text-earth-500 hover:text-primary-800 hover:bg-earth-50 transition-colors"
+            className="hidden lg:flex flex-shrink-0 p-2 rounded-lg text-earth-500 hover:text-primary-800 hover:bg-earth-50 transition-colors"
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
             title={collapsed ? "Expandir menu" : "Recolher menu"}
           >
@@ -279,7 +250,7 @@ export function Sidebar({
 
         <nav
           className={`flex-1 overflow-y-auto py-4 flex flex-col gap-1 ${
-            collapsed ? "md:px-2 px-3" : "px-3"
+            collapsed ? "lg:px-2 px-3" : "px-3"
           }`}
         >
           {navItems.map((item) => {
@@ -290,14 +261,14 @@ export function Sidebar({
                   (item.href !== "/" && pathname.startsWith(item.href + "/"));
             const itemClass = `flex items-center min-h-11 rounded-lg font-medium transition-colors w-full text-left ${
               collapsed
-                ? "md:justify-center md:px-0 px-4 py-3 gap-3"
+                ? "lg:justify-center lg:px-0 px-4 py-3 gap-3"
                 : "gap-3 px-4 py-3"
             } ${
               item.locked
                 ? "text-earth-300 hover:bg-earth-50 hover:text-earth-400"
                 : isActive
                   ? `bg-primary-50 text-primary-800 ${
-                      collapsed ? "md:border-r-0 border-r-4 border-primary-700" : "border-r-4 border-primary-700"
+                      collapsed ? "lg:border-r-0 border-r-4 border-primary-700" : "border-r-4 border-primary-700"
                     }`
                   : "text-earth-600 hover:bg-earth-50 hover:text-earth-900"
             }`;
@@ -339,12 +310,12 @@ export function Sidebar({
         </nav>
 
         {session && (
-          <div className={`border-t border-earth-200 ${collapsed ? "md:p-2 p-3" : "p-3"}`}>
+          <div className={`border-t border-earth-200 ${collapsed ? "lg:p-2 p-3" : "p-3"}`}>
             <Link
               href="/perfil"
               title="Editar perfil"
               className={`w-full flex items-center min-w-0 min-h-11 rounded-lg font-medium transition-colors mb-1 ${
-                collapsed ? "md:justify-center md:p-2 gap-3 px-3 py-2" : "gap-3 px-3 py-2"
+                collapsed ? "lg:justify-center lg:p-2 gap-3 px-3 py-2" : "gap-3 px-3 py-2"
               } ${
                 pathname === "/perfil"
                   ? "bg-primary-50 text-primary-800"
@@ -367,7 +338,7 @@ export function Sidebar({
                 type="submit"
                 title="Sair da conta"
                 className={`w-full flex items-center min-h-11 rounded-lg font-medium text-earth-600 hover:bg-red-50 hover:text-red-600 transition-colors ${
-                  collapsed ? "md:justify-center md:p-3 gap-3 px-4 py-3" : "gap-3 px-4 py-3"
+                  collapsed ? "lg:justify-center lg:p-3 gap-3 px-4 py-3" : "gap-3 px-4 py-3"
                 }`}
               >
                 <LogOut className="w-5 h-5 flex-shrink-0" />

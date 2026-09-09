@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { cookieSecure } from "@/lib/auth";
 
 const COOKIE = "password_reset";
 const key = new TextEncoder().encode(process.env.JWT_SECRET || "uaishop-secret-key-12345");
@@ -10,6 +11,7 @@ export type ResetFlow = {
   email: string;
   tokenId?: string;
   sentAt?: number;
+  origem?: "perfil";
 };
 
 export async function getResetFlow(): Promise<ResetFlow | null> {
@@ -26,6 +28,7 @@ export async function getResetFlow(): Promise<ResetFlow | null> {
       email: payload.email,
       tokenId: typeof payload.tokenId === "string" ? payload.tokenId : undefined,
       sentAt: typeof payload.sentAt === "number" ? payload.sentAt : undefined,
+      origem: payload.origem === "perfil" ? "perfil" : undefined,
     };
   } catch {
     return null;
@@ -41,7 +44,7 @@ export async function setResetFlow(flow: Omit<ResetFlow, "purpose">) {
 
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: await cookieSecure(),
     sameSite: "lax",
     path: "/",
     maxAge: 15 * 60,

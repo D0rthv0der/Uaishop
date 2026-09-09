@@ -232,7 +232,7 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
   if (finished) {
     return (
       <div className="space-y-8">
-        <div className="bg-white rounded-2xl border border-earth-200 shadow-sm p-6 sm:p-8">
+        <div className="rounded-2xl border border-earth-200 bg-white p-5 shadow-sm sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-extrabold text-earth-900">
@@ -369,13 +369,13 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-earth-200 shadow-sm p-6 sm:p-8">
+      <div className="rounded-2xl border border-earth-200 bg-white p-5 shadow-sm sm:p-8">
         <div className="flex items-start gap-3 mb-8">
           <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center flex-shrink-0">
             {current.icon}
           </div>
           <div>
-            <h2 className="text-2xl font-extrabold text-earth-900 leading-tight">
+            <h2 className="text-xl font-extrabold leading-tight text-earth-900 sm:text-2xl">
               {current.title}
             </h2>
             <p className="text-earth-500 mt-1">{current.subtitle}</p>

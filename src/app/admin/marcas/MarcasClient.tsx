@@ -1,9 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { createBrand, updateBrand, toggleBrandStatus, deleteBrand } from "@/app/actions/brand";
-import { Pencil, Power, Trash2 } from "lucide-react";
+import {
+  createBrand,
+  updateBrand,
+  toggleBrandStatus,
+  deleteBrand,
+} from "@/app/actions/brand";
+import { Pencil, Power, Tag, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { BrandLogo } from "@/components/BrandLogo";
+import { PageCard } from "@/components/PageHeader";
+import { storeFieldClass, storeLabelClass } from "@/components/storefrontUi";
 
 type Pais = { id: string; nome: string };
 type Marca = {
@@ -12,6 +20,13 @@ type Marca = {
   is_active: boolean;
   paises: { pais_id: string; pais: Pais }[];
 };
+
+const btnPrimary =
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-800 disabled:opacity-70 lg:flex-none";
+const btnGhost =
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-earth-300 bg-white px-4 py-2.5 text-sm font-semibold text-earth-700 hover:bg-earth-50 lg:flex-none";
+const btnDanger =
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-70 lg:flex-none";
 
 export default function MarcasClient({
   marcas,
@@ -25,11 +40,14 @@ export default function MarcasClient({
   const [nome, setNome] = useState("");
   const [paisIds, setPaisIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function handleEdit(marca: Marca) {
     setEditingId(marca.id);
     setNome(marca.nome);
     setPaisIds(marca.paises.map((p) => p.pais_id));
+    setError(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -37,6 +55,7 @@ export default function MarcasClient({
     setEditingId(null);
     setNome("");
     setPaisIds([]);
+    setError(null);
   }
 
   function togglePais(id: string) {
@@ -48,169 +67,191 @@ export default function MarcasClient({
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
+    setError(null);
 
     const formData = new FormData();
     formData.append("nome", nome);
     paisIds.forEach((id) => formData.append("pais_id", id));
 
-    if (editingId) {
-      await updateBrand(editingId, formData);
-    } else {
-      await createBrand(formData);
+    const result = editingId
+      ? await updateBrand(editingId, formData)
+      : await createBrand(formData);
+
+    if (result?.error) {
+      setError(result.error);
+      setLoading(false);
+      return;
     }
 
-    setEditingId(null);
-    setNome("");
-    setPaisIds([]);
+    handleCancel();
     setLoading(false);
     router.refresh();
   }
 
+  async function handleToggle(marca: Marca) {
+    setLoadingId(marca.id);
+    try {
+      await toggleBrandStatus(marca.id, marca.is_active);
+      router.refresh();
+    } finally {
+      setLoadingId(null);
+    }
+  }
+
+  async function handleDelete(marca: Marca) {
+    if (!confirm("Tem certeza que deseja excluir esta marca?")) return;
+    setLoadingId(marca.id);
+    try {
+      const result = await deleteBrand(marca.id);
+      if (result?.error) setError(result.error);
+      router.refresh();
+    } finally {
+      setLoadingId(null);
+    }
+  }
+
   return (
-    <div>
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-earth-900 mb-2">
-        Marcas
-      </h1>
-      <p className="text-earth-500 mb-8">Cadastre as marcas dos tratores.</p>
-      
-      <div className="bg-earth-50 p-6 rounded-xl border border-earth-200 mb-8">
-        <h2 className="text-lg font-bold text-earth-800 mb-4">
-          {editingId ? "Editar Marca" : "Nova Marca"}
+    <div className="space-y-6">
+      <PageCard>
+        <h2 className="text-lg font-bold text-earth-900">
+          {editingId ? "Editar marca" : "Nova marca"}
         </h2>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col md:flex-row gap-4 items-end">
-            <div className="flex-1 w-full">
-              <label htmlFor="nome" className="block text-sm font-bold text-earth-700 mb-1">Nome *</label>
-              <input
-                type="text"
-                id="nome"
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                required
-                className="block w-full px-4 py-2.5 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors"
-                placeholder="Ex: John Deere"
-              />
-            </div>
-            <div className="flex gap-2 w-full md:w-auto">
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="flex-1 md:flex-none px-4 py-2.5 border border-earth-300 text-earth-700 rounded-lg text-sm font-bold hover:bg-earth-100 transition-colors"
-                >
-                  Cancelar
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex-1 md:flex-none bg-primary-700 hover:bg-primary-800 text-white px-6 py-2.5 rounded-lg text-sm font-bold transition-colors disabled:opacity-70"
-              >
-                {loading ? "Salvando..." : editingId ? "Salvar Alterações" : "Cadastrar"}
-              </button>
-            </div>
+        {error && (
+          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
+            {error}
+          </p>
+        )}
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <div>
+            <label htmlFor="nome" className={storeLabelClass}>
+              Nome
+            </label>
+            <input
+              type="text"
+              id="nome"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              required
+              className={storeFieldClass}
+              placeholder="Ex: John Deere"
+            />
           </div>
           <div>
-            <p className="block text-sm font-bold text-earth-700 mb-2">Países de origem</p>
+            <p className={storeLabelClass}>Países de origem</p>
             <div className="flex flex-wrap gap-2">
-              {paises.map((pais) => (
-                <label
-                  key={pais.id}
-                  className={`px-3 py-1.5 rounded-full border text-sm cursor-pointer ${
-                    paisIds.includes(pais.id)
-                      ? "bg-primary-700 text-white border-primary-700"
-                      : "bg-white text-earth-700 border-earth-300"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={paisIds.includes(pais.id)}
-                    onChange={() => togglePais(pais.id)}
-                  />
-                  {pais.nome}
-                </label>
-              ))}
+              {paises.map((pais) => {
+                const selected = paisIds.includes(pais.id);
+                return (
+                  <label
+                    key={pais.id}
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3 py-2 text-sm font-bold ${
+                      selected
+                        ? "border-primary-700 bg-primary-50 text-primary-800"
+                        : "border-earth-200 bg-white text-earth-700 hover:bg-earth-50"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={selected}
+                      onChange={() => togglePais(pais.id)}
+                    />
+                    {pais.nome}
+                  </label>
+                );
+              })}
             </div>
           </div>
-        </form>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-earth-200">
-          <thead className="bg-earth-50">
-            <tr>
-              <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-earth-500 uppercase tracking-wider">
-                Marca
-              </th>
-              <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-earth-500 uppercase tracking-wider">
-                Países de Origem
-              </th>
-              <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-earth-500 uppercase tracking-wider">
-                Status
-              </th>
-              <th scope="col" className="px-6 py-4 text-right text-xs font-bold text-earth-500 uppercase tracking-wider">
-                Ações
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-earth-100">
-            {marcas.map((marca) => (
-              <tr key={marca.id} className="hover:bg-earth-50/50 transition-colors">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-earth-900">
-                  {marca.nome}
-                </td>
-                <td className="px-6 py-4 text-sm font-medium text-earth-600">
-                  {marca.paises.length > 0
-                    ? marca.paises.map((p) => p.pais.nome).join(", ")
-                    : "-"}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-3 py-1 inline-flex text-xs font-bold rounded-full ${marca.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                    {marca.is_active ? "Ativo" : "Inativo"}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
-                  <button 
-                    onClick={() => handleEdit(marca)}
-                    className="text-earth-600 hover:text-earth-900 inline-flex items-center gap-1"
-                    title="Editar"
-                  >
-                    <Pencil className="w-4 h-4" /> <span className="hidden sm:inline">Editar</span>
-                  </button>
-                  
-                  <button 
-                    onClick={() => toggleBrandStatus(marca.id, marca.is_active)}
-                    className={`${marca.is_active ? 'text-accent-600 hover:text-accent-700' : 'text-primary-600 hover:text-primary-700'} inline-flex items-center gap-1`}
-                    title={marca.is_active ? "Desativar" : "Ativar"}
-                  >
-                    <Power className="w-4 h-4" /> <span className="hidden sm:inline">{marca.is_active ? "Desativar" : "Ativar"}</span>
-                  </button>
-
-                  <button 
-                    onClick={() => {
-                      if(confirm("Tem certeza que deseja excluir esta marca?")) {
-                        deleteBrand(marca.id);
-                      }
-                    }}
-                    className="text-red-600 hover:text-red-800 inline-flex items-center gap-1"
-                    title="Excluir"
-                  >
-                    <Trash2 className="w-4 h-4" /> <span className="hidden sm:inline">Excluir</span>
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {marcas.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-sm font-medium text-earth-500">
-                  Nenhuma marca cadastrada.
-                </td>
-              </tr>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            {editingId && (
+              <button type="button" onClick={handleCancel} className={btnGhost}>
+                Cancelar
+              </button>
             )}
-          </tbody>
-        </table>
-      </div>
+            <button type="submit" disabled={loading} className={btnPrimary}>
+              {loading
+                ? "Salvando..."
+                : editingId
+                  ? "Salvar alterações"
+                  : "Cadastrar marca"}
+            </button>
+          </div>
+        </form>
+      </PageCard>
+
+      {marcas.length === 0 ? (
+        <div className="rounded-xl border border-earth-200 bg-white py-20 text-center shadow-sm">
+          <Tag className="mx-auto mb-4 h-16 w-16 text-earth-300" />
+          <h3 className="text-lg font-bold text-earth-900">Nenhuma marca cadastrada</h3>
+          <p className="mt-2 text-earth-500">Cadastre a primeira marca no formulário acima.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4">
+          {marcas.map((marca) => (
+            <article
+              key={marca.id}
+              className="flex flex-col gap-4 rounded-xl border border-earth-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center"
+            >
+              <div className="flex min-w-0 flex-grow items-center gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-earth-100 bg-earth-50">
+                  <BrandLogo nome={marca.nome} className="h-10 w-10" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-bold text-earth-900">{marca.nome}</h3>
+                    <span
+                      className={`rounded px-2 py-1 text-xs font-bold ${
+                        marca.is_active
+                          ? "bg-primary-50 text-primary-800"
+                          : "bg-earth-100 text-earth-600"
+                      }`}
+                    >
+                      {marca.is_active ? "Ativo" : "Inativo"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-earth-500">
+                    {marca.paises.length > 0
+                      ? marca.paises.map((p) => p.pais.nome).join(", ")
+                      : "Sem país de origem"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row lg:min-w-[280px] lg:flex-col">
+                <button
+                  type="button"
+                  onClick={() => handleEdit(marca)}
+                  className={btnGhost}
+                >
+                  <Pencil className="mr-1.5 h-4 w-4" />
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  disabled={loadingId === marca.id}
+                  onClick={() => void handleToggle(marca)}
+                  className={
+                    marca.is_active
+                      ? btnDanger
+                      : `${btnGhost} text-primary-800`
+                  }
+                >
+                  <Power className="mr-1.5 h-4 w-4" />
+                  {marca.is_active ? "Desativar" : "Ativar"}
+                </button>
+                <button
+                  type="button"
+                  disabled={loadingId === marca.id}
+                  onClick={() => void handleDelete(marca)}
+                  className={btnDanger}
+                >
+                  <Trash2 className="mr-1.5 h-4 w-4" />
+                  Excluir
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -23,14 +23,14 @@ UaiShop is a web platform for buying and selling agricultural machinery (specifi
 - **Authentication:** Custom session logic inside `src/lib/auth.ts` using JWT/Cookies.
 
 ## 4. UI / UX Design Principles (CRITICAL)
-- **Design Style:** "Agro-Modernist Dashboard". Clean, spacious, and highly professional.
+- **Design Style:** Marketplace on the public storefront (header + listing, inspired by classifieds sites). Logged-in tools stay an "Agro-Modernist Dashboard".
 - **Color Palette:** 
   - **Earth (Neutrals):** We use a customized `earth` scale instead of default `gray` or `slate`. `bg-earth-50` (#fafaf9) is the default page background.
   - **Primary (Greens):** The main color for buttons, logos, and accents. `primary-700` (#15803d), `primary-800`.
   - **Accent (Orange):** Used for warnings, specific details, or secondary calls to action. `accent-500` (#f59e0b).
 - **Light Mode ONLY:** Do not use `dark:` Tailwind classes. Dark mode is explicitly disabled in `globals.css` to strictly match the Figma prototypes. The background MUST be light.
-- **Layout Structure:** The main layout (`src/app/layout.tsx`) uses a sticky left Sidebar (`src/components/Sidebar.tsx`) and a main content area. There is **NO Footer** in the dashboard.
-- **Logo:** The logo is an SVG rendered directly in the Sidebar (a "U" shaped like a shopping bag with two leaves) next to the text "UaiShop" (U and S capitalized, green text).
+- **Layout Structure:** `AppChrome` chooses the chrome by route. Auth pages have no chrome. Admin (`/admin`) uses the sticky left Sidebar (`src/components/Sidebar.tsx`) and has no footer. All other pages use the marketplace chrome: `SiteHeader` + `SiteFooter`.
+- **Logo:** The logo is an SVG in `src/components/LogoMark.tsx` (a "U" shaped like a shopping bag with two leaves) next to the text "UaiShop" (U and S capitalized, green text).
 
 ## 5. Coding Standards
 - Write clean and strictly typed TypeScript.

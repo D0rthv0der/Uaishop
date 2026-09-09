@@ -7,7 +7,7 @@ import { ArrowRight, ArrowLeft } from "lucide-react";
 import { PasswordField } from "@/components/PasswordField";
 import { ResetShell } from "@/components/ResetShell";
 
-export function NovaSenhaForm() {
+export function NovaSenhaForm({ origem }: { origem?: "perfil" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,8 +64,12 @@ export function NovaSenhaForm() {
         </button>
       </form>
       <div className="mt-8 text-center">
-        <Link href="/auth/login" className="inline-flex items-center gap-2 text-sm font-bold text-earth-600 hover:text-earth-900">
-          <ArrowLeft className="w-4 h-4" /> Cancelar e voltar
+        <Link
+          href={origem === "perfil" ? "/perfil" : "/auth/login"}
+          className="inline-flex items-center gap-2 text-sm font-bold text-earth-600 hover:text-earth-900"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {origem === "perfil" ? "Voltar ao perfil" : "Cancelar e voltar"}
         </Link>
       </div>
     </ResetShell>

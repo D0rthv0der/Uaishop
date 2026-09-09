@@ -3,8 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import ProfileFormClient from "./ProfileFormClient";
 import { PageCard, PageHeader, PageShell } from "@/components/PageHeader";
+import { Breadcrumb } from "@/components/Breadcrumb";
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ senha?: string }>;
+}) {
   const session = await getSession();
   if (!session) {
     redirect("/auth/login");
@@ -18,12 +23,18 @@ export default async function ProfilePage() {
     redirect("/auth/login");
   }
 
+  const params = await searchParams;
+  const senhaAtualizada = params.senha === "1";
+
   return (
     <PageShell narrow>
-      <PageHeader
-        title="Meu perfil"
-        description="Seus dados e a senha da conta."
-      />
+      <Breadcrumb items={[{ href: "/", label: "Início" }, { label: "Perfil" }]} />
+      <PageHeader title="Meu perfil" />
+      {senhaAtualizada && (
+        <p className="mb-4 rounded-lg border border-primary-200 bg-primary-50 p-3 text-sm font-medium text-primary-800">
+          Senha alterada com sucesso.
+        </p>
+      )}
       <PageCard>
         <ProfileFormClient user={user} />
       </PageCard>

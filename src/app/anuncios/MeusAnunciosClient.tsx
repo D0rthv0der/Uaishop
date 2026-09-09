@@ -116,13 +116,13 @@ export default function MeusAnunciosClient({
           <div className="flex md:flex-col gap-2 md:min-w-[140px]">
             <Link
               href={`/anuncios/${t.id}`}
-              className="text-center bg-primary-50 text-primary-800 hover:bg-primary-100 font-semibold px-3 py-2 rounded-lg text-sm"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary-50 px-3 py-2 text-center text-sm font-semibold text-primary-800 hover:bg-primary-100 md:flex-none"
             >
               Ver
             </Link>
             <Link
               href={`/anuncios/${t.id}/editar`}
-              className="text-center bg-white border border-earth-300 text-earth-700 hover:bg-earth-50 font-semibold px-3 py-2 rounded-lg text-sm"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-earth-300 bg-white px-3 py-2 text-center text-sm font-semibold text-earth-700 hover:bg-earth-50 md:flex-none"
             >
               Editar
             </Link>
@@ -132,8 +132,8 @@ export default function MeusAnunciosClient({
               onClick={() => handleToggle(t.id)}
               className={
                 t.is_active
-                  ? "bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-semibold px-3 py-2 rounded-lg text-sm"
-                  : "bg-white border border-earth-300 text-earth-700 hover:bg-earth-50 font-semibold px-3 py-2 rounded-lg text-sm"
+                  ? "min-h-11 flex-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-100 md:flex-none"
+                  : "min-h-11 flex-1 rounded-lg border border-earth-300 bg-white px-3 py-2 text-sm font-semibold text-earth-700 hover:bg-earth-50 md:flex-none"
               }
             >
               {t.is_active ? "Desativar" : "Ativar"}

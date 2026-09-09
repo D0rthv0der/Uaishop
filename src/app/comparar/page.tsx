@@ -3,6 +3,7 @@ import ComparatorClient from "./ComparatorClient";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { PageHeader, PageShell } from "@/components/PageHeader";
+import { Breadcrumb } from "@/components/Breadcrumb";
 
 export default async function CompararPage({
   searchParams,
@@ -38,6 +39,7 @@ export default async function CompararPage({
 
   return (
     <PageShell>
+      <Breadcrumb items={[{ href: "/", label: "Início" }, { label: "Comparar" }]} />
       <PageHeader
         title="Comparar tratores"
         description="Escolha até 3 tratores e veja lado a lado qual serve melhor na sua fazenda."

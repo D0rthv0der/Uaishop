@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import FavoritosClient from "./FavoritosClient";
 import { formatLocalizacao } from "@/lib/estados";
 import { PageHeader, PageShell } from "@/components/PageHeader";
+import { Breadcrumb } from "@/components/Breadcrumb";
 
 export default async function FavoritosPage() {
   const session = await getSession();
@@ -42,9 +43,10 @@ export default async function FavoritosPage() {
 
   return (
     <PageShell>
+      <Breadcrumb items={[{ href: "/", label: "Início" }, { label: "Favoritos" }]} />
       <PageHeader
         title="Favoritos"
-        description="Tratores que você salvou. Se o preço cair, avisamos aqui."
+        description="Tratores que você salvou. Se o preço cair, o item aparece como preço reduziu."
       />
       <FavoritosClient items={items} />
     </PageShell>

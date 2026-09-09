@@ -48,7 +48,7 @@ export function PageHeader({
 
 export function PageCard({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-earth-200 p-4 sm:p-8">
+    <div className="rounded-2xl border border-earth-200 bg-white p-4 shadow-sm sm:p-8">
       {children}
     </div>
   );

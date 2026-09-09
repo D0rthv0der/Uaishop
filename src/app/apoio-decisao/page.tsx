@@ -3,6 +3,7 @@ import DecisionClient from "./DecisionClient";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { PageHeader, PageShell } from "@/components/PageHeader";
+import { Breadcrumb } from "@/components/Breadcrumb";
 
 export default async function ApoioDecisaoPage() {
   const session = await getSession();
@@ -18,6 +19,7 @@ export default async function ApoioDecisaoPage() {
 
   return (
     <PageShell>
+      <Breadcrumb items={[{ href: "/", label: "Início" }, { label: "Qual trator comprar" }]} />
       <PageHeader
         title="Qual trator comprar"
         description="Responda 5 perguntas sobre a sua fazenda. No fim, mostramos os tratores que mais combinam."

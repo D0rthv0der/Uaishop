@@ -1,5 +1,5 @@
 import { jwtVerify, SignJWT } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const secretKey = process.env.JWT_SECRET || "uaishop-secret-key-12345";
 const key = new TextEncoder().encode(secretKey);
@@ -17,6 +17,23 @@ export async function decrypt(input: string): Promise<any> {
     algorithms: ["HS256"],
   });
   return payload;
+}
+
+export async function cookieSecure() {
+  const forwarded = (await headers()).get("x-forwarded-proto");
+  const proto = forwarded?.split(",")[0]?.trim().toLowerCase();
+  return proto === "https";
+}
+
+export async function setSessionCookie(token: string) {
+  const cookieStore = await cookies();
+  cookieStore.set("session", token, {
+    httpOnly: true,
+    secure: await cookieSecure(),
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24,
+  });
 }
 
 export async function getSession() {

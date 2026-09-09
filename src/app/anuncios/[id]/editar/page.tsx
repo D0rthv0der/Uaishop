@@ -3,6 +3,8 @@ import { getSession } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
 import EditTractorForm from "./EditTractorForm";
 import { PageCard, PageHeader, PageShell } from "@/components/PageHeader";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { sortHomeBrands } from "@/lib/brandLogo";
 
 export default async function EditarAnuncioPage({
   params,
@@ -41,6 +43,14 @@ export default async function EditarAnuncioPage({
 
   return (
     <PageShell narrow>
+      <Breadcrumb
+        items={[
+          { href: "/", label: "Início" },
+          { href: "/anuncios", label: "Meus tratores" },
+          { href: `/anuncios/${tractor.id}`, label: tractor.titulo },
+          { label: "Editar" },
+        ]}
+      />
       <PageHeader
         title="Editar anúncio"
         description="Atualize os dados do trator. Se o preço cair, quem salvou o anúncio recebe um aviso."
@@ -48,7 +58,7 @@ export default async function EditarAnuncioPage({
       <PageCard>
         <EditTractorForm
           tractor={tractor}
-          marcas={marcas}
+          marcas={sortHomeBrands(marcas)}
           modelosIniciais={modelos}
           brandIdInicial={tractor.model.brand_id}
           tiposServico={tiposServico}

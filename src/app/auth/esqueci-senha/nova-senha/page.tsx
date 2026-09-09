@@ -10,5 +10,5 @@ export default async function NovaSenhaPage() {
   if (flow.step !== "senha") {
     redirect("/auth/esqueci-senha/codigo");
   }
-  return <NovaSenhaForm />;
+  return <NovaSenhaForm origem={flow.origem} />;
 }

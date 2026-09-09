@@ -3,6 +3,8 @@ import TractorForm from "./TractorForm";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { PageCard, PageHeader, PageShell } from "@/components/PageHeader";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { sortHomeBrands } from "@/lib/brandLogo";
 
 export default async function NovoAnuncioPage() {
   const session = await getSession();
@@ -22,13 +24,20 @@ export default async function NovoAnuncioPage() {
 
   return (
     <PageShell narrow>
+      <Breadcrumb
+        items={[
+          { href: "/", label: "Início" },
+          { href: "/anuncios", label: "Meus tratores" },
+          { label: "Anunciar" },
+        ]}
+      />
       <PageHeader
         title="Anunciar trator"
         description="Preencha os dados do trator. Quanto mais claro, mais fácil outro produtor achar o que precisa."
       />
       <PageCard>
         <TractorForm
-          marcas={marcas}
+          marcas={sortHomeBrands(marcas)}
           tiposServico={tiposServico}
           estados={estados}
         />

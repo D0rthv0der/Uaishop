@@ -72,7 +72,7 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
           Olhe os tratores à venda e salve os que te interessam.
         </p>
         <Link
-          href="/"
+          href="/tratores"
           className="inline-block bg-primary-700 hover:bg-primary-800 text-white font-bold px-5 py-2.5 rounded-lg"
         >
           Ver catálogo
@@ -111,6 +111,12 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
                 <h3 className="text-xl font-bold text-earth-900">
                   {item.tractor.titulo}
                 </h3>
+                {item.priceDropped && (
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-accent-800">
+                    <TrendingDown className="h-3.5 w-3.5" />
+                    Preço reduziu
+                  </span>
+                )}
                 <div className="text-sm text-earth-500 flex items-center gap-1.5 mt-1">
                   <MapPin className="w-4 h-4" /> {item.tractor.cidade_estado}
                 </div>
@@ -132,8 +138,8 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
                 <div className="flex items-center gap-2 flex-grow">
                   <TrendingDown className="w-5 h-5" />
                   <span className="text-sm font-semibold">
-                    O preço baixou! Você economiza{" "}
-                    {money(item.precoNoMomento - item.precoAtual)}.
+                    Preço reduziu: agora custa {money(item.precoAtual)}. Você
+                    economiza {money(item.precoNoMomento - item.precoAtual)}.
                   </span>
                 </div>
                 <button
@@ -153,16 +159,16 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
               </p>
             )}
 
-            <div className="mt-auto pt-4 flex flex-wrap gap-3">
+            <div className="mt-auto flex flex-col gap-2 pt-4 sm:flex-row sm:flex-wrap sm:gap-3">
               <Link
                 href={`/anuncios/${item.tractorId}`}
-                className="bg-primary-700 hover:bg-primary-800 text-white font-bold px-4 py-2 rounded-lg text-sm"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary-700 px-4 py-2 text-sm font-bold text-white hover:bg-primary-800"
               >
                 Ver anúncio
               </Link>
               <Link
                 href={`/comparar?ids=${item.tractorId}`}
-                className="bg-white border border-earth-300 text-earth-700 hover:bg-earth-50 font-semibold px-4 py-2 rounded-lg text-sm"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-earth-300 bg-white px-4 py-2 text-sm font-semibold text-earth-700 hover:bg-earth-50"
               >
                 Comparar
               </Link>
@@ -170,7 +176,7 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
                 type="button"
                 disabled={loadingId === item.tractorId}
                 onClick={() => removeFavorite(item.tractorId)}
-                className="bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-semibold px-4 py-2 rounded-lg text-sm"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
               >
                 Remover
               </button>

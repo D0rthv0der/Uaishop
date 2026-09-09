@@ -129,7 +129,7 @@ export default function ComparatorClient({
           ))}
           
           {selectedTractors.length > 0 && selectedTractors.length < 2 && (
-            <div className="w-full md:w-1/2 lg:w-1/3 border-2 border-dashed border-earth-300 rounded-xl flex items-center justify-center bg-earth-50/50 min-h-[600px]">
+            <div className="flex min-h-64 w-full items-center justify-center rounded-xl border-2 border-dashed border-earth-300 bg-earth-50/50 md:min-h-[600px] md:w-1/2 lg:w-1/3">
               <div className="text-center p-8">
                 <ArrowLeftRight className="w-16 h-16 text-earth-300 mx-auto mb-4" />
                 <h3 className="text-lg font-bold text-earth-700">Selecione outro trator</h3>
@@ -179,7 +179,7 @@ export default function ComparatorClient({
         </div>
         <p className="text-sm text-earth-500 mb-6">Escolha até 3 tratores para comparar</p>
         
-        <div className="flex gap-6 overflow-x-auto pb-6 snap-x">
+        <div className="flex snap-x gap-4 overflow-x-auto overscroll-x-contain pb-6 scrollbar-none sm:gap-6">
           {availableTractors.map((tractor) => (
             <div key={tractor.id} className="w-64 flex-shrink-0 bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden snap-start group relative">
               <button
@@ -221,7 +221,7 @@ export default function ComparatorClient({
       </div>
       
       <div className="flex justify-center pt-8">
-        <Link href="/" className="bg-white border border-primary-700 text-primary-800 hover:bg-primary-50 px-8 py-3 rounded-full font-bold transition-colors flex items-center gap-2 shadow-sm">
+        <Link href="/tratores" className="bg-white border border-primary-700 text-primary-800 hover:bg-primary-50 px-8 py-3 rounded-full font-bold transition-colors flex items-center gap-2 shadow-sm">
           <ArrowLeft className="w-4 h-4" /> Voltar
         </Link>
       </div>

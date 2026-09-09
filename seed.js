@@ -33,7 +33,7 @@ const ESTADOS_BR = [
   { uf: "TO", nome: "Tocantins" },
 ];
 
-const PAISES = ["Brasil", "EUA", "Finlândia", "Itália", "Alemanha", "Japão", "Argentina", "França"];
+const PAISES = ["Brasil", "EUA", "Finlândia", "Itália", "Alemanha", "Japão", "Argentina", "França", "Índia"];
 const TIPOS_SERVICO = [
   "Plantio",
   "Colheita",
@@ -128,48 +128,7 @@ async function main() {
 
   console.log("Seeding brands and models...");
 
-  const brandsData = [
-    {
-      nome: "Massey Ferguson",
-      paises: ["EUA", "Brasil"],
-      models: [
-        { nome: "4707", ano: 2022, potencia: 75, tracao: "4x4", transmissao: "Mecânica", pais: "Brasil", combustivel: "Diesel" },
-        { nome: "4709", ano: 2023, potencia: 95, tracao: "4x4", transmissao: "Sincronizada", pais: "Brasil", combustivel: "Diesel" },
-      ],
-    },
-    {
-      nome: "Valtra",
-      paises: ["Finlândia", "Brasil"],
-      models: [
-        { nome: "T250", ano: 2021, potencia: 250, tracao: "4x4", transmissao: "CVT", pais: "Brasil", combustivel: "Diesel" },
-        { nome: "A144", ano: 2023, potencia: 145, tracao: "4x4", transmissao: "PowerShift", pais: "Brasil", combustivel: "Diesel" },
-      ],
-    },
-    {
-      nome: "John Deere",
-      paises: ["EUA"],
-      models: [
-        { nome: "5080E", ano: 2022, potencia: 80, tracao: "4x4", transmissao: "Sincronizada", pais: "Brasil", combustivel: "Diesel" },
-        { nome: "8R 410", ano: 2023, potencia: 410, tracao: "4x4", transmissao: "PowerShift", pais: "EUA", combustivel: "Diesel" },
-      ],
-    },
-    {
-      nome: "Case IH",
-      paises: ["EUA"],
-      models: [
-        { nome: "Magnum 340", ano: 2022, potencia: 340, tracao: "4x4", transmissao: "PowerDrive", pais: "Brasil", combustivel: "Diesel" },
-        { nome: "Farmall 80", ano: 2021, potencia: 80, tracao: "4x4", transmissao: "Mecânica", pais: "Brasil", combustivel: "Diesel" },
-      ],
-    },
-    {
-      nome: "New Holland",
-      paises: ["EUA", "Itália"],
-      models: [
-        { nome: "T7.205", ano: 2023, potencia: 205, tracao: "4x4", transmissao: "Semi-PowerShift", pais: "Brasil", combustivel: "Diesel" },
-        { nome: "TL5.80", ano: 2022, potencia: 80, tracao: "4x4", transmissao: "Mecânica", pais: "Brasil", combustivel: "Diesel" },
-      ],
-    },
-  ];
+  const brandsData = require("./scripts/home-models-catalog");
 
   for (const b of brandsData) {
     const brand = await prisma.brand.upsert({

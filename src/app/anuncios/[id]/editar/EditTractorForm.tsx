@@ -8,18 +8,19 @@ import { MAX_VIDEO_BYTES } from "@/lib/video";
 import { useRouter } from "next/navigation";
 import LocationFields from "@/components/LocationFields";
 import VideoFields from "@/components/VideoFields";
+import { listingDescription } from "@/lib/listingDescription";
+import { listingYear } from "@/lib/listingYear";
+import {
+  ListingSpecFields,
+  type ListingModelSpecs,
+} from "@/components/ListingSpecFields";
 
 interface Marca {
   id: string;
   nome: string;
 }
 
-interface Modelo {
-  id: string;
-  nome: string;
-  potencia: number;
-  ano: number;
-}
+type Modelo = ListingModelSpecs;
 
 interface TipoServico {
   id: string;
@@ -44,6 +45,7 @@ export default function EditTractorForm({
     titulo: string;
     preco: number;
     horas_uso: number;
+    ano_fabricacao: number | null;
     descricao: string;
     historico_manutencao: string | null;
     tipo_servico_id: string;
@@ -59,6 +61,9 @@ export default function EditTractorForm({
 }) {
   const router = useRouter();
   const [modelos, setModelos] = useState<Modelo[]>(modelosIniciais);
+  const [modeloSelecionado, setModeloSelecionado] = useState<Modelo | null>(
+    modelosIniciais.find((m) => m.id === tractor.model_id) ?? null
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -67,8 +72,10 @@ export default function EditTractorForm({
     if (brandId) {
       const fetched = await getModelsByBrand(brandId);
       setModelos(fetched);
+      setModeloSelecionado(null);
     } else {
       setModelos([]);
+      setModeloSelecionado(null);
     }
   }
 
@@ -166,6 +173,9 @@ export default function EditTractorForm({
             name="model_id"
             required
             defaultValue={tractor.model_id}
+            onChange={(e) => {
+              setModeloSelecionado(modelos.find((m) => m.id === e.target.value) ?? null);
+            }}
             className="w-full px-4 py-3 border border-earth-300 rounded-lg"
           >
             {modelos.map((m) => (
@@ -175,6 +185,18 @@ export default function EditTractorForm({
             ))}
           </select>
         </div>
+
+        <ListingSpecFields
+          specs={modeloSelecionado}
+          defaultAno={
+            modeloSelecionado?.id === tractor.model_id
+              ? listingYear({
+                  ano_fabricacao: tractor.ano_fabricacao,
+                  model: { ano: modeloSelecionado.ano },
+                })
+              : modeloSelecionado?.ano
+          }
+        />
 
         <div>
           <label className="block text-sm font-bold text-earth-800 mb-1">
@@ -230,27 +252,21 @@ export default function EditTractorForm({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-sm font-bold text-earth-800 mb-1">
+          <label htmlFor="descricao" className="block text-sm font-bold text-earth-800 mb-1">
             Descrição *
           </label>
+          <p className="mb-2 text-sm text-earth-500">
+            Conte o estado do trator, o que acompanha a venda e o histórico de manutenção
+            (revisões, troca de óleo, peças trocadas e quando foram feitas).
+          </p>
           <textarea
+            id="descricao"
             name="descricao"
-            rows={4}
+            rows={6}
             required
-            defaultValue={tractor.descricao}
-            className="w-full px-4 py-3 border border-earth-300 rounded-lg"
-          />
-        </div>
-
-        <div className="md:col-span-2">
-          <label className="block text-sm font-bold text-earth-800 mb-1">
-            Histórico de manutenção
-          </label>
-          <textarea
-            name="historico_manutencao"
-            rows={2}
-            defaultValue={tractor.historico_manutencao || ""}
-            className="w-full px-4 py-3 border border-earth-300 rounded-lg"
+            defaultValue={listingDescription(tractor.descricao, tractor.historico_manutencao)}
+            className="w-full rounded-lg border border-earth-300 px-4 py-3"
+            placeholder="Ex.: Trator em bom estado, pneus dianteiros novos. Última revisão em março de 2026, óleo e filtros trocados. Acompanha lâmina e conjunto de pesos."
           />
         </div>
 

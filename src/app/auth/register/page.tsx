@@ -8,6 +8,7 @@ import { Camera, Pencil, ArrowRight } from "lucide-react";
 import { LegalModal } from "@/components/LegalModal";
 import { PasswordField } from "@/components/PasswordField";
 import { PhoneField } from "@/components/PhoneField";
+import { AuthShowcase } from "@/components/AuthShowcase";
 import { phoneDigits, splitPersonName } from "@/lib/validations";
 
 const DRAFT_KEY = "uaishop-register-draft";
@@ -94,140 +95,89 @@ export default function RegisterPage() {
     }
   }
 
+  const fieldClass =
+    "block w-full appearance-none rounded-lg border border-earth-300 bg-white px-3 py-2.5 text-earth-900 shadow-sm placeholder-earth-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500 focus:outline-none sm:text-sm";
+
   return (
-    <div className="min-h-screen bg-white">
-      {/* Lado Esquerdo - Imagem Premium (Fixa) */}
-      <div className="hidden lg:flex lg:w-1/2 bg-earth-900 overflow-hidden fixed h-screen top-0 left-0">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40 z-10" />
-        <img 
-          src="/images/auth-bg.png" 
-          alt="Trator em uma fazenda ao pôr do sol" 
-          className="absolute inset-0 w-full h-full object-cover transform hover:scale-105 transition-transform duration-10000"
-        />
-        <div className="relative z-20 flex flex-col justify-between h-full p-12 text-white w-full">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="bg-white/10 p-2 rounded-xl backdrop-blur-md border border-white/20 transition-all group-hover:bg-white/20">
-              <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M 35 40 C 35 15, 65 15, 65 40" stroke="#f5f5f4" strokeWidth="8" fill="none" />
-                <path d="M 50 45 Q 25 45, 20 25 Q 45 20, 50 45" fill="#4ade80" />
-                <path d="M 50 45 Q 75 45, 80 25 Q 55 20, 50 45" fill="#4ade80" />
-                <path d="M 25 45 L 25 65 C 25 90, 75 90, 75 65 L 75 45" stroke="#f5f5f4" strokeWidth="16" strokeLinecap="round" fill="none" />
-              </svg>
-            </div>
-            <span className="text-3xl font-black tracking-tight text-white drop-shadow-sm" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-              UaiShop
-            </span>
-          </Link>
-          
-          <div className="mb-8">
-            <div className="inline-block px-3 py-1 bg-primary-500/20 backdrop-blur-md border border-primary-400/30 text-primary-100 rounded-full text-sm font-semibold mb-6">
-              Cadastro grátis
-            </div>
-            <p className="text-xl text-white/90 max-w-lg font-medium drop-shadow">
-              Crie sua conta agora e tenha acesso aos anúncios de tratores.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="flex min-h-screen bg-white">
+      <AuthShowcase />
 
-      {/* Lado Direito - Formulário (Rola a página) */}
-      <div className="flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-20 xl:px-24 bg-earth-50 lg:ml-[50%] min-h-screen">
+      <div className="flex min-h-screen flex-1 flex-col justify-center bg-white px-4 py-6 sm:px-6 lg:h-screen lg:overflow-hidden lg:px-10 lg:py-5 xl:px-16">
         <div className="mx-auto w-full max-w-xl">
-          <div className="text-center lg:text-left mb-10">
-            {/* Mobile Logo */}
-            <Link href="/" className="lg:hidden flex items-center justify-center gap-2 mb-8">
-              <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M 35 40 C 35 15, 65 15, 65 40" stroke="#d6d3d1" strokeWidth="8" fill="none" />
-                <path d="M 50 45 Q 25 45, 20 25 Q 45 20, 50 45" fill="#4ade80" />
-                <path d="M 50 45 Q 75 45, 80 25 Q 55 20, 50 45" fill="#4ade80" />
-                <path d="M 25 45 L 25 65 C 25 90, 75 90, 75 65 L 75 45" stroke="#84cc16" strokeWidth="16" strokeLinecap="round" fill="none" />
-              </svg>
-              <span className="text-3xl font-black tracking-tight text-primary-600" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-                UaiShop
-              </span>
-            </Link>
+          <form id="cadastro-form" className="space-y-3" onSubmit={handleSubmit}>
+            <div className="mb-1 flex items-center gap-4">
+              <label
+                htmlFor="foto_perfil"
+                className="group relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-earth-300 bg-earth-200 text-earth-500 hover:bg-earth-300"
+              >
+                {preview ? (
+                  <img src={preview} alt="Pré-visualização" className="h-full w-full object-cover" />
+                ) : (
+                  <Camera className="h-6 w-6" />
+                )}
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Pencil className="h-4 w-4 text-white" />
+                </span>
+              </label>
+              <input
+                type="file"
+                id="foto_perfil"
+                name="foto_perfil"
+                accept="image/*"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+              <div>
+                <h2 className="text-2xl font-extrabold tracking-tight text-earth-900 lg:text-3xl">
+                  Criar conta
+                </h2>
+                <p className="text-sm text-earth-600 sm:text-base">
+                  Já tem conta?{" "}
+                  <Link
+                    href="/auth/login"
+                    className="font-bold text-primary-700 underline decoration-primary-300 underline-offset-4 hover:text-primary-600"
+                  >
+                    Entrar
+                  </Link>
+                </p>
+              </div>
+            </div>
 
-            <h2 className="text-4xl font-extrabold text-earth-900 tracking-tight mb-2">Crie sua conta</h2>
-            <p className="text-earth-600 text-lg">
-              Já possui uma conta?{" "}
-              <Link href="/auth/login" className="font-bold text-primary-700 hover:text-primary-600 transition-colors underline decoration-primary-300 underline-offset-4">
-                Fazer login
-              </Link>
-            </p>
-          </div>
-
-          <form className="space-y-6" onSubmit={handleSubmit}>
             {error && (
-              <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-md text-sm font-medium animate-in fade-in slide-in-from-top-2">
+              <div className="rounded-md border-l-4 border-red-500 bg-red-50 p-3 text-sm font-medium text-red-700">
                 {error}
               </div>
             )}
 
-            {/* Profile Photo Placeholder */}
-            <div className="flex flex-col items-center lg:items-start justify-center mb-8">
-              <label htmlFor="foto_perfil" className="w-24 h-24 bg-earth-200 rounded-full flex items-center justify-center text-earth-500 border border-earth-300 relative cursor-pointer hover:bg-earth-300 transition-colors shadow-inner group">
-                {preview ? (
-                  <img src={preview} alt="Pré-visualização" className="w-full h-full object-cover rounded-full" />
-                ) : (
-                  <Camera className="w-8 h-8" />
-                )}
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
-                  <Pencil className="w-5 h-5 text-white" />
-                </div>
-                {!preview && (
-                  <div className="absolute bottom-0 right-0 bg-primary-700 text-white p-2 rounded-full shadow-md translate-x-1 translate-y-1">
-                    <Pencil className="w-3 h-3" />
-                  </div>
-                )}
-              </label>
-              <input 
-                type="file" 
-                id="foto_perfil" 
-                name="foto_perfil" 
-                accept="image/*" 
-                className="hidden" 
-                onChange={handleFileChange}
-              />
-              <span className="text-sm font-bold text-earth-600 mt-3">Foto (se quiser)</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <label htmlFor="nome" className="block text-sm font-bold text-earth-800 mb-1.5">Nome *</label>
+                <label htmlFor="nome" className="mb-1 block text-sm font-bold text-earth-800">
+                  Nome *
+                </label>
                 <input
-                  id="nome" name="nome" type="text" required
+                  id="nome"
+                  name="nome"
+                  type="text"
+                  required
                   value={draft.nome}
                   onChange={(e) => updateDraft("nome", e.target.value)}
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
+                  className={fieldClass}
                   placeholder="João"
                 />
               </div>
               <div>
-                <label htmlFor="sobrenome" className="block text-sm font-bold text-earth-800 mb-1.5">Sobrenome *</label>
+                <label htmlFor="sobrenome" className="mb-1 block text-sm font-bold text-earth-800">
+                  Sobrenome *
+                </label>
                 <input
-                  id="sobrenome" name="sobrenome" type="text" required
+                  id="sobrenome"
+                  name="sobrenome"
+                  type="text"
+                  required
                   value={draft.sobrenome}
                   onChange={(e) => updateDraft("sobrenome", e.target.value)}
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
+                  className={fieldClass}
                   placeholder="da Silva"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="cpf_cnpj" className="block text-sm font-bold text-earth-800 mb-1.5">CPF / CNPJ</label>
-                <input
-                  id="cpf_cnpj" name="cpf_cnpj" type="text"
-                  maxLength={14}
-                  pattern="\d*"
-                  value={draft.cpf_cnpj}
-                  title="Digite apenas números (11 para CPF ou 14 para CNPJ)"
-                  onInput={(e) => {
-                    const v = e.currentTarget.value.replace(/\D/g, "");
-                    e.currentTarget.value = v;
-                    updateDraft("cpf_cnpj", v);
-                  }}
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
-                  placeholder="Apenas números"
                 />
               </div>
 
@@ -235,17 +185,46 @@ export default function RegisterPage() {
                 required
                 value={draft.telefone}
                 onDigitsChange={(digits) => updateDraft("telefone", digits)}
+                className={fieldClass}
               />
 
-              <div className="md:col-span-2">
-                <label htmlFor="email" className="block text-sm font-bold text-earth-800 mb-1.5">E-mail *</label>
+              <div>
+                <label htmlFor="cpf_cnpj" className="mb-1 block text-sm font-bold text-earth-800">
+                  CPF
+                </label>
                 <input
-                  id="email" name="email" type="email" required
+                  id="cpf_cnpj"
+                  name="cpf_cnpj"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={14}
+                  pattern="\d*"
+                  value={draft.cpf_cnpj}
+                  title="Digite o CPF (11 números), se quiser informar"
+                  onInput={(e) => {
+                    const v = e.currentTarget.value.replace(/\D/g, "");
+                    e.currentTarget.value = v;
+                    updateDraft("cpf_cnpj", v);
+                  }}
+                  className={fieldClass}
+                  placeholder="00000000000"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label htmlFor="email" className="mb-1 block text-sm font-bold text-earth-800">
+                  E-mail *
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
                   value={draft.email}
                   onChange={(e) => updateDraft("email", e.target.value)}
-                  pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                  pattern="[a-z0-9._%+\-]+@[a-z0-9.-]+\.[a-z]{2,}$"
                   title="Digite um e-mail válido (ex: joao@exemplo.com)"
-                  className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm"
+                  className={fieldClass}
                   placeholder="joao@exemplo.com.br"
                 />
               </div>
@@ -256,29 +235,30 @@ export default function RegisterPage() {
                 label="Senha *"
                 required
                 placeholder="••••••••"
-                className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm pr-12"
+                className={`${fieldClass} pr-12`}
               />
 
               <PasswordField
                 id="confirmacao"
                 name="confirmacao"
-                label="Confirmar Senha *"
+                label="Confirmar senha *"
                 required
                 placeholder="••••••••"
-                className="appearance-none block w-full px-4 py-3.5 border border-earth-300 placeholder-earth-400 text-earth-900 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm bg-white transition-all shadow-sm pr-12"
+                className={`${fieldClass} pr-12`}
               />
             </div>
 
-            <div className="flex items-start mt-6 bg-white p-4 rounded-xl border border-earth-200 shadow-sm">
-              <div className="flex items-center h-5 mt-0.5">
-                <input
-                  id="termos" name="termos" type="checkbox" required
-                  className="w-5 h-5 text-primary-600 border-earth-300 rounded focus:ring-primary-500"
-                />
-              </div>
-              <div className="ml-3 text-sm font-medium text-earth-700 leading-relaxed">
+            <div className="flex items-start gap-2.5 pt-1">
+              <input
+                id="termos"
+                name="termos"
+                type="checkbox"
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-earth-300 text-primary-600 focus:ring-primary-500"
+              />
+              <div className="text-xs leading-snug font-medium text-earth-700 sm:text-sm">
                 <label htmlFor="termos" className="cursor-pointer">
-                  Eu li e concordo com os{" "}
+                  Li e aceito os{" "}
                 </label>
                 <button
                   type="button"
@@ -287,9 +267,9 @@ export default function RegisterPage() {
                     e.stopPropagation();
                     setLegalDoc("termos");
                   }}
-                  className="text-primary-700 font-bold hover:underline"
+                  className="font-bold text-primary-700 hover:underline"
                 >
-                  Termos de Uso
+                  Termos de uso
                 </button>{" "}
                 e a{" "}
                 <button
@@ -299,23 +279,22 @@ export default function RegisterPage() {
                     e.stopPropagation();
                     setLegalDoc("privacidade");
                   }}
-                  className="text-primary-700 font-bold hover:underline"
+                  className="font-bold text-primary-700 hover:underline"
                 >
-                  Política de Privacidade
-                </button>{" "}
-                do UaiShop.
+                  Política de privacidade
+                </button>
+                . Entendo que a UaiShop conecta pessoas e que a negociação é feita direto entre quem anuncia e quem compra.
               </div>
             </div>
 
-            <div className="pt-4">
-              <button
-                type="submit"
-                disabled={loading}
-                className="group relative w-full flex justify-center items-center gap-2 py-4 px-4 border border-transparent rounded-xl text-white bg-primary-800 hover:bg-primary-900 font-bold text-lg shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-70 transition-all active:scale-[0.98]"
-              >
-                {loading ? "Cadastrando..." : "Cadastrar"} <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-primary-800 px-4 py-3 text-base font-bold text-white hover:bg-primary-900 disabled:opacity-70"
+            >
+              {loading ? "Cadastrando..." : "Criar conta"}{" "}
+              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+            </button>
           </form>
         </div>
       </div>

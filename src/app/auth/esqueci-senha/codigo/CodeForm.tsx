@@ -10,9 +10,11 @@ import { ResetShell } from "@/components/ResetShell";
 export function CodeForm({
   email,
   initialCooldown,
+  origem,
 }: {
   email: string;
   initialCooldown: number;
+  origem?: "perfil";
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -48,7 +50,15 @@ export function CodeForm({
         <div>
           <h2 className="text-xl font-bold text-earth-900 mb-1">Verifique seu e-mail</h2>
           <p className="text-earth-500 text-sm">
-            Se <strong>{email}</strong> estiver cadastrado, enviamos um código de 6 dígitos. Ele expira em <strong>15 minutos</strong>.
+            {origem === "perfil" ? (
+              <>
+                Enviamos um código de 6 dígitos para <strong>{email}</strong>. Ele expira em <strong>15 minutos</strong>.
+              </>
+            ) : (
+              <>
+                Se <strong>{email}</strong> estiver cadastrado, enviamos um código de 6 dígitos. Ele expira em <strong>15 minutos</strong>.
+              </>
+            )}
           </p>
         </div>
 
@@ -105,8 +115,12 @@ export function CodeForm({
         </button>
       </form>
       <div className="mt-8 text-center">
-        <Link href="/auth/esqueci-senha" className="inline-flex items-center gap-2 text-sm font-bold text-earth-600 hover:text-earth-900">
-          <ArrowLeft className="w-4 h-4" /> Usar outro e-mail
+        <Link
+          href={origem === "perfil" ? "/perfil" : "/auth/esqueci-senha"}
+          className="inline-flex items-center gap-2 text-sm font-bold text-earth-600 hover:text-earth-900"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {origem === "perfil" ? "Voltar ao perfil" : "Usar outro e-mail"}
         </Link>
       </div>
     </ResetShell>

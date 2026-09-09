@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { encrypt } from "@/lib/auth";
+import { encrypt, getSession, setSessionCookie } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -76,16 +76,8 @@ export async function registerAction(formData: FormData) {
     nome: displayPersonName(user),
   };
   const sessionToken = await encrypt(sessionData);
-
-  const cookieStore = await cookies();
-  cookieStore.set("session", sessionToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24, // 24 hours
-    path: "/",
-  });
-
-  return { success: true };
+  await setSessionCookie(sessionToken);
+  redirect("/");
 }
 
 export async function loginAction(formData: FormData) {
@@ -113,16 +105,8 @@ export async function loginAction(formData: FormData) {
     isAdmin: user.is_admin,
   };
   const sessionToken = await encrypt(sessionData);
-
-  const cookieStore = await cookies();
-  cookieStore.set("session", sessionToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24, // 24 hours
-    path: "/",
-  });
-
-  return { success: true };
+  await setSessionCookie(sessionToken);
+  redirect("/");
 }
 
 export async function logoutAction() {
@@ -132,11 +116,33 @@ export async function logoutAction() {
   redirect("/auth/login");
 }
 
+export async function requestPasswordChangeFromProfile() {
+  const session = await getSession();
+  if (!session) {
+    return { error: "Entre na sua conta para continuar." };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { email: true },
+  });
+  if (!user) {
+    return { error: "Usuário não encontrado." };
+  }
+
+  const formData = new FormData();
+  formData.set("email", user.email);
+  formData.set("origem", "perfil");
+  return requestPasswordReset(formData);
+}
+
 export async function requestPasswordReset(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   if (!email) {
     return { error: "Informe o e-mail cadastrado." };
   }
+
+  const origem = formData.get("origem") === "perfil" ? ("perfil" as const) : undefined;
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (user) {
@@ -150,6 +156,7 @@ export async function requestPasswordReset(formData: FormData) {
         step: "codigo",
         email,
         sentAt: last!.created_at.getTime(),
+        origem,
       });
       return { success: true };
     }
@@ -182,7 +189,7 @@ export async function requestPasswordReset(formData: FormData) {
     }
   }
 
-  await setResetFlow({ step: "codigo", email, sentAt: Date.now() });
+  await setResetFlow({ step: "codigo", email, sentAt: Date.now(), origem });
   return { success: true };
 }
 
@@ -246,7 +253,12 @@ export async function verifyResetCode(formData: FormData) {
     where: { id: record.id },
     data: { verified: true },
   });
-  await setResetFlow({ step: "senha", email: flow.email, tokenId: record.id });
+  await setResetFlow({
+    step: "senha",
+    email: flow.email,
+    tokenId: record.id,
+    origem: flow.origem,
+  });
   return { success: true };
 }
 
@@ -266,6 +278,9 @@ export async function resendResetCode() {
 
   const formData = new FormData();
   formData.set("email", flow.email);
+  if (flow.origem === "perfil") {
+    formData.set("origem", "perfil");
+  }
   return requestPasswordReset(formData);
 }
 
@@ -315,5 +330,8 @@ export async function resetPassword(formData: FormData) {
   ]);
 
   await clearResetFlow();
+  if (flow.origem === "perfil") {
+    redirect("/perfil?senha=1");
+  }
   redirect("/auth/login?recuperada=1");
 }

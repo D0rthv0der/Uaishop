@@ -5,6 +5,7 @@ import Link from "next/link";
 import MeusAnunciosClient from "./MeusAnunciosClient";
 import { formatLocalizacao } from "@/lib/estados";
 import { PageHeader, PageShell } from "@/components/PageHeader";
+import { Breadcrumb } from "@/components/Breadcrumb";
 
 export default async function MeusAnunciosPage() {
   const session = await getSession();
@@ -23,6 +24,7 @@ export default async function MeusAnunciosPage() {
 
   return (
     <PageShell>
+      <Breadcrumb items={[{ href: "/", label: "Início" }, { label: "Meus tratores" }]} />
       <PageHeader
         title="Meus tratores"
         description="Veja, edite ou pause os tratores que você anunciou."

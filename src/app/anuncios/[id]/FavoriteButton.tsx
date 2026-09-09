@@ -29,7 +29,7 @@ export default function FavoriteButton({ tractorId, initialIsFavorite }: { tract
     <button
       onClick={handleToggle}
       disabled={loading}
-      className={`flex items-center justify-center gap-2 px-4 py-2 rounded-md font-medium border transition-colors ${
+      className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-md border px-4 py-2 font-medium transition-colors sm:w-auto ${
         isFavorite 
           ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100' 
           : 'bg-white text-earth-700 border-earth-300 hover:bg-earth-50'

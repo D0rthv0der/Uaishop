@@ -1,47 +1,211 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useState, useTransition, FormEvent } from "react";
-import {
-  Search,
-  Tractor,
-  Heart,
-  MapPin,
-  Zap,
-  Clock,
-  Settings,
-  Filter,
-  X,
-} from "lucide-react";
+import { FormEvent, useEffect, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Filter, Search, Tractor, X } from "lucide-react";
 import { toggleFavorite } from "@/app/actions/favorite";
-import { PageHeader, PageShell } from "@/components/PageHeader";
-
-type TractorCard = {
-  id: string;
-  titulo: string;
-  preco: number;
-  horas_uso: number;
-  cidade_estado: string;
-  tipo_servico: string;
-  images: { image_url: string }[];
-  model: {
-    nome: string;
-    potencia: number;
-    ano: number;
-    tracao: string;
-    transmissao: string;
-    combustivel: string;
-    brand: { nome: string };
-  };
-};
+import { TractorListingCard, type ListingTractor } from "@/components/TractorListingCard";
+import { BrandStrip } from "@/components/BrandStrip";
+import { storeFieldClass, storeLabelClass } from "@/components/storefrontUi";
+import { SearchField } from "@/components/SearchField";
+import { addSearchHistory } from "@/lib/searchHistory";
+import { ESTADOS_BR } from "@/lib/estados";
+import { parsePriceFaixas, PRICE_RANGES } from "@/lib/priceRanges";
 
 type FilterOptions = {
+  marcas: string[];
   tracoes: string[];
   transmissoes: string[];
   combustiveis: string[];
   servicos: string[];
 };
+
+const FILTER_KEYS = [
+  "ano",
+  "marca",
+  "estado",
+  "potencia_min",
+  "potencia_max",
+  "horas_min",
+  "horas_max",
+  "tracao",
+  "transmissao",
+  "combustivel",
+  "tipo_servico",
+] as const;
+
+function FilterFields({
+  searchParams,
+  filterOptions,
+  q,
+}: {
+  searchParams: URLSearchParams;
+  filterOptions: FilterOptions;
+  q: string;
+}) {
+  const faixasSelecionadas = new Set(
+    parsePriceFaixas(searchParams.get("preco_faixa")).map((faixa) => faixa.id)
+  );
+
+  return (
+    <div className="space-y-3">
+      <input type="hidden" name="q" value={q} />
+      <label className="block">
+        <span className={storeLabelClass}>Marca</span>
+        <select name="marca" defaultValue={searchParams.get("marca") || ""} className={storeFieldClass}>
+          <option value="">Todas</option>
+          {filterOptions.marcas.map((marca) => (
+            <option key={marca} value={marca}>
+              {marca}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className={storeLabelClass}>Estado</span>
+        <select name="estado" defaultValue={searchParams.get("estado") || ""} className={storeFieldClass}>
+          <option value="">Todos os estados</option>
+          {ESTADOS_BR.map((estado) => (
+            <option key={estado.uf} value={estado.uf}>
+              {estado.nome}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className={storeLabelClass}>Ano</span>
+        <input
+          type="number"
+          name="ano"
+          min={1800}
+          max={2030}
+          defaultValue={searchParams.get("ano") || ""}
+          placeholder="Ex: 2022"
+          className={storeFieldClass}
+        />
+      </label>
+      <fieldset>
+        <legend className={storeLabelClass}>Preço</legend>
+        <ul className="space-y-1">
+          {PRICE_RANGES.map((faixa) => (
+            <li key={faixa.id}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-earth-800">
+                <input
+                  type="checkbox"
+                  name="preco_faixa"
+                  value={faixa.id}
+                  defaultChecked={faixasSelecionadas.has(faixa.id)}
+                  className="h-4 w-4 shrink-0 rounded border-earth-300 accent-primary-700"
+                />
+                {faixa.label}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className={storeLabelClass}>Horas mín.</span>
+          <input
+            type="number"
+            name="horas_min"
+            min={0}
+            defaultValue={searchParams.get("horas_min") || ""}
+            className={storeFieldClass}
+          />
+        </label>
+        <label className="block">
+          <span className={storeLabelClass}>Horas máx.</span>
+          <input
+            type="number"
+            name="horas_max"
+            min={0}
+            defaultValue={searchParams.get("horas_max") || ""}
+            className={storeFieldClass}
+          />
+        </label>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className={storeLabelClass}>Pot. mín.</span>
+          <input
+            type="number"
+            name="potencia_min"
+            min={0}
+            defaultValue={searchParams.get("potencia_min") || ""}
+            className={storeFieldClass}
+          />
+        </label>
+        <label className="block">
+          <span className={storeLabelClass}>Pot. máx.</span>
+          <input
+            type="number"
+            name="potencia_max"
+            min={0}
+            defaultValue={searchParams.get("potencia_max") || ""}
+            className={storeFieldClass}
+          />
+        </label>
+      </div>
+      <label className="block">
+        <span className={storeLabelClass}>Tipo de serviço</span>
+        <select
+          name="tipo_servico"
+          defaultValue={searchParams.get("tipo_servico") || ""}
+          className={storeFieldClass}
+        >
+          <option value="">Todos</option>
+          {filterOptions.servicos.map((servico) => (
+            <option key={servico} value={servico}>
+              {servico}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className={storeLabelClass}>Tração</span>
+        <select name="tracao" defaultValue={searchParams.get("tracao") || ""} className={storeFieldClass}>
+          <option value="">Todas</option>
+          {filterOptions.tracoes.map((tracao) => (
+            <option key={tracao} value={tracao}>
+              {tracao}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className={storeLabelClass}>Transmissão</span>
+        <select
+          name="transmissao"
+          defaultValue={searchParams.get("transmissao") || ""}
+          className={storeFieldClass}
+        >
+          <option value="">Todas</option>
+          {filterOptions.transmissoes.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className={storeLabelClass}>Combustível</span>
+        <select
+          name="combustivel"
+          defaultValue={searchParams.get("combustivel") || ""}
+          className={storeFieldClass}
+        >
+          <option value="">Todos</option>
+          {filterOptions.combustiveis.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
 
 export default function CatalogClient({
   tractors,
@@ -50,75 +214,93 @@ export default function CatalogClient({
   filterOptions,
   filtersOpenInitially,
 }: {
-  tractors: TractorCard[];
+  tractors: ListingTractor[];
   favoriteIds: string[];
   isAuthenticated: boolean;
   filterOptions: FilterOptions;
   filtersOpenInitially: boolean;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [showFilters, setShowFilters] = useState(filtersOpenInitially);
   const [favIds, setFavIds] = useState<string[]>(favoriteIds);
   const [q, setQ] = useState(searchParams.get("q") || "");
+  const [filtersCleared, setFiltersCleared] = useState(false);
+  const paramsString = searchParams.toString();
 
-  function applyFilters(e?: FormEvent<HTMLFormElement>) {
-    e?.preventDefault();
-    const form = e?.currentTarget;
+  useEffect(() => {
+    setFiltersCleared(false);
+  }, [paramsString]);
+
+  function copySearchKeys(params: URLSearchParams, keys: readonly string[]) {
+    for (const key of keys) {
+      const value = searchParams.get(key);
+      if (value) params.set(key, value);
+    }
+  }
+
+  function buildParams(form?: HTMLFormElement) {
     const params = new URLSearchParams();
-
-    const query = form
-      ? (new FormData(form).get("q") as string) || q
-      : q;
+    const query = form ? String(new FormData(form).get("q") || q) : q;
     if (query.trim()) params.set("q", query.trim());
 
+    const ordem = form
+      ? String(new FormData(form).get("ordem") || searchParams.get("ordem") || "")
+      : searchParams.get("ordem") || "";
+    if (ordem) params.set("ordem", ordem);
+
+    const priceKeys = ["preco_faixa", "preco_min", "preco_max"] as const;
     if (form) {
-      const fd = new FormData(form);
-      for (const key of [
-        "ano",
-        "potencia_min",
-        "potencia_max",
-        "tracao",
-        "transmissao",
-        "combustivel",
-        "tipo_servico",
-        "preco_min",
-        "preco_max",
-        "cultivo",
-      ]) {
-        const val = (fd.get(key) as string) || "";
-        if (val.trim()) params.set(key, val.trim());
+      const data = new FormData(form);
+      for (const key of FILTER_KEYS) {
+        const raw = data.get(key);
+        if (raw !== null) {
+          const value = String(raw).trim();
+          if (value) params.set(key, value);
+        } else {
+          const value = searchParams.get(key);
+          if (value) params.set(key, value);
+        }
+      }
+      if (form.querySelector('[name="preco_faixa"]')) {
+        const faixas = data.getAll("preco_faixa").map(String).filter(Boolean);
+        if (faixas.length > 0) params.set("preco_faixa", faixas.join(","));
+      } else {
+        copySearchKeys(params, priceKeys);
       }
     } else {
-      for (const key of [
-        "ano",
-        "potencia_min",
-        "potencia_max",
-        "tracao",
-        "transmissao",
-        "combustivel",
-        "tipo_servico",
-        "preco_min",
-        "preco_max",
-        "cultivo",
-      ]) {
-        const val = searchParams.get(key);
-        if (val) params.set(key, val);
-      }
+      copySearchKeys(params, FILTER_KEYS);
+      copySearchKeys(params, priceKeys);
     }
+    return params;
+  }
 
+  function applyFilters(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    const params = buildParams(event?.currentTarget);
+    const query = params.get("q");
+    if (query) addSearchHistory(query);
     startTransition(() => {
-      router.push(`${pathname}?${params.toString()}`);
+      router.push(`/tratores?${params.toString()}`);
       setShowFilters(false);
+    });
+  }
+
+  function changeSort(ordem: string) {
+    const params = buildParams();
+    if (ordem) params.set("ordem", ordem);
+    else params.delete("ordem");
+    startTransition(() => {
+      router.push(`/tratores?${params.toString()}`);
     });
   }
 
   function clearFilters() {
     setQ("");
+    setFiltersCleared(true);
     startTransition(() => {
-      router.push(pathname);
+      router.push("/tratores");
       setShowFilters(false);
     });
   }
@@ -144,402 +326,209 @@ export default function CatalogClient({
   }
 
   const hasActiveFilters = Array.from(searchParams.keys()).some(
-    (k) => k !== "filters"
+    (key) => key !== "filters" && key !== "ordem"
   );
+  const activeMarca = searchParams.get("marca") || "";
 
-  return (
-    <PageShell>
-      <PageHeader
-        title="Tratores à venda"
-        description="Encontre o trator certo para a sua terra."
-        actions={
-          <>
-          <form
-            onSubmit={(e) => applyFilters(e)}
-            className="relative flex-grow sm:w-80"
-          >
-            <input
-              type="text"
-              name="q"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar marca, modelo ou cidade..."
-              className="w-full pl-4 pr-10 py-2.5 border border-earth-200 rounded-lg shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm bg-white text-earth-900"
-            />
-            <button
-              type="submit"
-              className="absolute right-3 top-2.5 text-earth-400 hover:text-primary-700"
-              aria-label="Buscar"
-            >
-              <Search className="w-5 h-5" />
-            </button>
-          </form>
+  function catalogHref(updates: Record<string, string | null>) {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    params.delete("filters");
+    const query = params.toString();
+    return query ? `/tratores?${query}` : "/tratores";
+  }
+
+  const fieldsParams = filtersCleared ? new URLSearchParams() : searchParams;
+  const filterFieldsKey = `${filtersCleared ? "limpo" : "url"}:${fieldsParams.toString() || "sem-filtro"}`;
+  function renderFilterForm() {
+    return (
+      <form key={filterFieldsKey} onSubmit={applyFilters} className="space-y-5">
+        <FilterFields
+          searchParams={fieldsParams}
+          filterOptions={filterOptions}
+          q={q}
+        />
+        <div className="flex flex-col gap-2">
           <button
-            type="button"
-            onClick={() => setShowFilters(true)}
-            className="bg-white border border-earth-200 text-earth-700 hover:bg-earth-50 px-5 py-2.5 rounded-lg font-bold shadow-sm transition-colors whitespace-nowrap flex items-center justify-center gap-2"
+            type="submit"
+            className="min-h-11 w-full rounded-lg bg-primary-700 px-4 py-2.5 font-bold text-white hover:bg-primary-800"
           >
-            <Filter className="w-4 h-4" /> Filtros
-            {hasActiveFilters && (
-              <span className="w-2 h-2 rounded-full bg-primary-600" />
-            )}
+            Aplicar filtros
           </button>
-          <Link
-            href={isAuthenticated ? "/anuncios/novo" : "/auth/register"}
-            className="bg-primary-800 hover:bg-primary-900 text-white px-5 py-2.5 rounded-lg font-bold shadow-sm transition-colors whitespace-nowrap text-center"
-          >
-            Anunciar trator
-          </Link>
-          {!isAuthenticated && (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/auth/login"
-                className="px-5 py-2.5 rounded-lg font-bold text-primary-800 bg-white border border-earth-200 hover:bg-earth-50 shadow-sm transition-colors whitespace-nowrap text-center"
-              >
-                Entrar
-              </Link>
-              <Link
-                href="/auth/register"
-                className="px-5 py-2.5 rounded-lg font-bold text-primary-800 bg-primary-50 hover:bg-primary-100 border border-primary-100 transition-colors whitespace-nowrap text-center"
-              >
-                Criar conta
-              </Link>
-            </div>
-          )}
-          </>
-        }
-      />
-
-      {hasActiveFilters && (
-        <div className="mb-6 flex items-center gap-3 flex-wrap">
-          <span className="text-sm text-earth-500">
-            {isPending ? "Filtrando..." : `${tractors.length} resultado(s)`}
-          </span>
           <button
             type="button"
             onClick={clearFilters}
-            className="text-sm font-semibold text-primary-700 hover:text-primary-800"
+            className="min-h-11 w-full rounded-lg border border-earth-300 px-4 py-2.5 font-semibold text-earth-700 hover:bg-earth-50"
           >
-            Limpar filtros
+            Limpar
           </button>
         </div>
-      )}
+      </form>
+    );
+  }
 
-      {tractors.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-xl border border-earth-200 shadow-sm">
-          <Tractor className="w-16 h-16 text-earth-300 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-earth-900">
-            Nenhum trator encontrado.
-          </h3>
-          <p className="mt-2 text-earth-500">
-            {hasActiveFilters
-              ? "Tente ajustar ou limpar os filtros."
-              : "Seja o primeiro a anunciar um trator."}
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-2 sm:px-6">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-earth-900 sm:text-3xl">
+            Tratores à venda
+          </h1>
+          <p className="mt-1 text-sm text-earth-500">
+            {isPending ? "Filtrando..." : `${tractors.length} anúncio(s)`}
           </p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {tractors.map((tractor) => {
-            const isFav = favIds.includes(tractor.id);
-            const title = `${tractor.model.brand.nome} ${tractor.model.nome}`;
-            return (
-              <article
-                key={tractor.id}
-                className="relative bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden flex flex-col hover:shadow-md hover:border-primary-200 transition-all group"
-              >
-                <Link
-                  href={`/anuncios/${tractor.id}`}
-                  className="absolute inset-0 z-0 rounded-xl"
-                  aria-label={`Ver anúncio ${title}`}
-                />
-                <div className="relative z-10 pointer-events-none flex flex-col flex-grow">
-                <div className="h-56 bg-earth-100 relative overflow-hidden">
-                  {tractor.images.length > 0 ? (
-                    <img
-                      src={tractor.images[0].image_url}
-                      alt={title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-earth-400 font-medium bg-earth-100">
-                      Sem imagem
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleFavorite(tractor.id)}
-                    className={`pointer-events-auto absolute top-3 right-3 bg-white/90 hover:bg-white w-11 h-11 rounded-full flex items-center justify-center shadow-sm transition-colors ${
-                      isFav ? "text-red-500" : "text-earth-400 hover:text-red-500"
-                    }`}
-                    aria-label={isFav ? "Remover dos favoritos" : "Favoritar"}
-                  >
-                    <Heart
-                      className={`w-4 h-4 ${isFav ? "fill-current" : ""}`}
-                    />
-                  </button>
-                </div>
-
-                <div className="p-5 flex-grow flex flex-col">
-                  <h3 className="text-xl font-bold text-earth-900 line-clamp-2 leading-tight mb-1">
-                    {title}
-                  </h3>
-                  <div className="text-sm text-earth-500 flex items-center gap-1.5 mb-4">
-                    <MapPin className="w-4 h-4 text-earth-400" />{" "}
-                    {tractor.cidade_estado}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 text-sm text-earth-600 mb-6 flex-grow">
-                    <div>
-                      <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">
-                        Potência
-                      </div>
-                      <div className="flex items-center gap-1.5 font-medium text-earth-800">
-                        <Zap className="w-4 h-4 text-earth-400" />{" "}
-                        {tractor.model.potencia} cv
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">
-                        Uso
-                      </div>
-                      <div className="flex items-center gap-1.5 font-medium text-earth-800">
-                        <Clock className="w-4 h-4 text-earth-400" />{" "}
-                        {tractor.horas_uso === 0
-                          ? "Novo"
-                          : `${tractor.horas_uso} h`}
-                      </div>
-                    </div>
-                    <div className="col-span-2">
-                      <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">
-                        Tração
-                      </div>
-                      <div className="flex items-center gap-1.5 font-medium text-earth-800">
-                        <Settings className="w-4 h-4 text-earth-400" />{" "}
-                        {tractor.model.tracao}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-earth-100">
-                    <div className="text-xs text-earth-400 uppercase tracking-wider font-semibold mb-1">
-                      Preço
-                    </div>
-                    <div className="text-2xl font-black text-primary-700 leading-none">
-                      {new Intl.NumberFormat("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      }).format(tractor.preco)}
-                    </div>
-                  </div>
-                </div>
-                </div>
-              </article>
-            );
-          })}
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <label className="flex w-full items-center gap-2 text-sm text-earth-600 sm:w-auto">
+            <span className="hidden sm:inline">Ordenar</span>
+            <select
+              value={searchParams.get("ordem") || "recente"}
+              onChange={(event) => changeSort(event.target.value)}
+              className="min-h-11 w-full rounded-lg border border-earth-200 bg-white px-3 py-2 text-base text-earth-900 sm:w-auto sm:text-sm"
+            >
+              <option value="recente">Mais recentes</option>
+              <option value="preco_asc">Menor preço</option>
+              <option value="preco_desc">Maior preço</option>
+              <option value="ano_desc">Ano mais novo</option>
+              <option value="horas_asc">Menor hora de uso</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => setShowFilters(true)}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-earth-200 bg-white px-4 py-2 font-bold text-earth-700 hover:bg-earth-50 sm:w-auto lg:hidden"
+          >
+            <Filter className="h-4 w-4" />
+            Filtros
+            {hasActiveFilters && <span className="h-2 w-2 rounded-full bg-primary-600" />}
+          </button>
         </div>
-      )}
+      </div>
+
+      <div className="mb-5 rounded-2xl border border-earth-200 bg-white p-3 shadow-sm sm:p-4">
+        <form onSubmit={applyFilters} className="relative">
+          <div className="flex items-stretch rounded-full bg-white p-1 pl-4 shadow-sm outline outline-1 outline-earth-200 sm:pl-5">
+            <div className="min-w-0 flex-1">
+              <SearchField
+                variant="hero"
+                value={q}
+                onChange={setQ}
+                placeholder="Buscar por marca, modelo ou localidade"
+                onPick={(query) => {
+                  setQ(query);
+                  addSearchHistory(query);
+                  const params = buildParams();
+                  params.set("q", query);
+                  startTransition(() => {
+                    router.push(`/tratores?${params.toString()}`);
+                  });
+                }}
+              />
+            </div>
+            <button
+              type="submit"
+              className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#5d8d0e] px-4 text-sm font-bold text-white hover:bg-[#4e780c] focus-visible:outline-offset-0 sm:px-6"
+            >
+              <Search className="h-4 w-4" />
+              <span className="hidden sm:inline">Buscar</span>
+              <span className="sr-only sm:hidden">Buscar</span>
+            </button>
+          </div>
+        </form>
+        <div className="mt-4">
+          <BrandStrip
+            items={filterOptions.marcas.map((nome) => ({
+              nome,
+              href: catalogHref({ marca: activeMarca === nome ? null : nome }),
+              active: activeMarca === nome,
+            }))}
+          />
+        </div>
+      </div>
+
+      <div className="flex gap-8">
+        <aside className="hidden w-72 shrink-0 lg:block">
+          <div className="sticky top-24 rounded-2xl border border-earth-200 bg-white p-4 shadow-sm">
+            <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-earth-500">
+              Filtros
+            </h2>
+            {renderFilterForm()}
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          {hasActiveFilters && (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-sm font-semibold text-primary-700 hover:text-primary-800"
+              >
+                Limpar filtros
+              </button>
+            </div>
+          )}
+
+          {tractors.length === 0 ? (
+            <div className="rounded-xl border border-earth-200 bg-white py-20 text-center">
+              <Tractor className="mx-auto mb-4 h-16 w-16 text-earth-300" />
+              <h3 className="text-lg font-bold text-earth-900">Nenhum trator encontrado.</h3>
+              <p className="mt-2 text-earth-500">
+                {hasActiveFilters
+                  ? "Tente ajustar ou limpar os filtros."
+                  : "Seja o primeiro a anunciar um trator."}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {tractors.map((tractor) => (
+                <TractorListingCard
+                  key={tractor.id}
+                  tractor={tractor}
+                  isFavorite={favIds.includes(tractor.id)}
+                  onFavorite={handleFavorite}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
       {showFilters && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 lg:hidden">
+          <button
+            type="button"
             className="absolute inset-0 bg-earth-900/40"
+            aria-label="Fechar filtros"
             onClick={() => setShowFilters(false)}
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="filtros-titulo"
-            className="relative bg-white rounded-xl shadow-xl border border-earth-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-xl"
           >
-            <div className="flex items-center justify-between p-5 border-b border-earth-100 sticky top-0 bg-white">
-              <h2 id="filtros-titulo" className="text-xl font-bold text-earth-900 flex items-center gap-2">
-                <Filter className="w-5 h-5 text-primary-700" /> Filtrar tratores
+            <div className="sticky top-0 flex items-center justify-between border-b border-earth-100 bg-white p-5">
+              <h2 id="filtros-titulo" className="flex items-center gap-2 text-xl font-bold text-earth-900">
+                <Filter className="h-5 w-5 text-primary-700" />
+                Filtrar tratores
               </h2>
               <button
                 type="button"
                 onClick={() => setShowFilters(false)}
-                className="flex h-11 w-11 items-center justify-center rounded-lg text-earth-400 hover:text-earth-700 hover:bg-earth-50"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-earth-400 hover:bg-earth-50 hover:text-earth-700"
                 aria-label="Fechar"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
-
-            <form onSubmit={applyFilters} className="p-5 space-y-4">
-              <input type="hidden" name="q" value={q} />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Ano
-                  </label>
-                  <input
-                    type="number"
-                    name="ano"
-                    min={1800}
-                    max={2030}
-                    defaultValue={searchParams.get("ano") || ""}
-                    placeholder="Ex: 2022"
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Tipo de tração
-                  </label>
-                  <select
-                    name="tracao"
-                    defaultValue={searchParams.get("tracao") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  >
-                    <option value="">Todos</option>
-                    {filterOptions.tracoes.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Potência mín. (cv)
-                  </label>
-                  <input
-                    type="number"
-                    name="potencia_min"
-                    min={0}
-                    defaultValue={searchParams.get("potencia_min") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Potência máx. (cv)
-                  </label>
-                  <input
-                    type="number"
-                    name="potencia_max"
-                    min={0}
-                    defaultValue={searchParams.get("potencia_max") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Transmissão
-                  </label>
-                  <select
-                    name="transmissao"
-                    defaultValue={searchParams.get("transmissao") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  >
-                    <option value="">Todas</option>
-                    {filterOptions.transmissoes.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Combustível
-                  </label>
-                  <select
-                    name="combustivel"
-                    defaultValue={searchParams.get("combustivel") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  >
-                    <option value="">Todos</option>
-                    {filterOptions.combustiveis.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Tipo de serviço
-                  </label>
-                  <select
-                    name="tipo_servico"
-                    defaultValue={searchParams.get("tipo_servico") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  >
-                    <option value="">Todos</option>
-                    {filterOptions.servicos.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Tipo de cultivo
-                  </label>
-                  <select
-                    name="cultivo"
-                    defaultValue={searchParams.get("cultivo") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  >
-                    <option value="">Todos</option>
-                    <option value="hortifruti">Hortifruti</option>
-                    <option value="cafe">Café / Perenes</option>
-                    <option value="graos">Grãos</option>
-                    <option value="pecuaria">Pecuária</option>
-                    <option value="misto">Misto</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Preço mín. (R$)
-                  </label>
-                  <input
-                    type="number"
-                    name="preco_min"
-                    min={0}
-                    step="0.01"
-                    defaultValue={searchParams.get("preco_min") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-earth-700 mb-1">
-                    Preço máx. (R$)
-                  </label>
-                  <input
-                    type="number"
-                    name="preco_max"
-                    min={0}
-                    step="0.01"
-                    defaultValue={searchParams.get("preco_max") || ""}
-                    className="w-full px-3 py-2 border border-earth-300 rounded-md"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-earth-100">
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="flex-1 px-4 py-2.5 rounded-lg border border-earth-300 text-earth-700 font-semibold hover:bg-earth-50"
-                >
-                  Limpar filtros
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2.5 rounded-lg bg-primary-700 hover:bg-primary-800 text-white font-bold"
-                >
-                  Aplicar filtros
-                </button>
-              </div>
-            </form>
+            <div className="p-5">{renderFilterForm()}</div>
           </div>
         </div>
       )}
-    </PageShell>
+    </div>
   );
 }

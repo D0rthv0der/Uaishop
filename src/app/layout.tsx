@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Sidebar } from "@/components/Sidebar";
+import { AppChrome } from "@/components/AppChrome";
+import { A11yProvider } from "@/components/A11yMenu";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
+import { A11Y_BOOTSTRAP_SCRIPT } from "@/lib/a11y";
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
 const siteDescription =
@@ -68,20 +70,19 @@ export default async function RootLayout({
     <html
       lang="pt-BR"
       className="h-full antialiased"
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col md:flex-row font-sans bg-earth-50 text-earth-900">
+      <body className="min-h-full font-sans bg-earth-50 text-earth-900">
+        <script dangerouslySetInnerHTML={{ __html: A11Y_BOOTSTRAP_SCRIPT }} />
         <a
           href="#conteudo"
           className="sr-only focus:not-sr-only focus:absolute focus:z-[200] focus:top-3 focus:left-3 focus:px-4 focus:py-3 focus:bg-primary-800 focus:text-white focus:rounded-lg focus:font-bold focus:shadow-lg"
         >
           Ir para o conteúdo
         </a>
-        <Sidebar session={sidebarSession} />
-        <div className="flex-grow flex flex-col min-h-0 md:min-h-screen min-w-0 overflow-x-hidden">
-          <main id="conteudo" className="flex-grow flex flex-col" tabIndex={-1}>
-            {children}
-          </main>
-        </div>
+        <A11yProvider>
+          <AppChrome session={sidebarSession}>{children}</AppChrome>
+        </A11yProvider>
       </body>
     </html>
   );

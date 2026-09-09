@@ -2,8 +2,9 @@
 
 import { useState, useCallback, useRef } from "react";
 import Cropper from "react-easy-crop";
-import { updateProfile, deactivateAccount, changePassword } from "@/app/actions/user";
-import { Trash2, Check, Upload, X, Pencil } from "lucide-react";
+import { updateProfile, deactivateAccount } from "@/app/actions/user";
+import { requestPasswordChangeFromProfile } from "@/app/actions/auth";
+import { Trash2, Check, Upload, X, Pencil, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
 import { displayPersonName, formatPhoneBR, personNameFields, phoneDigits } from "@/lib/validations";
@@ -143,21 +144,23 @@ export default function ProfileFormClient({ user }: { user: any }) {
       {!editing && (
         <div className="space-y-8">
           {/* Foto + nome + botão editar */}
-          <div className="flex items-center gap-5 pb-8 border-b border-earth-100">
-            <UserAvatar
-              src={user.foto_perfil}
-              name={fullName}
-              className="h-20 w-20 min-h-20 min-w-20 border-2 border-primary-200"
-              initialClassName="text-3xl"
-            />
-            <div className="flex-grow min-w-0">
-              <p className="text-xl font-bold text-earth-900 truncate">{fullName}</p>
-              <p className="text-earth-500 text-sm truncate">{user.email}</p>
+          <div className="flex flex-col gap-4 pb-8 border-b border-earth-100 sm:flex-row sm:items-center sm:gap-5">
+            <div className="flex min-w-0 items-center gap-4">
+              <UserAvatar
+                src={user.foto_perfil}
+                name={fullName}
+                className="h-20 w-20 min-h-20 min-w-20 border-2 border-primary-200"
+                initialClassName="text-3xl"
+              />
+              <div className="min-w-0 flex-grow">
+                <p className="truncate text-xl font-bold text-earth-900">{fullName}</p>
+                <p className="truncate text-sm text-earth-500">{user.email}</p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => { setEditing(true); setSuccess(""); }}
-              className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white px-4 py-2.5 rounded-lg font-bold transition-colors text-sm whitespace-nowrap"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white transition-colors hover:bg-primary-800 sm:w-auto"
             >
               <Pencil className="w-4 h-4" /> Editar dados
             </button>
@@ -176,7 +179,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
           </div>
 
           {/* Alterar senha (sempre visível) */}
-          <PasswordChangeForm />
+          <PasswordChangeForm email={user.email} />
         </div>
       )}
 
@@ -296,37 +299,45 @@ export default function ProfileFormClient({ user }: { user: any }) {
   );
 }
 
-function PasswordChangeForm() {
-  const [success, setSuccess] = useState("");
+function PasswordChangeForm({ email }: { email: string }) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function sendCode() {
+    setLoading(true);
+    setError("");
+    const result = await requestPasswordChangeFromProfile();
+    if (result?.error) {
+      setError(result.error);
+      setLoading(false);
+      return;
+    }
+    router.push("/auth/esqueci-senha/codigo");
+    router.refresh();
+  }
+
   return (
-    <div className="bg-white rounded-xl border border-earth-200 p-6 shadow-sm space-y-4">
+    <div className="rounded-xl border border-earth-200 p-6">
       <h2 className="text-lg font-bold text-earth-900">Alterar senha</h2>
-      {success && (
-        <p className="text-sm font-medium text-primary-700 bg-primary-50 border border-primary-200 p-3 rounded-lg">{success}</p>
+      <p className="mt-1 text-sm text-earth-500">
+        Enviaremos um código de verificação para <strong className="text-earth-800">{email}</strong>.
+        Confirme o código e escolha a senha nova.
+      </p>
+      {error && (
+        <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
+          {error}
+        </p>
       )}
-      <form
-        className="space-y-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.currentTarget);
-          const result = await changePassword(fd);
-          if (result?.error) {
-            alert(result.error);
-            return;
-          }
-          setSuccess("Senha alterada com sucesso.");
-          (e.target as HTMLFormElement).reset();
-        }}
+      <button
+        type="button"
+        onClick={sendCode}
+        disabled={loading}
+        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 font-bold text-white hover:bg-primary-800 disabled:opacity-70"
       >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <input type="password" name="senha_atual" required placeholder="Senha atual" className="px-4 py-3 border border-earth-300 rounded-lg" />
-          <input type="password" name="nova_senha" required minLength={6} placeholder="Nova senha" className="px-4 py-3 border border-earth-300 rounded-lg" />
-          <input type="password" name="confirmacao" required minLength={6} placeholder="Confirmar nova senha" className="px-4 py-3 border border-earth-300 rounded-lg" />
-        </div>
-        <button type="submit" className="bg-primary-700 hover:bg-primary-800 text-white px-5 py-2.5 rounded-lg font-bold">
-          Atualizar senha
-        </button>
-      </form>
+        <Mail className="h-4 w-4" />
+        {loading ? "Enviando código..." : "Enviar código por e-mail"}
+      </button>
     </div>
   );
 }

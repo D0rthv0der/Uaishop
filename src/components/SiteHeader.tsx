@@ -222,7 +222,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
         <div className="ml-auto flex items-center gap-1 lg:hidden">
           <Link
             href={anunciarHref}
-            className="rounded-lg bg-primary-700 px-3 py-2 text-sm font-bold text-white hover:bg-primary-800"
+            className="rounded-lg bg-primary-700 px-2.5 py-2 text-xs font-bold text-white hover:bg-primary-800 sm:px-3 sm:text-sm"
           >
             Anunciar
           </Link>

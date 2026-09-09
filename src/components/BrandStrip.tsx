@@ -17,7 +17,7 @@ export function BrandStrip({
       </span>
       <div
         className={`flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain pb-1 scrollbar-none ${
-          large ? "-mx-4 gap-5 px-4 sm:mx-0 sm:gap-6 sm:px-0" : "gap-5"
+          large ? "-mx-4 gap-5 px-4 sm:mx-0 sm:gap-6 sm:px-0" : "-mx-1 gap-4 px-1 sm:mx-0 sm:gap-5 sm:px-0"
         }`}
       >
         {items.map((item) => (

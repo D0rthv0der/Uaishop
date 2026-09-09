@@ -92,7 +92,7 @@ export default async function TratoresPage({
 
   return (
     <Suspense fallback={<div className="p-8">Carregando tratores...</div>}>
-      <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:px-6 sm:pt-6">
         <Breadcrumb items={listingCrumbs(params)} />
       </div>
       <CatalogClient

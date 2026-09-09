@@ -110,7 +110,7 @@ export default async function Home({
     <div>
       <HomeHero />
 
-      <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 sm:py-16">
+      <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:space-y-14 sm:px-6 sm:py-16">
         <OperationTypeCards servicos={servicos} />
 
         {emAlta.length === 0 ? (

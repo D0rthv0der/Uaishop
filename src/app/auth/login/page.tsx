@@ -50,10 +50,10 @@ export default function LoginPage() {
               <div className="mb-6 flex justify-center">
                 <LogoMark size={48} />
               </div>
-              <h2 className="mb-2 text-3xl font-extrabold tracking-tight text-earth-900 sm:text-4xl">
+              <h2 className="mb-2 text-2xl font-extrabold tracking-tight text-earth-900 sm:text-4xl">
                 Entrar na conta
               </h2>
-              <p className="whitespace-nowrap text-base text-earth-600">
+              <p className="text-sm text-earth-600 sm:whitespace-nowrap sm:text-base">
                 Ainda não tem conta?{" "}
                 <Link
                   href="/auth/register"

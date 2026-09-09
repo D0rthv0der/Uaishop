@@ -11,7 +11,7 @@ export function HomeBrands({
   return (
     <section>
       <h2 className="text-xl font-extrabold text-earth-900 sm:text-2xl">Marcas</h2>
-      <div className="mt-8 grid grid-cols-3 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-5 grid grid-cols-3 gap-x-3 gap-y-6 sm:mt-8 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-6">
         {items.map((item) => (
           <Link
             key={item.nome}

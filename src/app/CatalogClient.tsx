@@ -328,7 +328,67 @@ export default function CatalogClient({
 
   const fieldsParams = filtersCleared ? new URLSearchParams() : searchParams;
   const filterFieldsKey = `${filtersCleared ? "limpo" : "url"}:${fieldsParams.toString() || "sem-filtro"}`;
-  function renderFilterForm() {
+  function sortSelect(className: string) {
+    return (
+      <label className={`flex min-w-0 items-center gap-2 text-sm text-earth-600 ${className}`}>
+        <span className="sr-only lg:not-sr-only">Ordenar</span>
+        <select
+          value={searchParams.get("ordem") || "recente"}
+          onChange={(event) => changeSort(event.target.value)}
+          className="min-h-11 w-full rounded-lg border border-earth-200 bg-white px-3 py-2 text-base text-earth-900 sm:text-sm lg:w-auto"
+        >
+          <option value="recente">Mais recentes</option>
+          <option value="preco_asc">Menor preço</option>
+          <option value="preco_desc">Maior preço</option>
+          <option value="ano_desc">Ano mais novo</option>
+          <option value="horas_asc">Menor hora de uso</option>
+        </select>
+      </label>
+    );
+  }
+
+  function filterActions(compact = false) {
+    return (
+      <div className={compact ? "grid grid-cols-2 gap-2" : "flex flex-col gap-2"}>
+        <button
+          type="submit"
+          className="min-h-11 w-full rounded-lg bg-primary-700 px-4 py-2.5 font-bold text-white hover:bg-primary-800"
+        >
+          Aplicar filtros
+        </button>
+        <button
+          type="button"
+          onClick={clearFilters}
+          className="min-h-11 w-full rounded-lg border border-earth-300 px-4 py-2.5 font-semibold text-earth-700 hover:bg-earth-50"
+        >
+          Limpar
+        </button>
+      </div>
+    );
+  }
+
+  function renderFilterForm(variant: "aside" | "sheet" = "aside") {
+    if (variant === "sheet") {
+      return (
+        <form
+          key={`${filterFieldsKey}-sheet`}
+          onSubmit={applyFilters}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <FilterFields
+              searchParams={fieldsParams}
+              filterOptions={filterOptions}
+              q={q}
+            />
+          </div>
+          <div className="shrink-0 border-t border-earth-100 bg-white px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {filterActions(true)}
+          </div>
+        </form>
+      );
+    }
+
     return (
       <form key={filterFieldsKey} onSubmit={applyFilters} className="space-y-5">
         <FilterFields
@@ -336,66 +396,28 @@ export default function CatalogClient({
           filterOptions={filterOptions}
           q={q}
         />
-        <div className="flex flex-col gap-2">
-          <button
-            type="submit"
-            className="min-h-11 w-full rounded-lg bg-primary-700 px-4 py-2.5 font-bold text-white hover:bg-primary-800"
-          >
-            Aplicar filtros
-          </button>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="min-h-11 w-full rounded-lg border border-earth-300 px-4 py-2.5 font-semibold text-earth-700 hover:bg-earth-50"
-          >
-            Limpar
-          </button>
-        </div>
+        {filterActions()}
       </form>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-2 sm:px-6">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-earth-900 sm:text-3xl">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-1 sm:px-6 sm:pb-10 sm:pt-2">
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-extrabold text-earth-900 sm:text-3xl">
             Tratores à venda
           </h1>
-          <p className="mt-1 text-sm text-earth-500">
+          <p className="mt-0.5 text-sm text-earth-500">
             {isPending ? "Filtrando..." : `${tractors.length} anúncio(s)`}
           </p>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <label className="flex w-full items-center gap-2 text-sm text-earth-600 sm:w-auto">
-            <span className="hidden sm:inline">Ordenar</span>
-            <select
-              value={searchParams.get("ordem") || "recente"}
-              onChange={(event) => changeSort(event.target.value)}
-              className="min-h-11 w-full rounded-lg border border-earth-200 bg-white px-3 py-2 text-base text-earth-900 sm:w-auto sm:text-sm"
-            >
-              <option value="recente">Mais recentes</option>
-              <option value="preco_asc">Menor preço</option>
-              <option value="preco_desc">Maior preço</option>
-              <option value="ano_desc">Ano mais novo</option>
-              <option value="horas_asc">Menor hora de uso</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={() => setShowFilters(true)}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-earth-200 bg-white px-4 py-2 font-bold text-earth-700 hover:bg-earth-50 sm:w-auto lg:hidden"
-          >
-            <Filter className="h-4 w-4" />
-            Filtros
-            {hasActiveFilters && <span className="h-2 w-2 rounded-full bg-primary-600" />}
-          </button>
-        </div>
+        {sortSelect("hidden lg:flex")}
       </div>
 
-      <div className="mb-5 rounded-2xl border border-earth-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="mb-3 rounded-2xl border border-earth-200 bg-white p-3 shadow-sm sm:mb-5 sm:p-4">
         <form onSubmit={applyFilters} className="relative">
-          <div className="flex items-stretch rounded-full bg-white p-1 pl-4 shadow-sm outline outline-1 outline-earth-200 sm:pl-5">
+          <div className="flex items-stretch rounded-full bg-white p-1 pl-3 shadow-sm outline outline-1 outline-earth-200 sm:pl-5">
             <div className="min-w-0 flex-1">
               <SearchField
                 variant="hero"
@@ -434,7 +456,20 @@ export default function CatalogClient({
         </div>
       </div>
 
-      <div className="flex gap-8">
+      <div className="mb-4 flex gap-2 lg:hidden">
+        {sortSelect("flex-1")}
+        <button
+          type="button"
+          onClick={() => setShowFilters(true)}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-earth-200 bg-white px-4 py-2 font-bold text-earth-700 hover:bg-earth-50"
+        >
+          <Filter className="h-4 w-4" />
+          Filtros
+          {hasActiveFilters && <span className="h-2 w-2 rounded-full bg-primary-600" />}
+        </button>
+      </div>
+
+      <div className="flex gap-5 lg:gap-8">
         <aside className="hidden w-72 shrink-0 lg:block">
           <div className="sticky top-24 rounded-2xl border border-earth-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-earth-800">
@@ -468,7 +503,7 @@ export default function CatalogClient({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
               {tractors.map((tractor) => (
                 <TractorListingCard
                   key={tractor.id}
@@ -494,10 +529,10 @@ export default function CatalogClient({
             role="dialog"
             aria-modal="true"
             aria-labelledby="filtros-titulo"
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-xl"
+            className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:max-h-[85vh] sm:rounded-xl"
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-earth-100 bg-white p-5">
-              <h2 id="filtros-titulo" className="flex items-center gap-2 text-xl font-bold text-earth-900">
+            <div className="flex shrink-0 items-center justify-between border-b border-earth-100 bg-white px-5 py-3">
+              <h2 id="filtros-titulo" className="flex items-center gap-2 text-lg font-bold text-earth-900">
                 <Filter className="h-5 w-5 text-primary-700" />
                 Filtrar tratores
               </h2>
@@ -510,7 +545,7 @@ export default function CatalogClient({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-5">{renderFilterForm()}</div>
+            {renderFilterForm("sheet")}
           </div>
         </div>
       )}

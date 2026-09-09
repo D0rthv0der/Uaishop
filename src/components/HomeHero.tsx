@@ -59,7 +59,7 @@ export function HomeHero() {
 
   return (
     <section
-      className="relative h-[min(70vh,560px)] min-h-[380px] lg:h-[560px]"
+      className="relative h-[min(62vh,440px)] min-h-[300px] sm:h-[min(68vh,520px)] lg:h-[560px]"
       aria-roledescription="carrossel"
       aria-label="Destaques"
       onMouseEnter={() => setPaused(true)}
@@ -84,7 +84,7 @@ export function HomeHero() {
       <div
         role="tablist"
         aria-label="Fotos do destaque"
-        className="absolute top-1/2 left-3 z-20 flex -translate-y-1/2 flex-col items-center gap-2 lg:left-5"
+        className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 flex-row items-center gap-2 lg:top-1/2 lg:left-5 lg:translate-x-0 lg:-translate-y-1/2 lg:flex-col"
       >
         {SLIDES.map((slide, slideIndex) => {
           const active = slideIndex === index;
@@ -97,24 +97,26 @@ export function HomeHero() {
               aria-label={`Foto ${slideIndex + 1}`}
               onClick={() => setIndex(slideIndex)}
               className={`rounded-full transition-all ${
-                active ? "h-10 w-1 bg-white" : "h-5 w-0.5 bg-white/45 hover:bg-white/75"
+                active
+                  ? "h-1.5 w-6 bg-white lg:h-10 lg:w-1"
+                  : "h-1.5 w-1.5 bg-white/45 hover:bg-white/75 lg:h-5 lg:w-0.5"
               }`}
             />
           );
         })}
       </div>
 
-      <div className="relative z-10 mx-auto flex h-full w-full min-w-0 max-w-7xl flex-col justify-center px-4 py-10 pl-8 sm:px-6 sm:py-14 lg:px-6">
+      <div className="relative z-10 mx-auto flex h-full w-full min-w-0 max-w-7xl flex-col justify-end px-4 pb-10 pt-8 sm:justify-center sm:px-6 sm:py-14 lg:px-6">
         <div className="w-full min-w-0 max-w-2xl">
-          <h1 className="text-[clamp(1.4rem,4.2vw,2.45rem)] leading-[1.15] font-black tracking-wide text-white uppercase drop-shadow-md">
+          <h1 className="text-[clamp(1.2rem,6.4vw,2.45rem)] leading-[1.15] font-black tracking-wide text-white uppercase drop-shadow-md">
             Encontre o trator que a sua terra precisa
           </h1>
-          <p className="mt-4 w-full text-sm leading-relaxed text-white/95 sm:text-base">
+          <p className="mt-3 w-full text-sm leading-relaxed text-white/95 sm:mt-4 sm:text-base">
             Compare anúncios, fale direto com o vendedor e anuncie o seu.
           </p>
 
-          <form onSubmit={onSubmit} className="mt-8 w-full sm:mt-10">
-            <div className="flex items-stretch rounded-full bg-white p-1 pl-4 shadow-lg outline-none sm:pl-5">
+          <form onSubmit={onSubmit} className="mt-5 w-full sm:mt-10">
+            <div className="flex items-stretch rounded-full bg-white p-1 pl-3 shadow-lg outline-none sm:pl-5">
               <div className="min-w-0 flex-1">
                 <SearchField
                   variant="hero"

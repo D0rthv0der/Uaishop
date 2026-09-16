@@ -12,8 +12,8 @@ const SLIDES = [
     alt: "Trator verde trabalhando no campo",
   },
   {
-    src: "/images/hero-2.png",
-    alt: "Colheitadeira em lavoura",
+    src: "/images/operacoes/plantio.png",
+    alt: "Trator com plantadeira no campo",
   },
   {
     src: "/images/hero-3.png",

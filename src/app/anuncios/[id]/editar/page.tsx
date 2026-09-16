@@ -5,6 +5,7 @@ import EditTractorForm from "./EditTractorForm";
 import { PageCard, PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { sortHomeBrands } from "@/lib/brandLogo";
+import { sortTipoServicos } from "@/lib/operationTypes";
 
 export default async function EditarAnuncioPage({
   params,
@@ -37,7 +38,7 @@ export default async function EditarAnuncioPage({
       where: { brand_id: tractor.model.brand_id, is_active: true },
       orderBy: { nome: "asc" },
     }),
-    prisma.tipoServico.findMany({ orderBy: { nome: "asc" } }),
+    prisma.tipoServico.findMany(),
     prisma.estado.findMany({ orderBy: { nome: "asc" } }),
   ]);
 
@@ -61,7 +62,7 @@ export default async function EditarAnuncioPage({
           marcas={sortHomeBrands(marcas)}
           modelosIniciais={modelos}
           brandIdInicial={tractor.model.brand_id}
-          tiposServico={tiposServico}
+          tiposServico={sortTipoServicos(tiposServico)}
           estados={estados}
         />
       </PageCard>

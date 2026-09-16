@@ -22,8 +22,8 @@ export default function VideoFields({
           Vídeo de demonstração (opcional)
         </label>
         <p className="text-sm text-earth-500 mb-3">
-          Envie um arquivo curto do trator em funcionamento. Aceito MP4, WEBM ou
-          MOV, até 60 MB.
+        Envie um arquivo curto do trator em funcionamento. Aceito MP4, WEBM ou
+        MOV, até 60 MB. Não é obrigatório.
         </p>
       </div>
 

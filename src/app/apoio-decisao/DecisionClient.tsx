@@ -14,13 +14,20 @@ import {
   Tractor,
   RotateCcw,
 } from "lucide-react";
+import { OPERATION_TYPE_ORDER, sortTipoServicos } from "@/lib/operationTypes";
+import {
+  recommendTractors,
+  type DecisionAnswers,
+  type ScoreableTractor,
+} from "@/lib/scoreTractor";
 
-type Answers = {
-  tamanho: string;
-  cultura: string;
-  terreno: string;
-  orcamento: string;
-  tipoServico: string;
+type Answers = DecisionAnswers;
+
+type DecisionTractor = ScoreableTractor & {
+  id: string;
+  titulo: string;
+  images: { image_url: string }[];
+  model: ScoreableTractor["model"] & { brand: { nome: string } };
 };
 
 type StepOption = {
@@ -94,79 +101,17 @@ const STEPS: {
     icon: <Wrench className="w-6 h-6" />,
     required: false,
     skipLabel: "Qualquer serviço",
-    options: [
-      { value: "Plantio", label: "Plantio" },
-      { value: "Colheita", label: "Colheita" },
-      { value: "Preparo", label: "Preparo de Solo" },
-      { value: "Pecuária", label: "Pecuária" },
-      { value: "Transporte", label: "Transporte" },
-    ],
+    options: OPERATION_TYPE_ORDER.map((nome) => ({ value: nome, label: nome })),
   },
 ];
 
-function scoreTractor(t: any, answers: Answers) {
-  let score = 50;
-  let minPotencia = 0;
-  let maxPotencia = 9999;
-
-  if (answers.tamanho === "pequena") maxPotencia = 90;
-  if (answers.tamanho === "media") {
-    minPotencia = 70;
-    maxPotencia = 150;
-  }
-  if (answers.tamanho === "grande") minPotencia = 110;
-
-  if (answers.cultura === "hortifruti" || answers.cultura === "cafe") {
-    maxPotencia = Math.min(maxPotencia, 90);
-  }
-  if (answers.cultura === "graos") {
-    minPotencia = Math.max(minPotencia, 95);
-  }
-  if (answers.cultura === "pecuaria") {
-    minPotencia = Math.max(minPotencia, 60);
-    maxPotencia = Math.min(maxPotencia, 160);
-  }
-
-  if (answers.terreno === "irregular" || answers.terreno === "ondulado") {
-    minPotencia = Math.max(minPotencia, 70);
-  }
-
-  const pot = t.model.potencia;
-  if (pot >= minPotencia && pot <= maxPotencia) score += 30;
-  else if (pot >= minPotencia - 20 && pot <= maxPotencia + 30) score += 10;
-  else score -= 25;
-
-  const mid = (minPotencia + Math.min(maxPotencia, 400)) / 2;
-  score += Math.max(0, 15 - Math.abs(pot - mid) / 10);
-
-  if (answers.terreno === "irregular") {
-    if (String(t.model.tracao).toLowerCase().includes("4")) score += 12;
-    else score -= 8;
-  }
-
-  if (answers.tipoServico) {
-    if (
-      String(t.tipo_servico)
-        .toLowerCase()
-        .includes(answers.tipoServico.toLowerCase())
-    ) {
-      score += 15;
-    } else {
-      score -= 5;
-    }
-  }
-
-  const maxPreco = answers.orcamento ? parseFloat(answers.orcamento) : NaN;
-  if (!isNaN(maxPreco) && maxPreco > 0) {
-    if (t.preco <= maxPreco) score += 12;
-    else if (t.preco <= maxPreco * 1.15) score += 2;
-    else score -= 20;
-  }
-
-  return Math.round(Math.max(0, Math.min(100, score)));
-}
-
-export default function DecisionClient({ tractors }: { tractors: any[] }) {
+export default function DecisionClient({
+  tractors,
+  servicos,
+}: {
+  tractors: DecisionTractor[];
+  servicos?: string[];
+}) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({
     tamanho: "",
@@ -177,17 +122,26 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
   });
   const [finished, setFinished] = useState(false);
 
-  const current = STEPS[step];
+  const steps = useMemo(() => {
+    const tipos: StepOption[] = sortTipoServicos(
+      (servicos?.length ? servicos : [...OPERATION_TYPE_ORDER]).map((nome) => ({
+        nome,
+      }))
+    ).map((servico) => ({ value: servico.nome, label: servico.nome }));
+
+    return STEPS.map((item) =>
+      item.key === "tipoServico" ? { ...item, options: tipos } : item
+    );
+  }, [servicos]);
+
+  const current = steps[step];
   const progress = finished
     ? 100
-    : Math.round((step / STEPS.length) * 100);
+    : Math.round((step / steps.length) * 100);
 
   const recommended = useMemo(() => {
     if (!finished) return [];
-    return tractors
-      .map((t) => ({ ...t, compatibility: scoreTractor(t, answers) }))
-      .filter((t) => t.compatibility >= 45)
-      .sort((a, b) => b.compatibility - a.compatibility);
+    return recommendTractors(tractors, answers);
   }, [finished, tractors, answers]);
 
   function setAnswer(key: keyof Answers, value: string) {
@@ -204,7 +158,7 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
 
   function goNext() {
     if (current.required && !canContinue()) return;
-    if (step < STEPS.length - 1) {
+    if (step < steps.length - 1) {
       setStep((s) => s + 1);
       return;
     }
@@ -213,7 +167,7 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
 
   function skip() {
     setAnswer(current.key, "");
-    if (step < STEPS.length - 1) setStep((s) => s + 1);
+    if (step < steps.length - 1) setStep((s) => s + 1);
     else setFinished(true);
   }
 
@@ -357,14 +311,14 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
       <div className="mb-6">
         <div className="flex items-center justify-between text-sm text-earth-500 mb-2">
           <span>
-            Pergunta {step + 1} de {STEPS.length}
+            Pergunta {step + 1} de {steps.length}
           </span>
           <span>{progress}%</span>
         </div>
         <div className="h-2 rounded-full bg-earth-200 overflow-hidden">
           <div
             className="h-full bg-primary-600 transition-all duration-300"
-            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+            style={{ width: `${((step + 1) / steps.length) * 100}%` }}
           />
         </div>
       </div>
@@ -461,7 +415,7 @@ export default function DecisionClient({ tractors }: { tractors: any[] }) {
               disabled={current.required && !canContinue()}
               className="inline-flex items-center justify-center gap-2 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:pointer-events-none text-white font-bold px-5 py-2.5 rounded-lg transition-colors"
             >
-              {step === STEPS.length - 1 ? "Ver tratores" : "Continuar"}
+              {step === steps.length - 1 ? "Ver tratores" : "Continuar"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

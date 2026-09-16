@@ -1,10 +1,18 @@
-import { jwtVerify, SignJWT } from "jose";
+import { jwtVerify, SignJWT, type JWTPayload } from "jose";
 import { cookies, headers } from "next/headers";
 
 const secretKey = process.env.JWT_SECRET || "uaishop-secret-key-12345";
 const key = new TextEncoder().encode(secretKey);
 
-export async function encrypt(payload: any) {
+export type SessionPayload = JWTPayload & {
+  userId: string;
+  email?: string;
+  nome?: string;
+  isAdmin?: boolean;
+  foto_perfil?: string | null;
+};
+
+export async function encrypt(payload: SessionPayload) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -12,11 +20,11 @@ export async function encrypt(payload: any) {
     .sign(key);
 }
 
-export async function decrypt(input: string): Promise<any> {
+export async function decrypt(input: string): Promise<SessionPayload> {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ["HS256"],
   });
-  return payload;
+  return payload as SessionPayload;
 }
 
 export async function cookieSecure() {
@@ -42,7 +50,7 @@ export async function getSession() {
   if (!session) return null;
   try {
     return await decrypt(session);
-  } catch (error) {
+  } catch {
     return null;
   }
 }

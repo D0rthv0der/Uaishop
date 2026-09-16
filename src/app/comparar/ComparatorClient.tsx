@@ -2,162 +2,236 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { X, ArrowLeftRight, Search, Heart, ArrowRight, ArrowLeft } from "lucide-react";
+import { X, ArrowLeftRight, Search, Heart, ArrowLeft } from "lucide-react";
+import {
+  COMPARE_MAX,
+  matchesCompareSearch,
+  rankCompareValue,
+  toggleCompareSelection,
+  type CompareRank,
+  type CompareTractor,
+} from "@/lib/compareTractors";
 
 export default function ComparatorClient({
   tractors,
   favoriteIds = [],
   initialSelectedIds = [],
 }: {
-  tractors: any[];
+  tractors: CompareTractor[];
   favoriteIds?: string[];
   initialSelectedIds?: string[];
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelectedIds);
   const [searchTerm, setSearchTerm] = useState("");
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(favoriteIds.length > 0);
+  const [limitMessage, setLimitMessage] = useState("");
 
-  const selectedTractors = selectedIds.map(id => tractors.find(t => t.id === id)).filter(Boolean);
+  const selectedTractors = selectedIds
+    .map((id) => tractors.find((t) => t.id === id))
+    .filter((t): t is CompareTractor => Boolean(t));
 
   const toggleSelection = (id: string) => {
-    if (selectedIds.includes(id)) {
-      setSelectedIds(selectedIds.filter((tId) => tId !== id));
-    } else {
-      if (selectedIds.length < 3) {
-        setSelectedIds([...selectedIds, id]);
-      } else {
-        alert("Você pode comparar no máximo 3 tratores por vez.");
-      }
-    }
+    const result = toggleCompareSelection(selectedIds, id, COMPARE_MAX);
+    setSelectedIds(result.ids);
+    setLimitMessage(
+      result.limitReached
+        ? "Você pode comparar no máximo 3 tratores por vez."
+        : ""
+    );
   };
 
-  const availableTractors = tractors.filter(t => 
-    !selectedIds.includes(t.id) && 
-    (!showOnlyFavorites || favoriteIds.includes(t.id)) &&
-    (t.titulo.toLowerCase().includes(searchTerm.toLowerCase()) || 
-     t.model.brand.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
-     t.model.nome.toLowerCase().includes(searchTerm.toLowerCase()))
+  const availableTractors = tractors.filter(
+    (t) =>
+      !selectedIds.includes(t.id) &&
+      (!showOnlyFavorites || favoriteIds.includes(t.id)) &&
+      matchesCompareSearch(t, searchTerm)
   );
 
-  function rankValue(
-    values: number[],
-    value: number,
-    higherIsWorse: boolean
-  ): "best" | "worst" | "neutral" {
-    if (selectedTractors.length < 2) return "neutral";
-    const distinct = [...new Set(values)];
-    if (distinct.length <= 1) return "neutral";
-    const worst = higherIsWorse ? Math.max(...values) : Math.min(...values);
-    const best = higherIsWorse ? Math.min(...values) : Math.max(...values);
-    if (value === worst) return "worst";
-    if (value === best) return "best";
-    return "neutral";
-  }
-
-  function compareClass(rank: "best" | "worst" | "neutral", extra = "") {
-    if (rank === "worst") return `font-bold text-red-500 text-right ${extra}`;
-    if (rank === "best") return `font-bold text-primary-700 text-right ${extra}`;
-    return `font-bold text-earth-800 text-right ${extra}`;
+  function compareClass(rank: CompareRank) {
+    if (rank === "worst") return "font-bold text-red-500";
+    if (rank === "best") return "font-bold text-primary-700";
+    return "font-bold text-earth-800";
   }
 
   const horasValues = selectedTractors.map((t) => t.horas_uso);
   const precoValues = selectedTractors.map((t) => t.preco);
+  const showPlaceholder = selectedTractors.length > 0 && selectedTractors.length < 2;
+  const specRows = [
+    {
+      label: "Tipo de serviço",
+      value: (tractor: CompareTractor) => tractor.tipo_servico,
+    },
+    {
+      label: "Tração",
+      value: (tractor: CompareTractor) => tractor.model.tracao,
+    },
+    {
+      label: "Horas de uso",
+      value: (tractor: CompareTractor) => `${tractor.horas_uso} h`,
+      rank: (tractor: CompareTractor) =>
+        rankCompareValue(horasValues, tractor.horas_uso, true, selectedTractors.length),
+    },
+    {
+      label: "Potência",
+      value: (tractor: CompareTractor) => `${tractor.model.potencia} cv`,
+    },
+    {
+      label: "Transmissão",
+      value: (tractor: CompareTractor) => tractor.model.transmissao,
+    },
+    {
+      label: "Combustível",
+      value: (tractor: CompareTractor) => tractor.model.combustivel,
+    },
+    {
+      label: "Preço",
+      value: (tractor: CompareTractor) =>
+        new Intl.NumberFormat("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        }).format(tractor.preco),
+      rank: (tractor: CompareTractor) =>
+        rankCompareValue(precoValues, tractor.preco, true, selectedTractors.length),
+      emphasize: true,
+    },
+  ];
+
+  const stickyLabel =
+    "sticky left-0 z-20 bg-white text-left text-xs font-medium text-earth-500 shadow-[8px_0_12px_-10px_rgba(28,25,23,0.35)] sm:text-sm";
+  const tractorCol =
+    "min-w-[8.75rem] align-top sm:min-w-[15rem] lg:min-w-[18rem]";
 
   return (
     <div className="space-y-12">
-      
-      {/* Área de Comparação Principal */}
       {selectedTractors.length > 0 && (
-        <div className="flex flex-col md:flex-row gap-6 justify-center">
-          {selectedTractors.map((tractor) => (
-            <div key={tractor.id} className="w-full md:w-1/2 lg:w-1/3 bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden relative">
-              <button 
-                onClick={() => toggleSelection(tractor.id)}
-                className="absolute top-3 right-3 bg-white hover:bg-red-50 text-earth-500 hover:text-red-500 w-11 h-11 rounded-full flex items-center justify-center shadow-md z-10 transition-colors"
-                title="Remover"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              
-              <div className="h-64 bg-earth-100 relative">
-                {tractor.images && tractor.images.length > 0 ? (
-                  <img src={tractor.images[0].image_url} alt={tractor.titulo} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-earth-400">Sem imagem</div>
-                )}
-              </div>
-              
-              <div className="p-6">
-                <h3 className="text-xl font-bold text-earth-900 mb-8">{tractor.model.brand.nome} {tractor.model.nome}</h3>
-                
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center py-3 border-b border-earth-100">
-                    <span className="text-sm text-earth-500">Tipo de Serviço</span>
-                    <span className="font-bold text-earth-800 text-right">{tractor.tipo_servico}</span>
-                  </div>
-                  <div className="flex justify-between items-center py-3 border-b border-earth-100">
-                    <span className="text-sm text-earth-500">Tipo de Tração</span>
-                    <span className="font-bold text-primary-600 text-right">{tractor.model.tracao}</span>
-                  </div>
-                  <div className="flex justify-between items-center py-3 border-b border-earth-100">
-                    <span className="text-sm text-earth-500">Horas Trabalhadas</span>
-                    <span className={compareClass(rankValue(horasValues, tractor.horas_uso, true))}>
-                      {tractor.horas_uso}h
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center py-3 border-b border-earth-100">
-                    <span className="text-sm text-earth-500">Potência</span>
-                    <span className="font-bold text-primary-600 text-right">{tractor.model.potencia} cv</span>
-                  </div>
-                  <div className="flex justify-between items-center py-3 border-b border-earth-100">
-                    <span className="text-sm text-earth-500">Transmissão</span>
-                    <span className="font-bold text-earth-800 text-right">{tractor.model.transmissao}</span>
-                  </div>
-                  <div className="flex justify-between items-center py-3 border-b border-earth-100">
-                    <span className="text-sm text-earth-500">Tipo de Combustível</span>
-                    <span className="font-bold text-earth-800 text-right">{tractor.model.combustivel}</span>
-                  </div>
-                  <div className="flex justify-between items-center py-3">
-                    <span className="text-sm text-earth-500">Preço</span>
-                    <span className={compareClass(rankValue(precoValues, tractor.preco, true), "text-lg")}>
-                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(tractor.preco)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-          
-          {selectedTractors.length > 0 && selectedTractors.length < 2 && (
-            <div className="flex min-h-64 w-full items-center justify-center rounded-xl border-2 border-dashed border-earth-300 bg-earth-50/50 md:min-h-[600px] md:w-1/2 lg:w-1/3">
-              <div className="text-center p-8">
-                <ArrowLeftRight className="w-16 h-16 text-earth-300 mx-auto mb-4" />
-                <h3 className="text-lg font-bold text-earth-700">Selecione outro trator</h3>
-                <p className="text-earth-500 text-sm mt-2">Use a busca ou a lista abaixo para adicionar um trator à comparação.</p>
-              </div>
-            </div>
-          )}
+        <div>
+          <p className="mb-3 text-sm text-earth-500 md:hidden">
+            Deslize para o lado para ver os tratores lado a lado.
+          </p>
+          <div className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 touch-pan-x md:mx-0 md:px-0">
+            <table className="w-full min-w-max border-separate border-spacing-0 rounded-xl border border-earth-200 bg-white">
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                    className={`${stickyLabel} min-w-[5.5rem] w-[5.5rem] border-b border-earth-100 px-2 py-3 sm:min-w-40 sm:w-40 sm:px-4`}
+                  >
+                    <span className="sr-only">Critério</span>
+                  </th>
+                  {selectedTractors.map((tractor) => (
+                    <th
+                      key={tractor.id}
+                      scope="col"
+                      className={`${tractorCol} border-b border-l border-earth-100 p-0`}
+                    >
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => toggleSelection(tractor.id)}
+                          className="absolute top-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-earth-500 shadow-md hover:bg-red-50 hover:text-red-500"
+                          title="Remover da comparação"
+                          aria-label={`Remover ${tractor.model.brand.nome} ${tractor.model.nome}`}
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                        <div className="h-28 bg-earth-100 sm:h-40">
+                          {tractor.images?.[0] ? (
+                            <img
+                              src={tractor.images[0].image_url}
+                              alt={tractor.titulo}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-xs text-earth-400">
+                              Sem imagem
+                            </div>
+                          )}
+                        </div>
+                        <div className="px-3 py-3 text-left sm:px-4">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-earth-400">
+                            {tractor.model.brand.nome}
+                          </p>
+                          <p className="mt-0.5 text-sm font-bold leading-snug text-earth-900 sm:text-base">
+                            {tractor.model.nome}
+                          </p>
+                        </div>
+                      </div>
+                    </th>
+                  ))}
+                  {showPlaceholder ? (
+                    <th
+                      scope="col"
+                      className={`${tractorCol} border-b border-l border-dashed border-earth-200 bg-earth-50 p-4 text-center font-normal`}
+                    >
+                      <ArrowLeftRight className="mx-auto mb-2 h-8 w-8 text-earth-300" />
+                      <p className="text-sm font-bold text-earth-700">
+                        Selecione outro
+                      </p>
+                      <p className="mt-1 text-xs text-earth-500">
+                        Use a lista abaixo para comparar lado a lado.
+                      </p>
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {specRows.map((row, index) => {
+                  const last = index === specRows.length - 1;
+                  return (
+                    <tr key={row.label}>
+                      <th
+                        scope="row"
+                        className={`${stickyLabel} ${last ? "" : "border-b border-earth-100"} min-w-[5.5rem] w-[5.5rem] px-2 py-3 sm:min-w-40 sm:w-40 sm:px-4`}
+                      >
+                        {row.label}
+                      </th>
+                      {selectedTractors.map((tractor) => {
+                        const rank = row.rank?.(tractor) ?? "neutral";
+                        return (
+                          <td
+                            key={`${tractor.id}-${row.label}`}
+                            className={`${tractorCol} ${last ? "" : "border-b border-earth-100"} border-l border-earth-100 px-3 py-3 text-center text-sm sm:px-4 ${
+                              row.emphasize ? "text-base" : ""
+                            }`}
+                          >
+                            <span className={compareClass(rank)}>
+                              {row.value(tractor)}
+                            </span>
+                          </td>
+                        );
+                      })}
+                      {showPlaceholder ? (
+                        <td
+                          className={`${tractorCol} ${last ? "" : "border-b border-earth-100"} border-l border-dashed border-earth-200 bg-earth-50`}
+                        />
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* Barra de Busca */}
       <div className="bg-white p-6 rounded-xl shadow-sm border border-earth-200 max-w-3xl mx-auto">
         <label className="block text-sm font-bold text-earth-900 mb-2">Buscar trator para comparar</label>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-grow">
-            <Search className="absolute left-3 top-3.5 w-5 h-5 text-earth-400" />
-            <input 
-              type="text" 
-              placeholder="Ex: John Deere 8R, Case IH Magnum..." 
-              className="w-full pl-10 pr-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <button className="bg-primary-900 hover:bg-primary-800 text-white px-8 py-3 rounded-lg font-bold transition-colors whitespace-nowrap flex items-center justify-center gap-2">
-            Buscar <ArrowRight className="w-4 h-4" />
-          </button>
+        <div className="relative">
+          <Search className="absolute left-3 top-3.5 w-5 h-5 text-earth-400" />
+          <input
+            type="search"
+            placeholder="Ex: John Deere 8R, Case IH Magnum..."
+            className="w-full pl-10 pr-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
+        {limitMessage ? (
+          <p className="mt-3 text-sm font-medium text-accent-600" role="status">
+            {limitMessage}
+          </p>
+        ) : null}
       </div>
 
       {/* Lista de Tratores para Seleção (Favoritos ou Busca) */}
@@ -198,9 +272,6 @@ export default function ComparatorClient({
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-earth-400 text-sm">Sem imagem</div>
                 )}
-                <button className="absolute top-2 right-2 text-white drop-shadow-md">
-                  <Heart className="w-5 h-5 fill-transparent hover:fill-white transition-all" />
-                </button>
               </div>
               <div className="p-4">
                 <div className="text-xs text-earth-400 font-bold uppercase tracking-wider mb-1">{tractor.model.brand.nome}</div>

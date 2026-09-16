@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import Cropper from "react-easy-crop";
+import Cropper, { type Area } from "react-easy-crop";
 import { updateProfile, deactivateAccount } from "@/app/actions/user";
 import { requestPasswordChangeFromProfile } from "@/app/actions/auth";
 import { Trash2, Check, Upload, X, Pencil, Mail } from "lucide-react";
@@ -46,7 +46,17 @@ function ReadField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function ProfileFormClient({ user }: { user: any }) {
+type ProfileUser = {
+  nome: string;
+  sobrenome: string | null;
+  email: string;
+  telefone: string | null;
+  cpf: string | null;
+  cnpj: string | null;
+  foto_perfil: string | null;
+};
+
+export default function ProfileFormClient({ user }: { user: ProfileUser }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -59,7 +69,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(user.foto_perfil || null);
   const [croppedFile, setCroppedFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -81,7 +91,7 @@ export default function ProfileFormClient({ user }: { user: any }) {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const onCropComplete = useCallback((_: any, pixels: any) => {
+  const onCropComplete = useCallback((_: Area, pixels: Area) => {
     setCroppedAreaPixels(pixels);
   }, []);
 

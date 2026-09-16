@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
 import { A11Y_BOOTSTRAP_SCRIPT } from "@/lib/a11y";
+import type { SiteSession } from "@/components/SiteHeader";
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
 const siteDescription =
@@ -50,17 +51,17 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getSession();
-  let sidebarSession = session;
+  let chromeSession: SiteSession = null;
 
   if (session) {
     const dbUser = await prisma.user.findUnique({
       where: { id: session.userId },
       select: { foto_perfil: true, nome: true, sobrenome: true },
     });
-    sidebarSession = {
+    chromeSession = {
       userId: session.userId,
       email: session.email,
-      nome: dbUser ? displayPersonName(dbUser) : session.nome,
+      nome: dbUser ? displayPersonName(dbUser) : session.nome ?? "",
       isAdmin: session.isAdmin,
       foto_perfil: dbUser?.foto_perfil ?? null,
     };
@@ -81,7 +82,7 @@ export default async function RootLayout({
           Ir para o conteúdo
         </a>
         <A11yProvider>
-          <AppChrome session={sidebarSession}>{children}</AppChrome>
+          <AppChrome session={chromeSession}>{children}</AppChrome>
         </A11yProvider>
       </body>
     </html>

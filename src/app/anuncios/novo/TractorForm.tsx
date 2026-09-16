@@ -1,20 +1,22 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
-import { checkTractorPhoto } from "@/app/actions/tractor";
-import { hashImageFile } from "@/lib/imageHash";
 import { compressImage } from "@/lib/compressImage";
 import { postFormData } from "@/lib/publishClient";
 import { validateVideoFile } from "@/lib/video";
 import { useRouter } from "next/navigation";
-import { Loader2, UploadCloud, Video, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import LocationFields from "@/components/LocationFields";
 import { LegalModal } from "@/components/LegalModal";
 import {
   ListingSpecFields,
   type ListingModelSpecs,
 } from "@/components/ListingSpecFields";
+import {
+  ListingMediaField,
+  type ListingMediaFieldHandle,
+} from "@/components/ListingMediaField";
 
 interface Marca {
   id: string;
@@ -33,6 +35,21 @@ interface EstadoOption {
   nome: string;
 }
 
+async function uploadOptionalVideo(tractorId: string, file: File | null) {
+  if (!(file instanceof File) || file.size === 0) return { ok: true as const };
+  const check = validateVideoFile(file);
+  if ("error" in check) return check;
+  const videoData = new FormData();
+  videoData.append("video", file);
+  const videoResult = await postFormData<{ error?: string }>(
+    `/anuncios/${tractorId}/video`,
+    videoData,
+    95_000
+  );
+  if (videoResult.error) return { error: videoResult.error };
+  return { ok: true as const };
+}
+
 export default function TractorForm({
   marcas,
   tiposServico,
@@ -43,23 +60,13 @@ export default function TractorForm({
   estados: EstadoOption[];
 }) {
   const router = useRouter();
+  const tractorMediaRef = useRef<ListingMediaFieldHandle>(null);
   const [modelos, setModelos] = useState<Modelo[]>([]);
   const [modeloSelecionado, setModeloSelecionado] = useState<Modelo | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [legalDoc, setLegalDoc] = useState<"termos" | null>(null);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
-
-  // Galeria de Imagens State
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
-  const [selectedHashes, setSelectedHashes] = useState<string[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
-  const [checkingPhotos, setCheckingPhotos] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const checkingRef = useRef(false);
 
   async function handleBrandChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const brandId = e.target.value;
@@ -73,142 +80,20 @@ export default function TractorForm({
     }
   }
 
-  // File Handlers
-  function isVideoFile(file: File) {
-    return file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
-  }
-
-  function applyVideo(file: File) {
-    const check = validateVideoFile(file);
-    if ("error" in check) {
-      setError(check.error);
-      return false;
-    }
-    setVideoPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return URL.createObjectURL(file);
-    });
-    setVideoFile(file);
-    return true;
-  }
-
-  function removeVideo() {
-    setVideoFile(null);
-    setVideoPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return null;
-    });
-  }
-
-  async function processMedia(files: FileList | File[]) {
-    const incoming = Array.from(files);
-    const videos = incoming.filter(isVideoFile);
-    const newFiles = incoming.filter((f) => f.type.startsWith("image/"));
-
-    if (videos[0]) {
-      applyVideo(videos[0]);
-    }
-
-    if (newFiles.length === 0) {
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-
-    if (checkingRef.current) return;
-
-    checkingRef.current = true;
-    setCheckingPhotos(true);
-    setError("");
-
-    const accepted: File[] = [];
-    const acceptedUrls: string[] = [];
-    const acceptedHashes: string[] = [];
-    const rejectedMessages: string[] = [];
-    const hashesThisRound = new Set<string>();
-
-    try {
-      for (const file of newFiles) {
-        const hash = await hashImageFile(file);
-
-        if (selectedHashes.includes(hash) || hashesThisRound.has(hash)) {
-          rejectedMessages.push(
-            `A foto "${file.name}" está repetida neste anúncio. Envie fotos diferentes.`
-          );
-          continue;
-        }
-
-        hashesThisRound.add(hash);
-
-        const formData = new FormData();
-        formData.append("hash", hash);
-        const result = await checkTractorPhoto(formData);
-
-        if (result.ok) {
-          accepted.push(file);
-          acceptedUrls.push(URL.createObjectURL(file));
-          acceptedHashes.push(hash);
-        } else {
-          hashesThisRound.delete(hash);
-          rejectedMessages.push(result.error);
-        }
-      }
-
-      if (accepted.length > 0) {
-        setSelectedFiles((prev) => [...prev, ...accepted]);
-        setPreviewUrls((prev) => [...prev, ...acceptedUrls]);
-        setSelectedHashes((prev) => [...prev, ...acceptedHashes]);
-      }
-
-      if (rejectedMessages.length > 0) {
-        setError(rejectedMessages[0]);
-      }
-    } catch {
-      setError("Não foi possível verificar as fotos. Tente novamente.");
-    } finally {
-      checkingRef.current = false;
-      setCheckingPhotos(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    }
-  }
-
-  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    if (e.target.files) {
-      processMedia(e.target.files);
-    }
-  }
-
-  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    setIsDragging(false);
-    if (!checkingRef.current && e.dataTransfer.files) {
-      processMedia(e.dataTransfer.files);
-    }
-  }
-
-  function removeFile(index: number) {
-    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
-    setSelectedHashes(prev => prev.filter((_, i) => i !== index));
-    setPreviewUrls(prev => {
-      // Release memory
-      URL.revokeObjectURL(prev[index]);
-      return prev.filter((_, i) => i !== index);
-    });
-  }
-
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    if (checkingRef.current) {
-      setError("Aguarde a verificação das fotos antes de publicar.");
+    const tractorMedia = tractorMediaRef.current?.getSnapshot();
+
+    if (!tractorMedia || tractorMedia.checking) {
+      setError("Aguarde a verificação dos arquivos antes de publicar.");
       setLoading(false);
       return;
     }
 
-    if (selectedFiles.length < 2) {
+    if (tractorMedia.photos.length < 2) {
       setError("É obrigatório enviar no mínimo 2 fotos do trator.");
       setLoading(false);
       return;
@@ -218,8 +103,8 @@ export default function TractorForm({
     formData.delete("fotos");
     formData.delete("video");
 
-    if (videoFile) {
-      const check = validateVideoFile(videoFile);
+    if (tractorMedia.video) {
+      const check = validateVideoFile(tractorMedia.video);
       if ("error" in check) {
         setError(check.error);
         setLoading(false);
@@ -228,7 +113,7 @@ export default function TractorForm({
     }
 
     setStatus("Preparando fotos...");
-    const compressed = await Promise.all(selectedFiles.map(compressImage));
+    const compressed = await Promise.all(tractorMedia.photos.map(compressImage));
     compressed.forEach((file) => formData.append("fotos", file));
 
     try {
@@ -249,16 +134,10 @@ export default function TractorForm({
         return;
       }
 
-      if (videoFile instanceof File && videoFile.size > 0) {
+      if (tractorMedia.video) {
         setStatus("Enviando vídeo...");
-        const videoData = new FormData();
-        videoData.append("video", videoFile);
-        const videoResult = await postFormData<{ error?: string }>(
-          `/anuncios/${result.id}/video`,
-          videoData,
-          95_000
-        );
-        if (videoResult.error) {
+        const demoVideo = await uploadOptionalVideo(result.id, tractorMedia.video);
+        if ("error" in demoVideo) {
           router.push(`/anuncios/${result.id}`);
           router.refresh();
           return;
@@ -343,8 +222,8 @@ export default function TractorForm({
         <div className="md:col-span-2">
           <label htmlFor="descricao" className="block text-sm font-bold text-earth-800 mb-1">Descrição *</label>
           <p className="mb-2 text-sm text-earth-500">
-            Conte o estado do trator, o que acompanha a venda e o histórico de manutenção
-            (revisões, troca de óleo, peças trocadas e quando foram feitas).
+            Conte o estado do trator e o que acompanha a venda. Fotos de revisão
+            ou nota fiscal vão no campo de fotos, abaixo.
           </p>
           <textarea
             id="descricao"
@@ -352,104 +231,18 @@ export default function TractorForm({
             rows={6}
             required
             className="w-full resize-none rounded-lg border border-earth-300 bg-earth-50/50 px-4 py-3 outline-none transition-colors focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
-            placeholder="Ex.: Trator em bom estado, pneus dianteiros novos. Última revisão em março de 2026, óleo e filtros trocados. Acompanha lâmina e conjunto de pesos."
+            placeholder="Ex.: Trator em bom estado, pneus dianteiros novos. Acompanha lâmina e conjunto de pesos."
           />
         </div>
 
-        <div className="md:col-span-2 mt-4">
-          <label className="mb-1 block text-sm font-bold text-earth-800">
-            Fotos e vídeo *
-          </label>
-          <p className="mb-3 text-sm text-earth-500">
-            Envie no mínimo 2 fotos. O vídeo de demonstração é opcional (MP4, WEBM ou MOV, até 60 MB).
-          </p>
-
-          <div
-            className={`w-full rounded-xl border-2 border-dashed p-5 text-center transition-colors sm:p-8 ${
-              checkingPhotos
-                ? "border-primary-500 bg-primary-50 cursor-wait"
-                : isDragging
-                  ? "border-primary-500 bg-primary-50 cursor-pointer"
-                  : "border-earth-300 bg-earth-50 hover:bg-earth-100 cursor-pointer"
-            }`}
-            onDragOver={(e) => { e.preventDefault(); if (!checkingPhotos) setIsDragging(true); }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => { if (!checkingPhotos) fileInputRef.current?.click(); }}
-          >
-            {checkingPhotos ? (
-              <Loader2 className="w-12 h-12 mx-auto mb-3 text-primary-600 animate-spin" />
-            ) : (
-              <UploadCloud className={`w-12 h-12 mx-auto mb-3 ${isDragging ? "text-primary-600" : "text-earth-400"}`} />
-            )}
-            <p className="text-base font-medium text-earth-700 sm:text-lg">
-              {checkingPhotos ? "Verificando as fotos..." : "Toque ou arraste fotos e vídeo para cá"}
-            </p>
-            <p className="text-earth-500 text-sm mt-1">
-              {checkingPhotos
-                ? "Aguarde a verificação. Não atualize a página."
-                : "Fotos: JPG, PNG ou WEBP. Vídeo: um arquivo curto do trator em funcionamento."}
-            </p>
-            <input
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-              className="hidden"
-              ref={fileInputRef}
-              disabled={checkingPhotos}
-              onChange={handleFileSelect}
-            />
-          </div>
-
-          {(previewUrls.length > 0 || videoFile) && (
-            <div
-              className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {previewUrls.map((url, index) => (
-                <div key={`foto-${index}`} className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-earth-200 bg-earth-100">
-                  <img src={url} alt={`Foto ${index + 1}`} className="h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeFile(index);
-                    }}
-                    className="absolute top-2 right-2 rounded-full bg-red-500 p-2.5 text-white shadow-md hover:bg-red-600"
-                    title="Remover foto"
-                    aria-label={`Remover foto ${index + 1}`}
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              ))}
-              {videoFile && (
-                <div className="relative flex aspect-square flex-col items-center justify-center overflow-hidden rounded-lg border border-earth-200 bg-earth-900 text-white">
-                  {videoPreviewUrl ? (
-                    <video src={videoPreviewUrl} className="h-full w-full object-cover" muted />
-                  ) : (
-                    <Video className="h-10 w-10 text-white/80" />
-                  )}
-                  <span className="absolute bottom-0 left-0 right-0 truncate bg-black/60 px-2 py-1 text-center text-xs font-bold">
-                    Vídeo · {videoFile.name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeVideo();
-                    }}
-                    className="absolute top-2 right-2 rounded-full bg-red-500 p-2.5 text-white shadow-md hover:bg-red-600"
-                    title="Remover vídeo"
-                    aria-label="Remover vídeo"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <ListingMediaField
+          ref={tractorMediaRef}
+          required
+          verifyDuplicates
+          label="Fotos e vídeo"
+          hint="Envie no mínimo 2 fotos do trator. Se tiver fotos de revisão, nota fiscal ou troca de óleo, anexe neste mesmo campo. O vídeo não é obrigatório, mas também pode ir aqui (MP4, WEBM ou MOV, até 60 MB)."
+          onError={setError}
+        />
       </div>
 
       <div className="pt-6 border-t border-earth-200 mt-8">
@@ -477,15 +270,10 @@ export default function TractorForm({
         </div>
         <button 
           type="submit" 
-          disabled={loading || checkingPhotos} 
+          disabled={loading} 
           className="w-full flex justify-center items-center py-4 px-4 border border-transparent text-lg font-bold rounded-xl text-white bg-primary-700 hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-70 transition-colors shadow-sm"
         >
-          {checkingPhotos ? (
-            <>
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-              Verificando fotos...
-            </>
-          ) : loading ? (
+          {loading ? (
             <>
               <Loader2 className="w-5 h-5 mr-2 animate-spin" />
               {status || "Publicando anúncio..."}

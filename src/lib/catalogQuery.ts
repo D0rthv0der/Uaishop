@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { parseHourFaixas } from "@/lib/hourRanges";
 import { parsePriceFaixas } from "@/lib/priceRanges";
+import { listingCoverImages } from "@/lib/listingMedia";
 
 export type CatalogSearchParams = {
   filters?: string;
@@ -220,6 +221,6 @@ export const tractorCardInclude = {
   model: { include: { brand: true } },
   cidade: { include: { estado: true } },
   tipo_servico: true,
-  images: { take: 1 },
+  images: listingCoverImages,
   user: { select: { nome: true } },
 } satisfies Prisma.TractorInclude;

@@ -97,7 +97,7 @@ export default function EditTractorForm({
 
     try {
       const result = await updateTractor(formData);
-      if (result?.error) {
+      if (result && "error" in result) {
         setError(result.error);
         setLoading(false);
         return;
@@ -256,8 +256,7 @@ export default function EditTractorForm({
             Descrição *
           </label>
           <p className="mb-2 text-sm text-earth-500">
-            Conte o estado do trator, o que acompanha a venda e o histórico de manutenção
-            (revisões, troca de óleo, peças trocadas e quando foram feitas).
+            Conte o estado do trator e o que acompanha a venda.
           </p>
           <textarea
             id="descricao"
@@ -266,7 +265,7 @@ export default function EditTractorForm({
             required
             defaultValue={listingDescription(tractor.descricao, tractor.historico_manutencao)}
             className="w-full rounded-lg border border-earth-300 px-4 py-3"
-            placeholder="Ex.: Trator em bom estado, pneus dianteiros novos. Última revisão em março de 2026, óleo e filtros trocados. Acompanha lâmina e conjunto de pesos."
+            placeholder="Ex.: Trator em bom estado, pneus dianteiros novos. Acompanha lâmina e conjunto de pesos."
           />
         </div>
 

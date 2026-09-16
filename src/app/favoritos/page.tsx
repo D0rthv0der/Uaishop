@@ -5,6 +5,7 @@ import FavoritosClient from "./FavoritosClient";
 import { formatLocalizacao } from "@/lib/estados";
 import { PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
+import { listingCoverImages } from "@/lib/listingMedia";
 
 export default async function FavoritosPage() {
   const session = await getSession();
@@ -16,7 +17,7 @@ export default async function FavoritosPage() {
       tractor: {
         include: {
           model: { include: { brand: true } },
-          images: { take: 1 },
+          images: listingCoverImages,
           cidade: { include: { estado: true } },
         },
       },

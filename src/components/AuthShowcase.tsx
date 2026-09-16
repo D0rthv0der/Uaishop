@@ -6,7 +6,7 @@ import { LogoMark } from "@/components/LogoMark";
 
 const SLIDES = [
   {
-    src: "/images/hero-2.png",
+    src: "/images/operacoes/plantio.png",
     lines: ["Anuncie grátis.", "Seu equipamento agrícola visto por quem procura."],
     subtitle: "Compare anúncios, fale direto com o vendedor e anuncie o seu.",
   },

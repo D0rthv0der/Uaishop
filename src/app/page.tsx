@@ -8,7 +8,9 @@ import {
   hasCatalogFilters,
   type CatalogSearchParams,
 } from "@/lib/catalogQuery";
+import { listingCoverImages } from "@/lib/listingMedia";
 import { sortHomeBrands } from "@/lib/brandLogo";
+import { sortTipoServicos } from "@/lib/operationTypes";
 import { HomeHero } from "@/components/HomeHero";
 import { OperationTypeCards } from "@/components/OperationTypeCards";
 import { HomeListingGrid } from "@/components/HomeListingGrid";
@@ -25,7 +27,7 @@ export const dynamic = "force-dynamic";
 const listingInclude = {
   model: { include: { brand: true } },
   cidade: { include: { estado: true } },
-  images: { take: 1, orderBy: { created_at: "asc" as const } },
+  images: listingCoverImages,
   tipo_servico: { select: { nome: true } },
 };
 
@@ -111,7 +113,7 @@ export default async function Home({
       <HomeHero />
 
       <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:space-y-14 sm:px-6 sm:py-16">
-        <OperationTypeCards servicos={servicos} />
+        <OperationTypeCards servicos={sortTipoServicos(servicos)} />
 
         {emAlta.length === 0 ? (
           <section className="rounded-xl border border-earth-200 bg-white px-6 py-16 text-center">

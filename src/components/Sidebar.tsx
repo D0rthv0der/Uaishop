@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { logoutAction } from "@/app/actions/auth";
 import { LogoMark } from "@/components/LogoMark";
 import { UserAvatar } from "@/components/UserAvatar";
+import type { SiteSession } from "@/components/SiteHeader";
 import {
   Tractor,
   ArrowLeftRight,
@@ -50,11 +51,7 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
 
 const STORAGE_KEY = "uaishop-sidebar-collapsed";
 
-export function Sidebar({
-  session,
-}: {
-  session: any;
-}) {
+export function Sidebar({ session }: { session: SiteSession }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [ready, setReady] = useState(false);

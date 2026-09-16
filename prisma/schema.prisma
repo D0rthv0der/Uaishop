@@ -125,16 +125,22 @@ model TractorImage {
   tractor_id   String
   image_url    String
   content_hash String   @unique
+  tipo         String   @default("anuncio")
   created_at   DateTime @default(now())
   tractor      Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+
+  @@index([tractor_id, tipo])
 }
 
 model TractorVideo {
   id         String   @id @default(cuid())
   tractor_id String
   video_url  String
+  tipo       String   @default("anuncio")
   created_at DateTime @default(now())
   tractor    Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+
+  @@index([tractor_id, tipo])
 }
 
 model Favorite {

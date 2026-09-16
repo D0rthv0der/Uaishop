@@ -6,6 +6,7 @@ import MeusAnunciosClient from "./MeusAnunciosClient";
 import { formatLocalizacao } from "@/lib/estados";
 import { PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
+import { listingCoverImages } from "@/lib/listingMedia";
 
 export default async function MeusAnunciosPage() {
   const session = await getSession();
@@ -16,7 +17,7 @@ export default async function MeusAnunciosPage() {
     include: {
       model: { include: { brand: true } },
       cidade: { include: { estado: true } },
-      images: { take: 1 },
+      images: listingCoverImages,
       _count: { select: { favorites: true } },
     },
     orderBy: { created_at: "desc" },

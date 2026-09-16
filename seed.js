@@ -35,12 +35,11 @@ const ESTADOS_BR = [
 
 const PAISES = ["Brasil", "EUA", "Finlândia", "Itália", "Alemanha", "Japão", "Argentina", "França", "Índia"];
 const TIPOS_SERVICO = [
-  "Plantio",
-  "Colheita",
   "Preparo de Solo",
+  "Plantio",
+  "Misto/Outros",
   "Transporte",
   "Pecuária",
-  "Misto/Outros",
 ];
 
 async function upsertPais(nome) {
@@ -180,7 +179,7 @@ async function main() {
       const samples = [
         { titulo: "Trator compacto para pequena propriedade", preco: 98000, horas_uso: 1200, cidade: "Rio Verde", uf: "GO", descricao: "Ideal para hortifruti e propriedades menores.", tipo: "Plantio", modelIndex: 0 },
         { titulo: "Trator médio versátil", preco: 185000, horas_uso: 2100, cidade: "Jataí", uf: "GO", descricao: "Bom equilíbrio entre potência e consumo.", tipo: "Preparo de Solo", modelIndex: 1 },
-        { titulo: "Trator para grãos e alta demanda", preco: 420000, horas_uso: 980, cidade: "Montividiu", uf: "GO", descricao: "Alta potência para operações de maior escala.", tipo: "Colheita", modelIndex: 2 },
+        { titulo: "Trator para grãos e alta demanda", preco: 420000, horas_uso: 980, cidade: "Montividiu", uf: "GO", descricao: "Alta potência para operações de maior escala.", tipo: "Misto/Outros", modelIndex: 2 },
         { titulo: "Trator pecuário 4x4", preco: 145000, horas_uso: 1500, cidade: "Mineiros", uf: "GO", descricao: "Excelente para pastagem e manejo.", tipo: "Pecuária", modelIndex: 3 },
         { titulo: "Trator multipropósito", preco: 210000, horas_uso: 800, cidade: "Rio Verde", uf: "GO", descricao: "Uso misto em fazendas médias.", tipo: "Misto/Outros", modelIndex: 4 },
       ];

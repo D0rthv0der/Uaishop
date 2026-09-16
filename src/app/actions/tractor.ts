@@ -9,9 +9,23 @@ import { hashImageBytes } from "@/lib/imageHash";
 import { Prisma } from "@prisma/client";
 import { notifyPriceDropForTractor } from "@/lib/priceMonitor";
 import { validateVideoFile } from "@/lib/video";
+import { LISTING_MEDIA_ANUNCIO } from "@/lib/listingMedia";
 
 const DUPLICATE_PHOTO_ERROR =
   "Esta foto já foi usada em outro anúncio. Envie fotos originais para não publicar anúncios duplicados.";
+
+function collectImageFiles(formData: FormData, field: string) {
+  return (formData.getAll(field) as File[]).filter(
+    (file) => file && file.size > 0
+  );
+}
+
+function isImageFile(file: File) {
+  return (
+    /\.(jpe?g|png|webp|gif)$/i.test(file.name) ||
+    (file.type && file.type.startsWith("image/") && !file.type.includes("svg"))
+  );
+}
 
 async function saveVideoFile(file: File, tractorId: string) {
   const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "video.mp4";
@@ -27,11 +41,73 @@ async function persistOptionalVideos(tractorId: string, formData: FormData) {
     if ("error" in check) return check;
     const video_url = await saveVideoFile(file, tractorId);
     await prisma.tractorVideo.create({
-      data: { tractor_id: tractorId, video_url },
+      data: { tractor_id: tractorId, video_url, tipo: LISTING_MEDIA_ANUNCIO },
     });
   }
 
   return { ok: true as const };
+}
+
+async function prepareImageUploads(
+  files: File[]
+): Promise<
+  | { error: string }
+  | { prepared: { file: File; buffer: Buffer; hash: string; tipo: string }[] }
+> {
+  if (files.length === 0) return { prepared: [] };
+
+  for (const file of files) {
+    if (!isImageFile(file)) {
+      return { error: "Envie fotos do trator em JPG, PNG ou WEBP." };
+    }
+  }
+
+  const prepared: { file: File; buffer: Buffer; hash: string; tipo: string }[] =
+    [];
+  const hashesInBatch = new Set<string>();
+
+  for (const file of files) {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const hash = await hashImageBytes(buffer);
+
+    if (hashesInBatch.has(hash)) {
+      return {
+        error: `A foto "${file.name}" está repetida neste anúncio. Envie fotos diferentes.`,
+      };
+    }
+    hashesInBatch.add(hash);
+    prepared.push({ file, buffer, hash, tipo: LISTING_MEDIA_ANUNCIO });
+  }
+
+  const duplicated = await prisma.tractorImage.findFirst({
+    where: { content_hash: { in: [...hashesInBatch] } },
+    select: { id: true },
+  });
+  if (duplicated) {
+    return { error: DUPLICATE_PHOTO_ERROR };
+  }
+
+  return { prepared };
+}
+
+async function savePreparedImages(
+  tractorId: string,
+  prepared: { file: File; buffer: Buffer; hash: string; tipo: string }[]
+) {
+  for (const [index, item] of prepared.entries()) {
+    const safe = item.file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg";
+    const fileName = `${tractorId}-${Date.now()}-${index}-${safe}`;
+    const image_url = await saveUploadBuffer(item.buffer, fileName);
+
+    await prisma.tractorImage.create({
+      data: {
+        tractor_id: tractorId,
+        image_url,
+        content_hash: item.hash,
+        tipo: item.tipo,
+      },
+    });
+  }
 }
 
 export async function attachTractorVideo(tractorId: string, formData: FormData) {
@@ -71,7 +147,7 @@ export async function createTractor(
   const tipo_servico_id = formData.get("tipo_servico_id") as string;
   const aceitouTermos = formData.get("aceite_termos") === "on";
 
-  const files = formData.getAll("fotos") as File[];
+  const listingPhotos = collectImageFiles(formData, "fotos");
 
   if (!aceitouTermos) {
     return { error: "Aceite os termos do anúncio para publicar." };
@@ -104,43 +180,12 @@ export async function createTractor(
     return { error: "Tipo de serviço inválido." };
   }
 
-  const validFiles = files.filter((file) => file && file.size > 0);
-
-  if (validFiles.length < 2) {
+  if (listingPhotos.length < 2) {
     return { error: "É obrigatório enviar no mínimo 2 fotos do trator." };
   }
 
-  for (const file of validFiles) {
-    const typeOk = /\.(jpe?g|png|webp|gif)$/i.test(file.name) ||
-      (file.type && file.type.startsWith("image/") && !file.type.includes("svg"));
-    if (!typeOk) {
-      return { error: "Envie fotos do trator em JPG, PNG ou WEBP." };
-    }
-  }
-
-  const prepared: { file: File; buffer: Buffer; hash: string }[] = [];
-  const hashesInBatch = new Set<string>();
-
-  for (const file of validFiles) {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const hash = await hashImageBytes(buffer);
-
-    if (hashesInBatch.has(hash)) {
-      return {
-        error: `A foto "${file.name}" está repetida neste anúncio. Envie fotos diferentes.`,
-      };
-    }
-    hashesInBatch.add(hash);
-    prepared.push({ file, buffer, hash });
-  }
-
-  const duplicated = await prisma.tractorImage.findFirst({
-    where: { content_hash: { in: [...hashesInBatch] } },
-    select: { id: true },
-  });
-  if (duplicated) {
-    return { error: DUPLICATE_PHOTO_ERROR };
-  }
+  const listingPrepared = await prepareImageUploads(listingPhotos);
+  if ("error" in listingPrepared) return listingPrepared;
 
   const tractor = await prisma.tractor.create({
     data: {
@@ -158,19 +203,7 @@ export async function createTractor(
   });
 
   try {
-    for (const item of prepared) {
-      const safe = item.file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg";
-      const fileName = `${tractor.id}-${Date.now()}-${safe}`;
-      const image_url = await saveUploadBuffer(item.buffer, fileName);
-
-      await prisma.tractorImage.create({
-        data: {
-          tractor_id: tractor.id,
-          image_url,
-          content_hash: item.hash,
-        },
-      });
-    }
+    await savePreparedImages(tractor.id, listingPrepared.prepared);
   } catch (error) {
     await prisma.tractor.delete({ where: { id: tractor.id } }).catch(() => undefined);
 
@@ -184,7 +217,6 @@ export async function createTractor(
     throw error;
   }
 
-  console.log("[uaishop] createTractor ok", tractor.id);
   revalidatePath("/");
   revalidatePath("/tratores");
   revalidatePath("/anuncios");
@@ -217,7 +249,9 @@ export async function checkTractorPhoto(formData: FormData) {
   return { ok: true as const, hash };
 }
 
-export async function updateTractor(formData: FormData) {
+export async function updateTractor(
+  formData: FormData
+): Promise<{ error: string } | { success: true }> {
   const session = await getSession();
   if (!session) {
     return { error: "Entre na sua conta para continuar." };
@@ -251,7 +285,7 @@ export async function updateTractor(formData: FormData) {
     formData.get("cidade") as string,
     formData.get("estado_uf") as string
   );
-  if ("error" in local) return local;
+  if ("error" in local) return { error: local.error || "Localização inválida." };
 
   const tipo = await prisma.tipoServico.findUnique({
     where: { id: tipo_servico_id },
@@ -284,13 +318,13 @@ export async function updateTractor(formData: FormData) {
 
   await notifyPriceDropForTractor(id, oldPrice, preco, titulo);
 
-  const removerIds = formData
+  const removerVideos = formData
     .getAll("remover_video")
     .map(String)
     .filter(Boolean);
-  if (removerIds.length > 0) {
+  if (removerVideos.length > 0) {
     await prisma.tractorVideo.deleteMany({
-      where: { tractor_id: id, id: { in: removerIds } },
+      where: { tractor_id: id, id: { in: removerVideos } },
     });
   }
 

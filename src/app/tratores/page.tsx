@@ -11,6 +11,7 @@ import {
 import { Breadcrumb, type BreadcrumbItem } from "@/components/Breadcrumb";
 import CatalogClient from "../CatalogClient";
 import { sortHomeBrands } from "@/lib/brandLogo";
+import { sortTipoServicos } from "@/lib/operationTypes";
 import {
   highlightPreviousPrice,
   mapPreviousPrices,
@@ -87,7 +88,7 @@ export default async function TratoresPage({
     tracoes: [...new Set(models.map((model) => model.tracao))].sort(),
     transmissoes: [...new Set(models.map((model) => model.transmissao))].sort(),
     combustiveis: [...new Set(models.map((model) => model.combustivel))].sort(),
-    servicos: servicos.map((servico) => servico.nome),
+    servicos: sortTipoServicos(servicos).map((servico) => servico.nome),
   };
 
   return (

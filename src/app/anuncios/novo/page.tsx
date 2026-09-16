@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { PageCard, PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { sortHomeBrands } from "@/lib/brandLogo";
+import { sortTipoServicos } from "@/lib/operationTypes";
 
 export default async function NovoAnuncioPage() {
   const session = await getSession();
@@ -18,7 +19,7 @@ export default async function NovoAnuncioPage() {
       where: { is_active: true },
       orderBy: { nome: "asc" },
     }),
-    prisma.tipoServico.findMany({ orderBy: { nome: "asc" } }),
+    prisma.tipoServico.findMany(),
     prisma.estado.findMany({ orderBy: { nome: "asc" } }),
   ]);
 
@@ -38,7 +39,7 @@ export default async function NovoAnuncioPage() {
       <PageCard>
         <TractorForm
           marcas={sortHomeBrands(marcas)}
-          tiposServico={tiposServico}
+          tiposServico={sortTipoServicos(tiposServico)}
           estados={estados}
         />
       </PageCard>

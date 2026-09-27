@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   A11Y_STORAGE_KEY,

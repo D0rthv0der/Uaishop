@@ -4,10 +4,29 @@ import { defineConfig } from "vitest/config";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
+const domTests = ["src/lib/a11y.test.ts", "src/lib/searchHistory.test.ts"];
+
 export default defineConfig({
   test: {
-    environment: "node",
-    include: ["src/**/*.test.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["src/**/*.test.ts"],
+          exclude: domTests,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "jsdom",
+          environment: "jsdom",
+          include: domTests,
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],

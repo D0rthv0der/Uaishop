@@ -1,0 +1,1849 @@
+UNIVERSIDADE DE RIO VERDE (UniRV)
+FACULDADE DE ENGENHARIA DE SOFTWARE
+
+
+
+
+
+
+
+PEDRO HENRIQUE SANTOS FERREIRA
+YAGHO ZACARIAS SANTOS
+ORIENTADOR: PROF. ME. LEANDRO MANUEL PEREIRA SANCHES
+
+
+
+
+
+
+
+
+
+
+UAISHOP: Plataforma Web de Intermediação de Anúncios de Tratores Agrícolas voltada a Pequenos Produtores Rurais
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+RIO VERDE - GO
+2026
+RESUMO
+
+No cenário das inovações tecnológicas do agronegócio, observa-se a existência de plataformas digitais voltadas à divulgação e comercialização de máquinas agrícolas disponíveis no mercado No entanto, plataformas existentes frequentemente apresentam dados técnicos de forma limitada ou pouco padronizada, dificultando a análise e comparação entre tratores agrícolas. Além disso, a escolha adequada desses equipamentos depende de fatores como características da propriedade e tipo de atividade, exigindo informações organizadas para apoiar a tomada de decisão. Diante desse contexto, este trabalho propõe o desenvolvimento da plataforma web UaiShop, voltada à intermediação de anúncios de tratores agrícolas, com ênfase na organização e disponibilização padronizada de informações técnicas, permitindo a consulta, filtragem e comparação de equipamentos, além de oferecer funcionalidades que auxiliem na análise dessas informações. Espera-se contribuir para melhorar o acesso à informação e apoiar produtores rurais na escolha de tratores adequados às suas necessidades.
+Palavras-chave: agricultura digital; mecanização agrícola; tratores agrícolas; sistemas de informação; apoio à decisão.
+LISTA DE ILUSTRAÇÕES
+Figura 1 - Cronograma de atividades planejadas17
+Figura 2 - Protótipo “Manter Usuário”27
+Figura 3 - Protótipo “Manter Usuário”28
+Figura 4 - Protótipo “Manter Usuário”29
+Figura 5 - Protótipo “Autenticar usuário”32
+Figura 6 - Protótipo “Recuperar senha”35
+Figura 7 - Protótipo “Recuperar senha”36
+Figura 8 - Protótipo “Manter Marca”39
+Figura 9 - Protótipo “Manter Marca”40
+Figura 10 - Protótipo “Manter Marca”41
+Figura 11 - Protótipo “Manter Modelo”44
+Figura 12 - Protótipo “Manter Modelo”45
+Figura 13 - Protótipo “Manter Modelo”46
+Figura 14 - Protótipo “Manter Trator”51
+Figura 15 - Protótipo “Manter Trator”52
+Figura 16 - Protótipo “Manter Trator”53
+Figura 17 - Protótipo “Manter Trator”54
+Figura 18 - Protótipo “Manter Trator”55
+Figura 19 - Protótipo “Manter Trator”56
+Figura 20 - Protótipo “Manter Trator”57
+Figura 21 - Protótipo “Manter Trator”58
+Figura 22 - Protótipo “Filtrar Tratores”61
+Figura 23 - Protótipo “Comparar Tratores”66
+Figura 24 - Protótipo “Comparar Tratores”67
+Figura 25 - Protótipo “Comparar Tratores”68
+Figura 26 - Protótipo “Apoiar a decisão de tratores”71
+Figura 27 - Protótipo “Apoiar a decisão de tratores”72
+Figura 28 - Protótipo “Gerenciar favoritos”76
+Figura 29 - Protótipo “Notificar variação de preço”79
+Figura 30 - Diagrama de caso de uso82
+Figura 31 - Diagrama de sequência "Autenticar Usuário”83
+Figura 32 - Diagrama de sequência "Manter Trator”84
+Figura 33 - Diagrama de Classe85
+Figura 34 - Diagrama DER86
+Figura 35 - Diagrama de Componentes87
+
+LISTA DE TABELAS
+Tabela 1 - Estimativa de custos15
+Tabela 2 - Manter Usuário19
+Tabela 3 - Autenticar Usuário19
+Tabela 4 - Recuperar Senha20
+Tabela 5 - Manter marca20
+Tabela 6 - Manter modelo20
+Tabela 7 - Manter Tratores21
+Tabela 8 - Filtrar Tratores21
+Tabela 9 - Comparar Tratores21
+Tabela 10 – Apoio a Decisão de Tratores23
+Tabela 11 – Gerenciar Favoritos23
+Tabela 12 – Notificar Variação de Preço23
+Tabela 13 - RF01 - TBL124
+Tabela 14 - RF01 - TBL225
+Tabela 15 - RF02 - TBL130
+Tabela 16 - RF03 – TBL133
+Tabela 17 - RF03 – TBL234
+Tabela 18 - RF04 – TBL137
+Tabela 19 - RF05 – TBL142
+Tabela 20 - RF06 – TBL147
+Tabela 21 - RF07 - TBL159
+Tabela 22 - RF08 - TBL163
+Tabela 23 - RF08 – TBL264
+Tabela 24 - RF09 - TBL169
+Tabela 25 – RF10 - TBL173
+
+
+SUMÁRIO 
+1.INTRODUÇÃO8
+2.DOCUMENTO DE ESPECIFICAÇÃO DE REQUISITOS DE SOFTWARE (DERS)11
+2.1.OS INTERESSADOS11
+2.1.1.O cliente11
+2.1.2.O consumidor11
+2.2.RESTRIÇÕES OBRIGATÓRIAS11
+2.2.1.Restrições de soluções11
+2.3.NOMEANDO CONVENÇÕES E DEFINIÇÕES12
+2.3.1.Definições de todos os termos, incluindo acrônimos, usados no projeto12
+2.4.FATOS E SUPOSIÇÕES RELEVANTES13
+2.4.1.Fatos relevantes13
+2.4.2.Regras do negócio14
+2.5.ESTIMATIVA DE CUSTOS E PRAZOS PARA A ELABORAÇÃO16
+2.5.1Estimativa de custos16
+2.6.O ESCOPO DO TRABALHO18
+2.6.1.A situação atual18
+2.7.REQUISITOS FUNCIONAIS19
+2.7.1.Prioridade de requisitos19
+2.7.2.Descrição dos requisitos funcionais19
+2.7.3.Especificação dos requisitos funcionais24
+2.8.REQUISITOS NÃO FUNCIONAIS79
+2.8.1.Requisitos de aparência79
+2.8.2.Requisitos de Usabilidade e Humanidade80
+2.9.ESPECIFICAÇÕES TÉCNICAS82
+2.9.1.Caso de uso82
+2.9.2.Sequência do produto83
+2.9.3.Diagrama de classes85
+2.9.4.Modelo de entidade e relacionamento86
+2.9.5.Diagrama de componentes87
+REFERÊNCIAS88
+
+ 
+
+ INTRODUÇÃO 
+De acordo com a Food and Agriculture Organization (FAO, 2021), o setor agrícola tem passado por um processo crescente de incorporação de tecnologias digitais. Ainda segundo a referida organização, o uso dessas tecnologias pode ampliar o acesso de produtores rurais a informações, serviços e ferramentas de gestão, contribuindo para o aprimoramento dos sistemas produtivos e para o desenvolvimento das atividades agrícolas.
+De forma semelhante, Klerkx, Jakku e Labarthe (2019) destacam que o processo de digitalização da agricultura tem possibilitado o desenvolvimento de diferentes soluções tecnológicas voltadas à organização, análise e compartilhamento de informações no meio rural. Para os referidos autores, essas tecnologias podem contribuir para apoiar processos de tomada de decisão e favorecer a adoção de práticas agrícolas mais eficientes.
+No cenário das inovações tecnológicas do agronegócio, observa-se a existência de plataformas digitais voltadas à divulgação e comercialização de máquinas agrícolas disponíveis no mercado. Exemplos desse modelo são as plataformas Agrofy (2024) e MFRural (2024), que disponibilizam anúncios de equipamentos e informações relacionadas à venda de maquinários agrícolas. 
+No entanto, conforme discutido por Klerkx, Jakku e Labarthe (2019), muitas dessas plataformas apresentam foco predominante na oferta de serviços ou produtos, podendo disponibilizar informações técnicas de forma limitada ou pouco padronizada, o que pode dificultar processos de análise e comparação entre diferentes equipamentos por parte dos produtores rurais.
+De acordo com Cupiał e Kowalczyk (2020), no que se refere à mecanização agrícola, a seleção adequada de máquinas e implementos agrícolas é um fator importante para o desempenho das atividades produtivas no meio rural, a escolha do conjunto de máquinas deve considerar aspectos como as características da propriedade, o sistema de produção adotado e as necessidades operacionais da atividade agrícola. Nesse contexto, os autores supramencionados destacam que a adequação entre o maquinário utilizado e as condições produtivas da propriedade pode influenciar diretamente a eficiência das operações agrícolas e os resultados do processo produtivo.
+Conforme discutido por Binswanger (1986), o processo de adoção de máquinas no meio rural está relacionado a fatores econômicos, estruturais e tecnológicos das propriedades agrícolas e, em propriedades de menor escala, esse processo de mecanização pode apresentar limitações relacionadas ao custo de aquisição dos equipamentos, à escala de produção e ao acesso a informações técnicas que auxiliem na escolha adequada das máquinas.
+No contexto da agricultura familiar, pesquisas mais recentes, como em Daum (2021) apontam desafios relacionados ao acesso a tecnologias e informações técnicas no meio rural. De acordo com esse autor, pequenos produtores rurais frequentemente enfrentam limitações associadas ao acesso a tecnologias digitais, à disponibilidade de recursos financeiros e ao acesso a informações que possam apoiar a adoção de soluções tecnológicas adequadas às suas necessidades produtivas.
+De forma complementar, conforme discutido por Zhang et al. (2022), o uso de tecnologias digitais e da internet no meio rural pode ampliar o acesso dos produtores a informações técnicas e conhecimentos relacionados à produção agrícola. O acesso à internet permite que agricultores obtenham informações sobre tecnologias produtivas, condições de mercado e práticas agrícolas, favorecendo a adoção de inovações e apoiando processos de tomada de decisão nas atividades agrícolas (Zhang et al., 2022).
+Diante dos aspectos discutidos na literatura sobre agricultura digital, mecanização agrícola e acesso à informação no meio rural, observa-se a relevância da organização e disponibilização de informações técnicas sobre equipamentos agrícolas. A estruturação dessas informações em plataformas digitais pode representar uma alternativa para facilitar o acesso a dados técnicos e apoiar processos de análise relacionados à escolha de maquinários agrícolas por produtores rurais.
+Diante disso, o presente trabalho tem como objetivo geral desenvolver a plataforma web denominada UaiShop, voltada à intermediação de anúncios de tratores agrícolas, com ênfase na organização padronizada das informações técnicas e na usabilidade para pequenos produtores rurais.
+ Além do objetivo geral, o presente trabalho possui como objetivos específicos definir as regras de negócio necessárias para o cadastro e a divulgação padronizada de tratores agrícolas, bem como estruturar e especificar os requisitos funcionais e não funcionais essenciais para o desenvolvimento da plataforma UaiShop.
+Adicionalmente, busca-se projetar e implementar funcionalidades voltadas ao cadastro, consulta, filtragem e comparação de equipamentos, assim como desenvolver recursos de apoio à decisão com base em critérios técnicos, tais como o porte da propriedade e o tipo de atividade agrícola.
+Com a realização desses objetivos, espera-se obter uma plataforma web funcional, organizada e responsiva, capaz de centralizar informações técnicas sobre tratores agrícolas, facilitando o acesso de pequenos produtores rurais a dados relevantes para análise, comparação e tomada de decisão na aquisição de equipamentos.
+
+
+
+
+
+
+
+
+ 
+
+DOCUMENTO DE ESPECIFICAÇÃO DE REQUISITOS DE SOFTWARE (DERS) 
+OS INTERESSADOS 
+O cliente 
+Produtores rurais e revendedores de tratores agrícolas interessados em anunciar tratores usados, responsáveis pela disponibilização dos anúncios na plataforma.
+O consumidor 
+Pequenos produtores rurais e cooperativas de agricultura familiar que utilizam a plataforma para consulta, análise e possível aquisição de tratores agrícolas.
+RESTRIÇÕES OBRIGATÓRIAS 
+Restrições de soluções 
+O desenvolvimento da plataforma UaiShop está sujeito a diretrizes tecnológicas específicas para garantir sua viabilidade. Primeiramente, o sistema deve ser construído utilizando tecnologias web, permitindo que a aplicação seja acessada a partir de qualquer dispositivo equipado com um navegador. Essa abordagem elimina a necessidade de instalações locais pelo usuário, reduzindo custos operacionais e facilitando a implementação de atualizações de forma centralizada. 
+Além disso, adotar-se-á tecnologias de código aberto (Open Source), uma escolha justificada pela isenção de custos atrelados a licenciamentos de software, pela flexibilidade de customização e pela segurança proporcionada pelo suporte de uma vasta comunidade global de desenvolvedores e documentação acessível.
+A arquitetura do projeto deverá ser estruturada sob o padrão MVT (Model-View-Template). A aplicação desse padrão arquitetural é essencial para assegurar que o código permaneça organizado e escalável, dividindo de forma clara as responsabilidades do sistema entre a persistência e estruturação de dados (Model), a lógica de negócio e processamento da aplicação (View) e a interface com o usuário (Template). Essa separação de conceitos otimiza o fluxo de trabalho durante o desenvolvimento.
+Para viabilizar a organização rigorosa das informações técnicas dos tratores, o armazenamento deve ser implementado em um Sistema de Gerenciamento de Banco de Dados relacional. A modelagem física do sistema deve obedecer estritamente às regras de normalização, garantindo a estruturação até a Terceira Forma Normal (3FN). Essa abordagem estrutural previne anomalias de inserção ou atualização no sistema e assegura a integridade de domínio, isolando categorias e especificações repetitivas em tabelas próprias para evitar inconsistências nos anúncios.
+O perfil de administrador será previamente cadastrado diretamente no banco de dados do sistema, não sendo disponibilizada funcionalidade para seu auto cadastro por meio da interface da aplicação. Contudo, o acesso às funcionalidades administrativas permanece condicionado ao processo de autenticação.
+Por fim, tendo em vista que o público-alvo é composto por pequenos produtores rurais, os quais acessam a internet muitas vezes por meio de dispositivos móveis, a interface da aplicação web deve ser projetada com foco total em responsividade.
+NOMEANDO CONVENÇÕES E DEFINIÇÕES 
+Definições de todos os termos, incluindo acrônimos, usados no projeto  
+Web - Conjunto de tecnologias e padrões que permitem o desenvolvimento de aplicações acessíveis através de navegadores internet, sem necessidade de instalação local.
+Open Source - Modelo de desenvolvimento de software onde o código fonte é disponibilizado gratuitamente, permitindo livre uso, modificação e distribuição, adotado para reduzir custos com licenças.
+UaiShop - Nome da plataforma web desenvolvida no projeto, focada na conexão entre produtores rurais para compra, venda e prestação de serviços agrícolas.
+MVT (Model-View-Template) - Padrão arquitetural que separa a aplicação em três componentes: Model (dados), View (lógica de negócio) e Template (interface do usuário).
+CRUD - Operações básicas de Create (Criar), Read (Ler), Update (Atualizar) e Delete (Excluir) aplicadas aos dados do sistema.
+
+FATOS E SUPOSIÇÕES RELEVANTES 
+Fatos relevantes 
+A disponibilização de informações sobre tratores agrícolas pode ocorrer em um contexto no qual produtores, revendedores e prestadores de serviços atuam de forma descentralizada, com consequente limitada integração e comunicação entre as partes envolvidas (Klerkx, Jakku e Labarthe, 2019). Tal fato impacta o acesso a dados relevantes no setor agrícola, especialmente no que se refere à organização e compartilhamento de informações.
+ Por sua vez, a diversidade de tratores agrícolas disponíveis no mercado, considerando diferentes marcas, potências e finalidades, é fator dificultador da identificação de modelos adequados às necessidades dos produtores rurais, especialmente em regiões mais afastadas (Klerkx, Jakku e Labarthe, 2019)
+Em face dessas limitações, o uso de tecnologias digitais tem potencial para contribuir para a organização e o acesso a informações, apoiando processos de tomada de decisão ( (Klerkx, Jakku e Labarthe, 2019).
+Outro aspecto relevante refere-se à disponibilidade e à padronização das informações técnicas dos tratores agrícolas, conforme apontam Klerkx, Jakku e Labarthe (2019), em muitos casos, dados como preço, estado de conservação e especificações técnicas não são apresentados de forma clara e estruturada, o que pode dificultar a análise e comparação entre diferentes opções. Complementarmente, estudos indicam que a falta de padronização das informações pode impactar negativamente o processo de decisão dos usuários (Zhang et al., 2022).
+Nesse contexto, parte-se da suposição de que a utilização de uma plataforma web voltada à intermediação de anúncios de tratores agrícolas, com foco na organização e centralização de informações técnicas, pode facilitar o acesso a dados relevantes, contribuindo para a análise e comparação entre diferentes modelos. Essa suposição está alinhada a estudos que indicam que tecnologias digitais podem ampliar o acesso a informações no meio rural e apoiar processos de tomada de decisão (Zhang et al., 2022). 
+Adicionalmente, considera-se que a disponibilização de informações de forma estruturada e padronizada pode reduzir incertezas durante o processo de avaliação de tratores agrícolas, tornando a análise das opções disponíveis potencialmente mais clara e acessível, conforme discutido na literatura sobre agricultura digital e acesso à informação (Klerkx, Jakku e Labarthe, 2019; |Zhang et al., 2022).
+Regras do negócio 
+RN01 - A criação de anúncios de tratores fica condicionada ao preenchimento das informações técnicas obrigatórias, incluindo marca, modelo, ano de fabricação, potência, tipo de tração, tipo de transmissão e descrição geral do equipamento, sendo tais dados estruturados de forma a permitir sua utilização em processos de filtragem, análise e comparação.
+RN02 - As informações técnicas dos tratores devem seguir um padrão estruturado e previamente definido, garantindo consistência no armazenamento dos dados e permitindo sua utilização eficiente em funcionalidades de filtragem, comparação e apoio à decisão.
+RN03 - A apresentação de evidências visuais (imagens) do estado atual do trator é obrigatória, sendo necessário no mínimo 2 imagens para a publicação.
+RN04 - A inclusão de mídias audiovisuais complementares (vídeos) para demonstração do funcionamento do trator é uma prática permitida, porém facultativa.
+RN05 - O fornecimento de registros sobre o histórico de manutenção do trator compõe um diferencial para o anúncio, mas possui caráter opcional.
+RN06 - A total responsabilidade sobre a exatidão das informações anunciadas repousa exclusivamente sobre o anunciante, sendo obrigatória a sua anuência formal a esta política antes de atuar na intermediação. Adicionalmente, o sistema atua exclusivamente como intermediador informacional, não sendo responsável pelas decisões de compra realizadas pelos usuários.
+RN07 - É terminantemente proibida a duplicidade de ofertas ativas para um mesmo trator.
+RN08 - As recomendações de tratores devem ser geradas com base no tipo de atividade agrícola informado pelo usuário, por meio do cruzamento com as especificações técnicas dos tratores cadastrados, apresentando apenas opções compatíveis como apoio à decisão.
+RN09 - O cadastro de usuários deve conter informações suficientes para sua identificação única no sistema, sendo obrigatório o uso de e-mail válido e exclusivo.
+RN10 - O acesso às funcionalidades do sistema deve ser restrito a usuários previamente cadastrados e autenticados.
+RN11 - A redefinição de senha deve ser realizada mediante validação do usuário por meio do e-mail previamente cadastrado.
+ESTIMATIVA DE CUSTOS E PRAZOS PARA A ELABORAÇÃO
+Estimativa de custos
+Tabela 1 - Estimativa de custos
+Item
+Descrição
+Custo estimado
+Periodicidade
+IDE (VS Code)
+Ambiente de desenvolvimento
+Gratuito
+-
+Banco de dados (SQLite ou PostegreSQL)
+Armazenamento de dados
+Gratuito
+-
+Framework Web
+Desenvolvimento de sistema
+Gratuito
+-
+Hospedagem web
+Disponibilização do sistema online
+R$150,00
+Mensal (Período do projeto)
+Fonte: O autor (2026) 
+Conforme apresentado na tabela de estimativa de custos, o projeto de software foi planejado considerando um cenário acadêmico de baixo investimento, priorizando o uso de ferramentas gratuitas e de código aberto.
+Os custos envolvidos concentram-se exclusivamente na infraestrutura necessária para disponibilização do sistema, especificamente o serviço de hospedagem web.
+Dessa forma, a estimativa evidencia que o desenvolvimento do sistema é viável financeiramente, mantendo um custo reduzido, ao mesmo tempo em que atende aos requisitos funcionais e não funcionais propostos.
+Prazos para elaboração 
+Conforme a Figura 1, o cronograma do projeto apresenta o planejamento temporal das atividades, evidenciando a organização, a sequência lógica e a duração de cada etapa ao longo do período de execução.
+O planejamento contempla fases como levantamento de requisitos, elaboração da documentação, desenvolvimento do sistema, testes e ajustes finais, distribuídas de forma progressiva ao longo dos meses.
+Figura 1 - Cronograma de atividades planejadas
+
+
+Fonte: O autor (2026) 
+
+O ESCOPO DO TRABALHO 
+A situação atual 
+O acesso a informações técnicas sobre tratores agrícolas pode ocorrer de forma descentralizada, estando distribuído em diferentes fontes, como sites de venda, catálogos e materiais técnicos. De acordo com Klerkx, Jakku e Labarthe (2019), essa dispersão de informações no setor agrícola pode dificultar a obtenção de dados de forma organizada e padronizada por parte dos produtores rurais.
+Além disso, conforme discutido por Klerkx, Jakku e Labarthe (2019), a diversidade de tratores disponíveis no mercado, com variações em marcas, potências e finalidades, pode tornar complexa a identificação do equipamento mais adequado às necessidades específicas de cada produtor, especialmente na ausência de ferramentas que auxiliem na análise e comparação dessas informações. Complementarmente, estudos indicam que a falta de acesso estruturado a dados pode impactar processos de tomada de decisão no meio rural (ZHANG et al., 2022).
+Outro aspecto relevante está relacionado à forma como essas informações são apresentadas. De acordo com Klerkx, Jakku e Labarthe (2019), nem sempre os dados são disponibilizados de maneira clara e estruturada, o que pode dificultar processos de comparação entre diferentes modelos de tratores. Nesse sentido, pesquisas indicam que a organização e padronização das informações são fatores importantes para apoiar a análise e a tomada de decisão na mecanização agrícola (Zhang et al., 2022).
+Nesse contexto, a plataforma web “UAI Shop” propõe a centralização e organização de informações técnicas sobre tratores em um ambiente digital estruturado, permitindo que os usuários consultem, filtrem e comparem equipamentos. Essa proposta está alinhada a estudos que indicam que o uso de tecnologias digitais pode ampliar o acesso a informações e apoiar a identificação de opções mais adequadas às necessidades dos produtores rurais (Zhang et al., 2022; Klerkx, Jakku, Labarthe, 2019).
+REQUISITOS FUNCIONAIS 
+Prioridade de requisitos 
+Essencial: requisitos indispensáveis para que a aplicação web possa funcionar;  
+Importante: sem esses requisitos, a aplicação web não conseguirá atingir seu propósito de funcionamento; 
+Desejável: esse tipo de requisito não afeta diretamente o funcionamento do software, ou seja, o software pode funcionar de forma satisfatória sem tais requisitos.  
+
+Descrição dos requisitos funcionais 
+Tabela 2 - Manter Usuário
+Requisito n°  
+RF01 
+Manter Usuário
+Descrição  
+O sistema deve permitir cadastrar, consultar, editar e desativar usuários.
+(RN09)
+Prioridade:  
+Essencial  
+Dependências:  
+ 
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 3 - Autenticar Usuário
+Requisito n°  
+RF02 
+Autenticar Usuário
+Descrição  
+O sistema deve permitir a autenticação de usuários por meio de e-mail e senha. (RN09, RN10)
+Prioridade:  
+Essencial  
+Dependências:  
+ RF01
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 4 - Recuperar Senha
+Requisito n°  
+RF03 
+Recuperar Senha
+Descrição  
+O sistema deve permitir a redefinição de senha em caso de esquecimento, mediante validação do usuário por meio do e-mail cadastrado. (RN11)
+
+Prioridade:  
+Essencial  
+Dependências:  
+ RF01
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 5 - Manter marca
+Requisito n°  
+RF04 
+Manter Marca
+Descrição  
+O sistema deve permitir ao administrador cadastrar, consultar, editar e desativar marcas de tratores, garantindo a padronização das informações e sua correta utilização nos dados técnicos dos anúncios. (RN02)
+Prioridade:  
+Essencial  
+Dependências:  
+ RF02
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 6 - Manter modelo
+Requisito n°  
+RF05 
+Manter Modelo
+Descrição  
+O sistema deve permitir ao administrador cadastrar, consultar, editar e desativar modelos de tratores, garantindo a padronização das informações e sua correta utilização nos dados técnicos dos anúncios, vinculados às marcas cadastradas. (RN02)
+Prioridade:  
+Essencial  
+Dependências:  
+ RF02, RF04
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 7 - Manter Tratores
+Requisito n°  
+RF06 
+Manter Tratores
+Descrição  
+O sistema deve permitir cadastrar, consultar, editar e desativar tratores, contendo imagens e informações técnicas padronizadas como marca, modelo, ano, potência, tipo de tração, tipo de transmissão, horas de uso, combustível e descrição geral.  (RN01, RN02, RN03, RN04, RN05, RN06 e RN07)
+Prioridade:  
+Essencial  
+Dependências:  
+ RF02, RF04, RF05
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 8 - Filtrar Tratores
+Requisito n°  
+RF07 
+Filtrar Tratores
+Descrição  
+O sistema deve permitir a filtragem de tratores com base em múltiplos critérios técnicos, como potência, ano, tipo de tração, fabricante e outras características relevantes. (RN02)
+Prioridade:  
+Essencial  
+Dependências:  
+ RF06
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 9 - Comparar Tratores
+Requisito n°  
+RF08 
+Comparar Tratores
+Descrição  
+O sistema deve permitir a comparação entre tratores com base em suas especificações técnicas, apresentando suas características de forma organizada para facilitar a análise pelo usuário. (RN02)
+Prioridade:  
+Importante  
+Dependências:  
+ RF06, RF07 
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+Tabela 10 – Apoio a Decisão de Tratores
+Requisito n°  
+RF09 
+Apoio à Decisão de Tratores
+Descrição  
+O sistema deve permitir que o usuário informe características de uso, como tipo de atividade e porte da propriedade, a fim de apresentar tratores compatíveis com base nessas informações, apoiando o processo de análise e decisão do usuário. (RN08)
+Prioridade:  
+Desejável
+Dependências:  
+
+RF07, RF08
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 11 – Gerenciar Favoritos
+Requisito n°  
+RF10 
+Gerenciar Favoritos
+Descrição  
+O sistema deve permitir que o usuário adicione, remova e visualize tratores em uma lista de favoritos, possibilitando o acompanhamento de equipamentos de interesse. (RN10)
+Prioridade:  
+Importante
+Dependências:  
+ 
+RF02, RF06
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+
+Tabela 12 – Notificar Variação de Preço
+Requisito n°  
+RF11 
+Notificar Variação de Preço
+Descrição  
+O sistema deve notificar o usuário quando houver alteração relevante, como redução de preço, em tratores previamente marcados como favoritos. (RN10)
+Prioridade:  
+Desejável  
+Dependências:  
+ 
+RF02, RF06, RF10
+Conflitos: 
+Nenhum 
+Material de Apoio:  
+Diagrama de Casos de Usos 
+Fonte: O autor (2026)
+Especificação dos requisitos funcionais 
+RF01 – MANTER USUÁRIO  
+BREVE DESCRIÇÃO 
+Permite ao usuário realizar o cadastro, consulta, atualização e desativação de sua conta na plataforma, garantindo o gerenciamento de seus dados pessoais e acesso às funcionalidades do sistema.
+ATORES
+Usuário
+Administrador
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO 
+Esse fluxo iniciará quando o usuário acessa a página de cadastro.
+O sistema exibe o formulário contendo: 
+
+Tabela 13 - RF01 - TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Foto Perfil
+-
+Imagem
+Campo de inserção de imagem
+Não 
+Nome  
+Branco 
+Livre 
+Campo de texto editável 
+Sim 
+CPF /CNPJ
+Branco
+CPF /CNPJ
+Campo de texto editável
+Não
+E-mail 
+Branco 
+Formato valido de E-mail 
+Campo de texto editável 
+Sim 
+Telefone 
+Branco
+Formato valido de Telefone
+Campo de texto editável
+Sim 
+Senha
+Branco
+Formato válido definido pelo sistema
+Campo de texto editável 
+Sim 
+Confirma senha
+Branco
+Formato válido definido pelo sistema
+Campo de texto editável
+Sim
+Aceite de Termos
+Desmarcado
+Booleano (marcado / desmarcado)
+Checkbox
+Sim
+Link Aceite de Termos
+-
+-
+Hiperlink 
+-
+Registrar
+-
+-
+Botão submit
+-
+Fazer login
+-
+-
+Botão
+-
+Fonte: O autor (2026) 
+O usuário preencherá os campos obrigatórios. 
+O usuário deverá marcar o campo de aceite dos termos de uso por meio do checkbox. 
+O usuário aciona o botão “Cadastrar”.
+O sistema valida os dados informados.
+Caso os dados estejam corretos, o sistema realiza o cadastro. 
+O sistema redireciona o usuário para a tela inicial.
+
+FLUXO ALTERNATIVO
+Atualizar Usuário
+O usuário acessa a tela “Configurações de Perfil”.
+O sistema exibe os dados atuais do usuário.
+O usuário altera as informações desejadas:
+
+Tabela 14 - RF01 - TBL2
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Foto de Perfil
+-
+Imagem
+Campo de inserção de imagem
+Não 
+Nome Completo
+Branco 
+Livre 
+Campo de texto editável 
+Sim 
+CPF 
+Branco
+CPF /CNPJ
+Campo de texto editável
+Não
+E-mail 
+Branco 
+E-mail 
+Campo de texto editável 
+Sim
+Telefone 
+Branco
+Telefone
+Campo de texto editável
+Sim
+Nova senha
+Branco
+Formato válido definido pelo sistema
+Campo de texto editável 
+Não
+Confirmar senha
+Branco
+Formato válido definido pelo sistema  
+Campo de texto editável
+Não
+Salvar alterações
+-  
+-  
+Botão submit
+-
+Desativar Conta
+-
+-
+Botão de ação
+-
+Fonte: O autor (2026)
+
+O usuário aciona “Salvar alterações”.
+O sistema valida os dados.
+O sistema atualiza as informações do usuário.
+Desativar Conta
+O usuário acessa a tela de perfil.
+O usuário seleciona a opção “Desativar conta”.
+O sistema solicita confirmação da ação.
+O usuário confirma a desativação.
+O sistema desativa a conta do usuário.
+Dados inválidos
+O usuário preenche dados incorretos ou incompletos.
+O sistema valida e identifica erros.
+O sistema exibe mensagens de erro.
+O usuário corrige os dados.
+Senhas não coincidem
+O usuário informa senhas diferentes.
+O sistema exibe mensagem de inconsistência.
+Não aceite dos termos
+O usuário não marca o checkbox.
+O sistema bloqueia o cadastro.
+Exibe mensagem obrigatória.
+E-mail já cadastrado
+O sistema identifica duplicidade.
+Exibe mensagem informando que o e-mail já está em uso.
+Link Aceite de Termos
+O usuário aperta no hiperlink do aceite de termos.
+Exibe a tela com todos os termos.
+
+PRÉ-CONDIÇÕES 
+O usuário não deve possuir cadastro prévio (para cadastro).
+O usuário deve estar autenticado (para edição/desativação) 
+PÓS-CONDIÇÕES 
+Usuário cadastrado, atualizado ou desativado no sistema.
+Acesso concedido ou revogado conforme situação.
+PONTOS DE EXTENSÃO 
+RF02 – Autenticar Usuário
+RF03 – Recuperar Senha. 
+PROTÓTIPOS 
+Figura 2 - Protótipo “Manter Usuário”
+
+  Fonte: O autor (2026) 
+
+Figura 3 - Protótipo “Manter Usuário”
+
+Fonte: O autor (2026)  
+
+Figura 4 - Protótipo “Manter Usuário”
+
+Fonte: O autor (2026)  
+RF02 – AUTENTICAR USUÁRIO   
+BREVE DESCRIÇÃO 
+Permite ao usuário realizar a autenticação no sistema por meio de e-mail e senha, garantindo acesso seguro às funcionalidades da plataforma.
+ATORES
+Usuário
+Administrador
+
+FLUXOS DE EVENTOS 
+ FLUXO BÁSICO
+O fluxo inicia quando o usuário acessa a tela de login.
+O sistema exibe os campos:
+
+Tabela 15 - RF02 - TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+E-mail  
+Branco 
+Formato válido de e-mail
+Campo de texto editável 
+Sim 
+Senha 
+Branco
+Formato válido definido pelo sistema  
+Campo de texto editável
+Sim 
+Entrar 
+- 
+- 
+Botão Submit
+- 
+Esqueceu a senha?
+-
+-
+Botão 
+-
+Cadastre-se
+-
+-
+Botão
+-
+Fonte: O autor (2026) 
+
+O usuário informa suas credenciais.
+O usuário aciona o botão “Entrar”.
+O sistema valida os dados informados.
+Caso as credenciais estejam corretas, o sistema autêntica o usuário.
+O sistema redireciona o usuário para a tela inicial da plataforma.
+FLUXO ALTERNATIVO
+Redirecionar para Cadastro
+O usuário não possui conta.
+O usuário seleciona a opção de cadastro.
+O sistema redireciona para o fluxo RF01 – Manter Usuário.
+Recuperar Senha
+O usuário seleciona a opção “Esqueci minha senha”.
+O sistema redireciona para o fluxo RF03 – Recuperar Senha.
+Credenciais inválidas
+O usuário informa e-mail ou senha incorretos.
+O sistema valida os dados.
+O sistema exibe mensagem informando credenciais inválidas.
+O usuário pode tentar novamente.
+Campos não preenchidos
+O usuário não preenche e-mail ou senha.
+O sistema exibe mensagem solicitando preenchimento obrigatório.
+Usuário não cadastrado 
+O sistema não encontra o e-mail informado.
+O sistema informa que não existe conta vinculada.
+
+PRÉ-CONDIÇÕES 
+O usuário deve estar previamente cadastrado no sistema. 
+PÓS CONDIÇÕES 
+O usuário é autenticado e passa a ter acesso às funcionalidades do sistema.  
+PONTOS DE EXTENSÃO 
+RF01 – Manter Usuário
+RF03 – Recuperar Senha. 
+PROTÓTIPOS 
+
+Figura 5 - Protótipo “Autenticar usuário”
+
+Fonte: O autor (2026) 
+RF03 – RECUPERAR SENHA 
+BREVE DESCRIÇÃO
+Permite ao usuário redefinir sua senha em caso de esquecimento, por meio da validação do e-mail cadastrado.
+ATORES 
+Usuário
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO
+Solicitar Recuperação de Senha
+O fluxo inicia quando o usuário acessa a tela de autenticação.
+O usuário seleciona a opção “Esqueci minha senha”.
+O sistema redireciona para a tela de recuperação de senha.
+A tela mostra os seguintes campos:
+
+Tabela 16 - RF03 – TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Email cadastrado  
+Branco 
+Formato válido de e-mail 
+Campo de texto 
+Sim 
+Enviar Link de Redefinição 
+-
+-
+Botão
+-
+Voltar para o login
+-
+-
+Botão
+-
+Fonte: O autor (2026)
+O sistema solicita o e-mail cadastrado.
+O usuário informa o e-mail.
+O usuário aciona o botão “Enviar”.
+O sistema valida se o e-mail informado está cadastrado no sistema.
+O sistema envia um link de redefinição de senha para o e-mail do usuário.
+Redefinir Senha
+O usuário acessa o link enviado por e-mail.
+O sistema exibe os campos:
+
+Tabela 17 - RF03 – TBL2
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Digite nova senha  
+Branco 
+Formato válido definido pelo sistema
+Campo de texto editável
+Sim 
+Salvar nova senha
+-
+-
+Botão
+-
+
+O usuário informa a nova senha.
+O usuário confirma a senha.
+O usuário aciona o botão “Salvar nova senha”.
+O sistema valida se os campos foram preenchidos corretamente e se as senhas informadas são iguais.
+O sistema atualiza a senha do usuário no sistema.
+O sistema redireciona para a tela de login.
+
+FLUXO ALTERNATIVO
+E-mail não cadastrado
+O usuário informa um e-mail inexistente.
+O sistema valida se o e-mail informado está cadastrado no sistema.
+O sistema exibe mensagem informando que o e-mail não está cadastrado.
+Campos não preenchidos
+O usuário não preenche o campo de e-mail.
+O sistema informa a obrigatoriedade do preenchimento do campo.
+Senhas não coincidem
+O usuário informa senhas diferentes.
+O sistema exibe mensagem de erro.
+O usuário deve corrigir os dados informados.
+Link inválido ou expirado
+O usuário acessa um link inválido ou expirado.
+O sistema informa erro.
+O sistema exibe mensagem informando que o link é inválido ou expirado.
+PRÉ-CONDIÇÕES 
+O usuário deve estar previamente cadastrado no sistema.
+  
+PÓS CONDIÇÕES 
+Senha do usuário atualizada com sucesso. 
+Usuário apto a realizar login com a nova senha.
+PONTOS DE EXTENSÃO 
+RF02 – Autenticar Usuário. 
+PROTÓTIPOS 
+ 
+
+Figura 6 - Protótipo “Recuperar senha”
+ 
+Fonte: O autor (2026)
+
+
+Figura 7 - Protótipo “Recuperar senha”
+
+Fonte: O autor (2026)
+RF04 – MANTER MARCA 
+BREVE DESCRIÇÃO
+Permite ao administrador cadastrar, consultar, editar e desativar marcas de tratores, garantindo a padronização das informações.
+ATORES 
+Administrador
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO
+O fluxo inicia quando o administrador acessa a funcionalidade “Manter Marca”.
+O sistema exibe a lista de marcas cadastradas.
+O administrador seleciona a opção “Cadastrar nova marca”.
+O sistema exibe o formulário de cadastro:
+Tabela 18 - RF04 – TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Nome da marca  
+Branco 
+Texto Livre 
+Campo de texto editável 
+Sim 
+Cadastrar 
+-
+-
+Botão submit
+-
+Fonte: O autor (2026)
+O administrador informa o nome da marca.
+O administrador aciona o botão “Cadastrar”.
+O sistema valida se o nome da marca foi informado e se não há duplicidade.
+O sistema registra a nova marca no sistema.
+O sistema exibe mensagem de sucesso.
+FLUXO ALTERNATIVO
+Editar Marca
+O administrador seleciona uma marca existente.
+O sistema exibe os dados da marca previamente cadastrados conforme a tabela abaixo.
+Tabela 19 - RF04 – TBL2
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Nome da marca  
+Branco 
+Texto Livre 
+Campo de texto editável 
+Sim 
+País de Origem
+Branco
+Texto Livre
+Campo de texto editável 
+Não
+Salvar alterações 
+-
+-
+Botão submit
+-
+Desativar marca
+-
+-
+Botão
+-
+Fonte: O autor (2026)
+
+O administrador altera as informações.
+O administrador aciona “Salvar alterações”.
+O sistema valida os dados.
+O sistema atualiza a marca.
+O sistema exibe mensagem de sucesso.
+Desativar Marca
+O administrador seleciona uma marca.
+O administrador aciona a opção “Desativar”.
+O sistema solicita confirmação.
+O administrador confirma a ação.
+O sistema verifica vínculos com modelos ou tratores.
+O sistema desativa a marca.
+O sistema exibe mensagem de sucesso.
+Marca já cadastrada
+O sistema identifica duplicidade.
+O sistema exibe mensagem de erro.
+O usuário deve informar outro nome.
+Campo obrigatório não preenchido
+O nome da marca não é informado.
+O sistema exibe mensagem de erro.
+Dados inválidos
+O sistema identifica formato inválido no nome da marca.
+O sistema solicita correção.
+PRÉ-CONDIÇÕES 
+O administrador deve estar autenticado.  
+PÓS CONDIÇÕES 
+Marca cadastrada, atualizada ou desativada no sistema
+PONTOS DE EXTENSÃO 
+- RF05 – Manter Modelo
+- RF06 – Manter Tratores
+PROTÓTIPOS 
+Figura 8 - Protótipo “Manter Marca”
+ 
+Fonte: O autor (2026)
+
+Figura 9 - Protótipo “Manter Marca”
+ 
+Fonte: O autor (2026)
+Figura 10 - Protótipo “Manter Marca”
+ 
+Fonte: O autor (2026)
+RF05 – MANTER MODELO 
+BREVE DESCRIÇÃO
+Permite ao administrador cadastrar, consultar, editar e desativar modelos de tratores, garantindo a padronização das informações e sua correta associação às marcas cadastradas.
+ATORES 
+Administrador
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO
+O fluxo inicia quando o administrador acessa a funcionalidade “Manter Modelo”.
+O sistema exibe a lista de modelos cadastrados.
+O administrador seleciona a opção “Cadastrar novo modelo”.
+O sistema exibe o formulário de cadastro:
+Tabela 20 - RF05 – TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Nome do modelo  
+Branco 
+Texto Livre 
+Campo de texto 
+Sim 
+Marca associada 
+Branco
+Lista de marcas cadastradas
+Combobox
+(lista suspensa)
+Sim
+Ano
+Branco
+Numérico (1900- 2999)
+Campo de números 
+Sim
+Potência
+Branco
+Numérico
+Campo de números
+Sim
+Tração 
+Branco
+Texto Livre
+Campo de texto
+Sim
+Transmissão
+Branco
+Texto Livre
+Campo de texto
+Sim
+País de fabricação 
+Branco
+Texto Livre
+Campo de texto
+Sim
+Tipo de combustível
+Branco 
+Texto Livre 
+Campo de texto
+Sim
+Cadastrar modelo
+-
+-
+Botão submit
+-
+Fonte: O autor (2026)
+O administrador informa:
+ - Nome do modelo
+ - Marca associada.
+O administrador aciona o botão “Cadastrar”.
+O sistema valida se o nome do modelo foi informado e se a marca foi selecionada.
+O sistema registra o modelo.
+O sistema exibe mensagem de sucesso.
+
+
+
+
+FLUXO ALTERNATIVO
+Editar Modelo
+O administrador seleciona um modelo existente.
+O sistema exibe os dados do modelo conforme apresentado na (Tabela 18 – RF05 – TBL1), mas com botões diferentes.
+Tabela 21 - RF05 – TBL2
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Salvar alterações  
+-
+- 
+Botão submit
+- 
+Cancelar
+-
+-
+Botão 
+-
+Deletar 
+-
+-
+Botão
+-
+Fonte: O autor (2026)
+O administrador altera as informações.
+O administrador aciona “Salvar alterações”.
+O sistema valida se o nome do modelo foi informado e se a marca foi selecionada.
+O sistema atualiza o modelo.
+O sistema exibe mensagem de sucesso.
+Desativar Modelo
+O administrador seleciona um modelo.
+O administrador aciona a opção “Desativar”.
+O sistema solicita confirmação.
+O administrador confirma a ação.
+O sistema verifica vínculos com os tratores.
+O sistema desativa o modelo.
+O sistema exibe mensagem de sucesso.
+Modelo já cadastrado
+O sistema verifica se o modelo já está cadastrado para a mesma marca.
+O sistema exibe mensagem de erro.
+O administrador deve informar outro nome.
+Campo obrigatório não preenchido
+O nome do modelo não é informado.
+O sistema exibe mensagem de erro.
+
+PRÉ-CONDIÇÕES 
+O administrador deve estar autenticado.  
+PÓS CONDIÇÕES 
+Modelo cadastrado, atualizado ou desativado no sistema
+PONTOS DE EXTENSÃO 
+RF04 – Manter Marca
+RF06 – Manter Tratores
+
+PROTÓTIPOS 
+Figura 11 - Protótipo “Manter Modelo”
+ 
+Fonte: O autor (2026)
+Figura 12 - Protótipo “Manter Modelo”
+ 
+Fonte: O autor (2026)
+
+Figura 13 - Protótipo “Manter Modelo”
+ 
+Fonte: O autor (2026)
+RF06 - MANTER TRATORES 
+BREVE DESCRIÇÃO 
+Permite ao usuário cadastrar, consultar, editar e desativar anúncios de tratores, garantindo a padronização das informações técnicas e a consistência dos dados apresentados na plataforma.
+ATORES 
+Usuário (Anunciante)
+Administrador
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO 
+O fluxo inicia quando o usuário acessa a funcionalidade “Anunciar Trator”. 
+O sistema exibe o formulário de cadastro contendo: 
+
+Tabela 22 - RF06 – TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Título do anúncio  
+Branco 
+Texto Livre 
+Campo de texto 
+Sim 
+Marca
+Selecione
+Lista de marcas cadastradas
+Combobox 
+Sim
+Preço
+0
+0-999.999.999
+Campo numérico
+Sim
+Fotos do anúncio 
+-
+-
+Campo de upload de imagem
+Sim
+Termos do Anúncio
+-
+-
+Checkbox
+Sim
+Publicar anúncio
+-
+-
+Botão submit
+Sim
+Modelo
+Selecione
+Lista de modelos cadastrados
+Combobox
+Sim
+Ano de Fabricação
+Branco
+1800-2030
+Campo numérico
+Sim
+Potência(cv)
+Branco 
+0-999.999
+Campo numérico
+Sim
+Tipo de tração
+Selecione
+Tipos de tração de um trator
+Combobox
+Sim
+Horas de uso 
+Branco
+0-999.999
+Campo numérico
+Sim
+Cidade/Estado
+Branco 
+Texto Livre 
+Campo de texto
+Sim
+Descrição Geral
+Branco
+Texto Livre
+Campo de texto
+Sim
+Histórico de Manutenção
+Branco
+Texto Livre
+Campo de texto
+Não
+Aceite de termos
+Desmarcado
+-
+Checkbox
+Sim
+Aceite de termos
+-
+-
+Link
+-
+Publicar anúncio
+-
+-
+Botão 
+-
+Fonte: O autor (2026)
+O usuário seleciona a marca.
+O sistema filtra os modelos com base na marca selecionada.
+O usuário preenche os demais campos obrigatórios, incluindo o tipo de serviço.
+O usuário aciona o botão “Publicar”.
+O sistema valida os campos obrigatórios, formato dos dados e a quantidade mínima de imagens.
+Caso os dados estejam corretos, o sistema registra o anúncio.
+O sistema disponibiliza o trator no catálogo da plataforma.
+
+FLUXO ALTERNATIVO
+Editar Trator
+O usuário acessa seus anúncios cadastrados.
+O sistema exibe a lista de tratores do usuário.
+O usuário seleciona um trator.
+O sistema exibe os dados atuais do anúncio (Tabela 19 – RF06 – TBL1).
+O usuário altera as informações desejadas.
+O usuário aciona “Salvar alterações”.
+O sistema valida os campos obrigatórios, formato dos dados, consistência das informações e a quantidade mínima de imagens.
+O sistema atualiza o anúncio.
+O sistema exibe mensagem de sucesso.
+
+Desativar Trator
+O usuário acessa seus anúncios.
+O usuário seleciona a opção de desativar anúncio.
+O sistema solicita confirmação.
+O usuário confirma a ação.
+O sistema desativa o anúncio e o torna indisponível para visualização no catálogo da plataforma.
+Dados obrigatórios não preenchidos
+O usuário não preenche todos os campos obrigatórios.
+O sistema válida e identifica inconsistências.
+O sistema exibe mensagens de erro.
+O usuário deve corrigir os dados.
+Quantidade insuficiente de imagens
+O usuário adiciona menos de duas imagens.
+O sistema impede a publicação ou atualização do anúncio.
+O sistema exibe mensagem informando a obrigatoriedade.
+Dados inválidos
+O usuário informa dados fora do padrão esperado.
+O sistema exibe erro e solicita correção.
+Anúncio duplicado
+O usuário tenta cadastrar um trator com características já existentes no sistema (ex: mesmo título, modelo, ano e especificações relevantes).
+O sistema verifica a existência de anúncio semelhante.
+O sistema identifica possível duplicidade.
+O sistema exibe mensagem informando que já existe um anúncio semelhante cadastrado.
+O usuário deve revisar os dados ou cancelar a operação.
+PRÉ-CONDIÇÕES 
+O usuário deve estar autenticado no sistema.  
+
+PÓS CONDIÇÕES 
+Trator cadastrado, atualizado ou desativado na plataforma. 
+Informações disponíveis para consulta pelos usuários.
+PONTOS DE EXTENSÃO 
+RF07 – Filtrar Tratores
+RF08 – Comparar Tratores
+RF10 – Gerenciar Favoritos 
+
+PROTÓTIPOS 
+
+
+Figura 14 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026) 
+
+Figura 15 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026) 
+
+Figura 16 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026) 
+
+Figura 17 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026)
+Figura 18 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026)
+
+Figura 19 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026) 
+
+Figura 20 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026) 
+Figura 21 - Protótipo “Manter Trator”
+ 
+Fonte: O autor (2026) 
+RF07 – FILTRAR TRATORES 
+BREVE DESCRIÇÃO
+Permite ao usuário realizar a filtragem de tratores com base em critérios técnicos e operacionais, possibilitando a busca por equipamentos mais adequados às suas necessidades. 
+ATORES 
+Usuário
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO
+O fluxo inicia quando o usuário acessa o catálogo de tratores.
+O sistema exibe a lista de tratores disponíveis.
+O usuário seleciona a opção de filtros.
+O sistema exibe o painel de filtros contendo:
+Tabela 23 - RF07 - TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Ano
+Branco
+1800–2030 
+Campo numérico
+Não
+Potência (cv)
+Branco 
+0–999.999
+Campo numérico 
+Não 
+Tipo de tração
+Selecione
+Tipos de tração 
+Combobox
+Não 
+Tipo de transmissão 
+Selecione
+Tipos de transmissão
+Combobox
+Não 
+Tipo de combustível
+Selecione
+Tipos de combustível
+Combobox
+Não 
+Tipo de serviço
+Selecione
+Tipos de trabalho
+Combobox
+Não
+Faixa de preço
+Branco
+Intervalo numérico
+Campo numérico 
+Não
+Tipo de cultivo
+Selecione
+Tipo de cultivo
+Combobox
+Não
+Ver recomendações 
+-
+-
+Botão
+-
+Fechar janela
+-
+-
+Botão
+-
+Fonte: O autor (2026) 
+
+O usuário informa um ou mais critérios de filtragem.
+O usuário aciona o botão “Ver recomendações”.
+O sistema valida os critérios informados.
+O sistema realiza a busca com base nos filtros selecionados.
+O sistema exibe a lista de tratores que atendem aos critérios informados.
+
+FLUXO ALTERNATIVO
+Limpar Filtros
+O usuário seleciona a opção de limpar filtros.
+O sistema remove todos os critérios aplicados e redefine os campos para seus valores padrão.
+O sistema exibe novamente a lista completa de tratores.
+
+Nenhum resultado encontrado
+O sistema não encontra tratores compatíveis com os critérios informados.
+O sistema exibe mensagem informando que não foram encontrados resultados para os critérios informados.
+O sistema sugere ajuste ou remoção dos filtros.
+
+Filtros não selecionados
+O usuário não define nenhum critério.
+O sistema mantém a listagem completa de tratores.
+
+PRÉ-CONDIÇÕES 
+O sistema deve possuir anúncios de tratores cadastrados e disponíveis para consulta. 
+PÓS CONDIÇÕES 
+Lista de anúncios de tratores exibida conforme os critérios definidos pelo usuário. 
+PONTOS DE EXTENSÃO 
+RF08 – Comparar Tratores
+RF09 – Apoio à Decisão de Tratores. 
+PROTÓTIPOS 
+
+Figura 22 - Protótipo “Filtrar Tratores”
+ 
+Fonte: O autor (2026) 
+RF08 – COMPARAR TRATORES
+BREVE DESCRIÇÃO
+Permite ao usuário comparar tratores com base em suas especificações técnicas, apresentando as informações de forma estruturada e lado a lado para facilitar a análise.
+ATORES
+Usuário
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO
+Selecionar Tratores para Comparação
+O fluxo inicia quando o usuário acessa a funcionalidade de comparação.
+O sistema exibe os campos:
+Tabela 24 - RF08 - TBL1
+Campo 
+Valor Default 
+Domínio de 
+Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Selecionar Tratores 1
+Nenhum
+Lista de tratores disponíveis 
+Combobox 
+Sim
+Selecionar Tratores 2
+Nenhum
+Lista de tratores disponíveis
+Combobox
+Sim
+Barra de pesquisa
+Branco
+Texto livre 
+Campo de texto editável
+Não
+Lista de favoritos
+-
+Tratores favoritados
+Lista de tratores
+Não
+Comparar
+-
+-
+Botão
+-
+Voltar
+-
+-
+Botão
+-
+Fonte: O autor (2026)
+
+
+O usuário seleciona o primeiro trator.
+O sistema exibe lista de tratores disponíveis com opção de busca.
+O usuário escolhe o trator desejado.
+O usuário repete o processo para o segundo trator.
+O sistema registra os tratores selecionados.
+ 
+Exibir Comparação
+Após a seleção dos tratores, o sistema exibe a comparação lado a lado.
+O sistema apresenta as seguintes informações:
+Tabela 25 - RF08 – TBL2
+Campo 
+Valor Default 
+Domínio de 
+Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Lista Anúncios Pendentes
+-
+Lista dinâmica 
+Lista com links 
+- 
+Anúncio Selecionado - Título 
+-
+Texto automático
+Texto destacado
+- 
+Fonte: O autor (2026)
+O usuário analisa as informações exibidas.
+
+
+FLUXO ALTERNATIVO
+Selecionar via Favoritos
+O usuário acessa a lista de favoritos.
+O usuário seleciona a opção de comparar.
+O sistema adiciona automaticamente o trator à área de comparação.
+Remover Trator da Comparação
+O usuário seleciona a opção de remover um trator.
+O sistema remove o item da comparação.
+O sistema atualiza a tela.
+Apenas um trator selecionado
+O usuário seleciona apenas um trator.
+O sistema não exibe comparação completa.
+O sistema solicita a seleção de outro trator.
+Nenhum trator encontrado na busca
+O usuário realiza uma busca sem resultados.
+O sistema informa que não há tratores disponíveis.
+Dados insuficientes para comparação
+O trator não possui informações completas.
+O sistema exibe apenas os dados disponíveis.
+
+PRÉ-CONDIÇÕES 
+O sistema deve possuir tratores cadastrados.
+O usuário deve ter acesso à funcionalidade de comparação. 
+PÓS CONDIÇÕES 
+Tratores comparados com base em suas especificações técnicas.
+Usuário apto a analisar e tomar decisão com base nos dados apresentados. 
+PONTOS DE EXTENSÃO 
+RF06 – Manter Tratores
+RF07 – Filtrar Tratores
+RF10 – Gerenciar Favoritos 
+PROTÓTIPOS 
+
+
+Figura 23 - Protótipo “Comparar Tratores”
+  
+Fonte: O autor (2026)
+
+
+
+
+Figura 24 - Protótipo “Comparar Tratores”
+  
+Fonte: O autor (2026) 
+Figura 25 - Protótipo “Comparar Tratores”
+  
+Fonte: O autor (2026) 
+RF09 – APOIO A DECISÃO DE TRATORES
+BREVE DESCRIÇÃO 
+Permite ao usuário informar características de uso, como tipo de atividade e porte da propriedade, a fim de receber sugestões de tratores compatíveis, apoiando o processo de análise e decisão.
+ATORES 
+Usuário
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO 
+O fluxo inicia quando o usuário acessa a funcionalidade de apoio à decisão. 
+O sistema exibe o formulário contendo: 
+Tabela 26 - RF09 - TBL1
+Campo 
+Valor Default 
+Domínio de Valores 
+Tipo de Campo 
+na tela 
+Obrigatório? 
+Tipo de atividade  
+Selecione 
+Tipo de atividade na agricultura 
+Combobox 
+Sim 
+Porte da propriedade  
+Selecione
+Pequeno, Médio, Grande
+Combobox 
+Sim 
+Tipo de terreno 
+Selecione
+Plano, Ondulado, Acidentado
+Combobox
+Não
+Orçamento  
+Branco 
+Intervalo numérico
+Campo numérico
+Não
+Tipo de serviço 
+Selecione
+Tipos de trabalho  
+Combobox 
+Não
+Ver recomendações
+-
+-
+Botão
+-
+Fonte: O autor (2026) 
+ 
+O usuário preenche os dados solicitados. 
+O usuário aciona o botão “Ver recomendações”.
+O sistema analisa os critérios informados com base nas especificações técnicas dos tratores cadastrados.
+O sistema identifica tratores compatíveis.
+O sistema exibe o comparativo lado a lado do trator recomendado, ordenados por nível de compatibilidade com o perfil informado.  
+ 
+FLUXO ALTERNATIVO
+Refinar Recomendação
+O usuário ajusta os critérios informados.
+O usuário solicita nova recomendação.
+O sistema atualiza os resultados conforme os novos dados.
+Dados insuficientes
+O usuário não preenche informações mínimas.
+O sistema solicita o preenchimento dos campos necessários.
+Nenhuma recomendação encontrada
+O sistema não encontra tratores compatíveis.
+O sistema informa ao usuário.
+O sistema sugere ajuste dos critérios.
+Critérios muito restritivos
+Os filtros limitam excessivamente os resultados.
+O sistema informa que os critérios podem estar limitando os resultados e sugere ampliação dos parâmetros.
+
+PRÉ-CONDIÇÕES 
+O sistema deve possuir tratores cadastrados com informações técnicas padronizadas. 
+PÓS CONDIÇÕES 
+Lista de tratores recomendados apresentada ao usuário.
+Usuário apoiado no processo de análise e escolha (sem decisão automática). 
+PONTOS DE EXTENSÃO 
+RF07 – Filtrar Tratores
+RF08 – Comparar Tratores 
+PROTÓTIPOS
+Figura 26 - Protótipo “Apoiar a decisão de tratores”
+  
+Fonte: O autor (2026)
+Figura 27 - Protótipo “Apoiar a decisão de tratores”
+ 
+Fonte: O autor (2026)
+RF10 – GERENCIAR FAVORITOS
+BREVE DESCRIÇÃO 
+Permite ao usuário adicionar, visualizar e remover tratores da lista de favoritos, bem como acompanhar alterações de preço dos itens selecionados. 
+ATORES
+Usuário
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO 
+Adicionar aos Favoritos
+O fluxo inicia quando o usuário acessa o catálogo ou a tela de detalhes de um trator.
+O sistema exibe os tratores disponíveis.
+O usuário seleciona a opção de favoritar (ícone de coração).
+O sistema registra o trator na lista de favoritos do usuário.
+O sistema atualiza o ícone indicando que o item foi favoritado.
+Visualizar Favoritos
+O usuário acessa a seção “Favoritos”.
+O sistema exibe a lista de tratores favoritados.
+O sistema apresenta:
+Tabela 27 – RF10 - TBL1
+Campo 
+Valor Default 
+Domínio de 
+Valores 
+Tipo de Campo na 
+tela 
+Obrigatório? 
+Imagem do trator 
+-
+Imagem
+Visualização 
+Não 
+Localização
+-
+Localização
+Texto
+Não
+Título do anúncio 
+- 
+Texto
+Texto
+Não
+Ano
+-
+Ano do trator
+Número
+Não
+Horas do trator
+-
+Horas de uso do trator
+Número
+Não
+Preço atual
+-
+Numérico 
+Texto 
+Não
+Status do preço 
+-
+Normal / Reduzido
+Indicador visual
+Não
+Ver Anúncio
+-
+-
+Botão
+-
+Receber Notificações por e-mail
+-
+-
+Botão
+-
+Remover favoritos
+-
+-
+Botão
+-
+Sair
+-
+-
+Botão
+-
+Fonte: O autor (2026) 
+
+O usuário navega pelos itens da lista.
+
+FLUXO ATERNATIVO
+Remover dos Favoritos
+O usuário acessa a lista de favoritos.
+O usuário seleciona a opção de remover (ícone de coração ativo).
+O sistema remove o trator da lista.
+O sistema atualiza a visualização.
+Monitorar Alteração de Preço
+O sistema armazena o preço do trator no momento da inclusão nos favoritos.
+O sistema monitora alterações no preço do trator.
+Caso o preço seja reduzido:
+- O sistema destaca o item na lista de favoritos.
+- O sistema notifica o usuário (ex: envio de e-mail ou notificação do sistema).
+Lista de favoritos vazia
+O usuário acessa a seção de favoritos sem itens cadastrados.
+O sistema exibe mensagem informativa.
+Usuário não autenticado
+O usuário tenta favoritar um trator sem estar logado.
+O sistema solicita autenticação (RF02).
+Falha ao registrar favorito
+O sistema não consegue salvar o item.
+O sistema exibe mensagem de erro e permite nova tentativa.
+
+PRÉ-CONDIÇÕES 
+O usuário deve estar autenticado no sistema. 
+O sistema deve possuir tratores cadastrados.
+PÓS CONDIÇÕES 
+Tratores adicionados ou removidos da lista de favoritos. 
+Usuário pode acompanhar alterações de preço dos itens.
+PONTOS DE EXTENSÃO 
+RF02 – Autenticar Usuário
+RF06 – Manter Tratores
+RF11 – Notificar Variação de Preço   
+PROTÓTIPOS 
+Figura 28 - Protótipo “Gerenciar favoritos”
+
+Fonte: O autor (2026) 
+RF11 – NOTIFICAR VARIAÇÃO DE PREÇO
+BREVE DESCRIÇÃO 
+Permite ao usuário ser notificado quando houver redução no preço de tratores previamente adicionados à sua lista de favoritos, apoiando o acompanhamento de oportunidades.
+ATORES
+Usuário
+
+FLUXOS DE EVENTOS 
+FLUXO BÁSICO
+Monitorar Preço de Trator Favoritado
+O fluxo inicia quando o usuário adiciona um trator aos favoritos.
+O sistema registra o preço atual do trator.
+O sistema armazena o trator na lista de monitoramento do usuário.
+Detectar Redução de Preço
+O sistema verifica periodicamente os preços dos tratores cadastrados na plataforma.
+O sistema compara o preço atual com o preço previamente registrado.
+Caso o preço atual seja menor que o preço registrado:
+- O sistema reconhece a redução de preço.
+Notificar Usuário
+O sistema destaca o trator na lista de favoritos.
+O sistema envia uma notificação ao usuário contendo informações sobre o trator e o novo preço, podendo ser:
+- E-mail
+- Notificação na plataforma
+O usuário visualiza a notificação.
+O usuário pode acessar o trator para análise.
+
+FLUXO ALTERNATIVO
+Sem alteração de preço
+O sistema não identifica mudança no valor.
+Nenhuma ação é realizada.
+Aumento de preço
+O sistema detecta aumento de valor.
+O sistema não envia notificação (ou apenas atualiza o valor exibido).
+Falha no envio de notificação
+O sistema não consegue enviar o e-mail.
+O sistema registra erro e pode tentar novamente posteriormente.
+
+PRÉ-CONDIÇÕES 
+O usuário deve estar autenticado. 
+O trator deve estar na lista de favoritos.
+O sistema deve possuir registro do preço do trator no momento da inclusão nos favoritos.
+PÓS CONDIÇÕES 
+Usuário notificado sobre redução de preço. 
+Trator destacado para facilitar visualização.
+PONTOS DE EXTENSÃO
+RF06 – Manter Tratores
+RF10 – Gerenciar Favoritos
+ PROTÓTIPOS
+
+Figura 29 - Protótipo “Notificar variação de preço”
+
+Fonte: O autor (2026) 
+
+REQUISITOS NÃO FUNCIONAIS 
+Requisitos de aparência 
+ Interface Intuitiva: O sistema deve apresentar uma interface visual alinhada ao contexto agrícola, utilizando cores associadas ao meio rural, como tons de verde, marrom e amarelo suave. A identidade visual deve transmitir confiança, simplicidade e praticidade, evitando poluição visual e priorizando a clareza das informações essenciais para navegação e negociação de maquinários.
+Estilo Visual Consistente: Todos os elementos da interface, como botões, formulários, menus, abas e cards de anúncios, devem seguir um padrão visual uniforme em toda a plataforma. Componentes interativos devem manter consistência em cor, tipografia, espaçamento e formato, garantindo uma experiência coesa e previsível ao usuário.
+Feedback Visual: O sistema deve fornecer retorno visual imediato para todas as ações realizadas pelo usuário. Operações bem-sucedidas devem exibir mensagens de confirmação claras, enquanto erros devem apresentar alertas objetivos com orientações para correção. Estados de processamento devem ser indicados por elementos visuais como indicadores de carregamento (spinners ou skeleton loading).
+Ícones Significativos: Os ícones utilizados na interface devem padronizados e representativos de suas respectivas funcionalidades, facilitando a compreensão por usuários com diferentes níveis de familiaridade tecnológica. Os ícones devem seguir um padrão visual consistente e apoiar a navegação do sistema. 
+Usabilidade da Interface: O sistema deve garantir boa legibilidade das informações, utilizando tipografia adequada, contraste suficiente entre texto e fundo, e organização visual que facilite a leitura e interpretação dos dados apresentados. 
+
+Requisitos de Usabilidade e Humanidade
+Facilidade de Aprendizagem: O sistema deve ser intuitivo e de fácil compreensão, permitindo que usuários com diferentes níveis de familiaridade digital consigam utilizar suas funcionalidades principais com o mínimo de treinamento. A interface deve utilizar linguagem clara, objetiva e alinhada ao contexto agrícola, evitando o uso de termos técnicos complexos.
+A avaliação deste requisito será realizada por meio de testes com usuários, verificando se conseguem executar tarefas básicas (como buscar e visualizar tratores) sem auxílio externo em um tempo médio aceitável.
+
+Eficiência de Uso: O sistema deve permitir que, após o aprendizado inicial, o usuário execute suas tarefas de forma rápida e eficiente. A navegação deve ser simplificada, com acesso facilitado às principais funcionalidades, como visualização de anúncios, publicação de tratores e gerenciamento de favoritos. As informações devem ser apresentadas de forma organizada e de fácil interpretação.
+A avaliação será feita com base no tempo de execução de tarefas específicas e na quantidade de passos necessários para concluí-las, buscando minimizar interações desnecessárias.
+
+Acessibilidade para Diferentes Perfis de Usuários: O sistema deve ser acessível a usuários com diferentes níveis de experiência tecnológica, garantindo que todos consigam interagir com a plataforma de forma autônoma. A interface deve priorizar simplicidade, clareza e consistência, reduzindo barreiras de uso e facilitando a execução das tarefas essenciais.
+A avaliação será realizada por meio de testes com usuários de diferentes perfis, analisando a taxa de sucesso na execução de tarefas e a necessidade de suporte durante o uso do sistema.
+ ESPECIFICAÇÕES TÉCNICAS 
+Caso de uso 
+Figura 30 - Diagrama de caso de uso
+ 
+Fonte: O autor (2026) 
+
+
+ 
+Sequência do produto 
+
+Figura 31 - Diagrama de sequência "Autenticar Usuário”
+ 
+Fonte: O autor (2026) 
+
+Figura 32 - Diagrama de sequência "Manter Trator”
+ 
+Fonte: O autor (2026) 
+
+Diagrama de classes 
+
+
+Figura 33 - Diagrama de Classe
+ 
+Fonte: O autor (2026) 
+
+Modelo de entidade e relacionamento 
+Figura 34 - Diagrama DER
+ 
+Fonte: O autor (2026)  
+
+Diagrama de componentes 
+Figura 35 - Diagrama de Componentes
+ 
+Fonte: O autor (2026) 
+ 
+  
+
+
+
+REFERÊNCIAS 
+FOOD AND AGRICULTURE ORGANIZATION. Digital technologies in agriculture and
+rural areas – Briefing paper. Rome: FAO, 2019. Disponível em:
+<https://openknowledge.fao.org/handle/20.500.14283/ca4887en>. Acesso em: 11 mar. 2026.
+
+KLERKX, L.; JAKKU, E.; LABARTHE, P. A review of social science on digital agriculture,
+smart farming and agriculture 4.0. NJAS – Wageningen Journal of Life Sciences, v. 90-91, p.
+100315, 2019. Disponível em: <https://doi.org/10.1016/j.njas.2019.100315>. Acesso em: 11
+mar. 2026.
+
+CUPIAŁ, M.; KOWALCZYK, Z. Optimization of Selection of the Machinery Park in
+Sustainable Agriculture. Sustainability, v. 12, n. 4, p. 1380, 2020. Disponível em:
+<https://doi.org/10.3390/su12041380>. Acesso em: 11 mar. 2026.
+
+BINSWANGER, H. P. Agricultural mechanization: a comparative historical perspective. The
+World Bank Research Observer, v. 1, n. 1, p. 27–56, 1986. Disponível em:
+<https://doi.org/10.1093/wbro/1.1.27>. Acesso em: 11 mar. 2026.
+
+DAUM, T. Farmers in the digital age: Challenges and opportunities for digital agricultural
+technologies. Agricultural Systems, v. 196, 103318, 2021. Disponível em:
+<https://doi.org/10.1016/j.agsy.2021.103318>. Acesso em: 11 mar. 2026.
+
+ZHANG, Y. et al. Does Internet use promote the adoption of agricultural technology?
+Evidence from 1,449 farm households in 14 Chinese provinces. Journal of Integrative
+Agriculture, v. 21, n. 1, p. 282-292, 2022. Disponível em:
+<https://doi.org/10.1016/S2095-3119(21)63750-4>. Acesso em: 11 mar. 2026.
+
+AGROFY. Máquinas agrícolas à venda. Disponível em: https://www.agrofy.com.br. Acesso
+em: 11 mar. 2026.
+
+MF RURAL. Máquinas agrícolas à venda. Disponível em: https://www.mfrural.com.br.
+Acesso em: 11 mar. 2026.

@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16
+    container_name: uaishop-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: uaishop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: uaishop
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uaishop -d uaishop"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Sem "ports": o Postgres só existe na rede interna do Docker.
+
+  web:
+    build: .
+    container_name: uaishop-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "${EXTRA_BIND_IP:-127.0.0.1}:3000:3000"
+    environment:
+      DATABASE_URL: postgresql://uaishop:${POSTGRES_PASSWORD}@db:5432/uaishop
+      JWT_SECRET: ${JWT_SECRET}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      SITE_ACCESS: ${SITE_ACCESS:-dev}
+      DEV_ACCESS_KEY: ${DEV_ACCESS_KEY:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_FROM_EMAIL: ${BREVO_FROM_EMAIL:-}
+      BREVO_FROM_NAME: ${BREVO_FROM_NAME:-UaiShop}
+      UPLOAD_DIR: /app/data/uploads
+      NODE_OPTIONS: --max-old-space-size=3072
+    volumes:
+      - uploads:/app/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  uploads:

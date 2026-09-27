@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String     @id @default(cuid())
+  nome        String
+  sobrenome   String     @default("")
+  cpf         String?    @unique
+  cnpj        String?    @unique
+  email       String     @unique
+  telefone    String
+  senha_hash  String
+  foto_perfil String?
+  is_admin    Boolean    @default(false)
+  is_active   Boolean    @default(true)
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+  favorites   Favorite[]
+  tractors    Tractor[]
+  notifications Notification[]
+  passwordResets PasswordResetToken[]
+}
+
+model Estado {
+  uf      String   @id
+  nome    String
+  cidades Cidade[]
+}
+
+model Cidade {
+  id        String    @id @default(cuid())
+  nome      String
+  estado_uf String
+  estado    Estado    @relation(fields: [estado_uf], references: [uf])
+  tractors  Tractor[]
+
+  @@unique([nome, estado_uf])
+}
+
+model Pais {
+  id      String      @id @default(cuid())
+  nome    String      @unique
+  brands  BrandPais[]
+  models  Model[]
+}
+
+model TipoServico {
+  id       String    @id @default(cuid())
+  nome     String    @unique
+  tractors Tractor[]
+}
+
+model Brand {
+  id         String      @id @default(cuid())
+  nome       String      @unique
+  logo_url   String?
+  is_active  Boolean     @default(true)
+  created_at DateTime    @default(now())
+  updated_at DateTime    @updatedAt
+  models     Model[]
+  paises     BrandPais[]
+}
+
+model BrandPais {
+  brand_id String
+  pais_id  String
+  brand    Brand @relation(fields: [brand_id], references: [id], onDelete: Cascade)
+  pais     Pais  @relation(fields: [pais_id], references: [id])
+
+  @@id([brand_id, pais_id])
+}
+
+model Model {
+  id           String    @id @default(cuid())
+  brand_id     String
+  pais_id      String
+  nome         String
+  ano          Int
+  potencia     Float
+  tracao       String
+  transmissao  String
+  combustivel  String
+  is_active    Boolean   @default(true)
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  brand        Brand     @relation(fields: [brand_id], references: [id])
+  pais         Pais      @relation(fields: [pais_id], references: [id])
+  tractors     Tractor[]
+
+  @@unique([brand_id, nome])
+}
+
+model Tractor {
+  id                   String         @id @default(cuid())
+  user_id              String
+  model_id             String
+  cidade_id            String
+  tipo_servico_id      String
+  titulo               String
+  preco                Float
+  horas_uso            Int
+  ano_fabricacao       Int?
+  descricao            String
+  historico_manutencao String?
+  is_active            Boolean        @default(true)
+  created_at           DateTime       @default(now())
+  updated_at           DateTime       @updatedAt
+  favorites            Favorite[]
+  notifications        Notification[]
+  model                Model          @relation(fields: [model_id], references: [id])
+  user                 User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  cidade               Cidade         @relation(fields: [cidade_id], references: [id])
+  tipo_servico         TipoServico    @relation(fields: [tipo_servico_id], references: [id])
+  images               TractorImage[]
+  videos               TractorVideo[]
+}
+
+model TractorImage {
+  id           String   @id @default(cuid())
+  tractor_id   String
+  image_url    String
+  content_hash String   @unique
+  tipo         String   @default("anuncio")
+  created_at   DateTime @default(now())
+  tractor      Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+
+  @@index([tractor_id, tipo])
+}
+
+model TractorVideo {
+  id         String   @id @default(cuid())
+  tractor_id String
+  video_url  String
+  tipo       String   @default("anuncio")
+  created_at DateTime @default(now())
+  tractor    Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+
+  @@index([tractor_id, tipo])
+}
+
+model Favorite {
+  id               String   @id @default(cuid())
+  user_id          String
+  tractor_id       String
+  preco_no_momento Float
+  created_at       DateTime @default(now())
+  tractor          Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, tractor_id])
+}
+
+model Notification {
+  id             String   @id @default(cuid())
+  user_id        String
+  tractor_id     String
+  tipo           String   @default("queda_preco")
+  titulo         String
+  mensagem       String
+  preco_anterior Float
+  preco_novo     Float
+  lida           Boolean  @default(false)
+  email_enviado  Boolean  @default(false)
+  created_at     DateTime @default(now())
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tractor        Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, lida, created_at])
+}
+
+model PasswordResetToken {
+  id          String   @id @default(cuid())
+  user_id     String
+  token_hash  String   @unique
+  expires_at  DateTime
+  used        Boolean  @default(false)
+  verified    Boolean  @default(false)
+  tentativas  Int      @default(0)
+  created_at  DateTime @default(now())
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  email      String
+  ip         String
+  sucesso    Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  @@index([email, created_at])
+  @@index([ip, created_at])
+}
+
+model MonitoramentoPreco {
+  id          String   @id @default("unico")
+  last_run_at DateTime @default(now())
+}

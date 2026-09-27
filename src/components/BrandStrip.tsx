@@ -5,7 +5,7 @@ export function BrandStrip({
   items,
   size = "md",
 }: {
-  items: { nome: string; href: string; active?: boolean }[];
+  items: { nome: string; href: string; active?: boolean; logo_url?: string | null }[];
   size?: "md" | "lg";
 }) {
   const large = size === "lg";
@@ -37,7 +37,7 @@ export function BrandStrip({
                   : "border-earth-200"
               }`}
             >
-              <BrandLogo nome={item.nome} className="h-full w-full object-contain" />
+              <BrandLogo nome={item.nome} src={item.logo_url} className="h-full w-full object-contain" />
             </span>
             <span
               className={`font-bold uppercase leading-tight tracking-wide text-earth-800 ${

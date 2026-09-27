@@ -7,7 +7,7 @@ import {
   toggleBrandStatus,
   deleteBrand,
 } from "@/app/actions/brand";
-import { Pencil, Power, Tag, Trash2 } from "lucide-react";
+import { ImagePlus, Pencil, Power, Tag, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PageCard } from "@/components/PageHeader";
@@ -17,9 +17,12 @@ type Pais = { id: string; nome: string };
 type Marca = {
   id: string;
   nome: string;
+  logo_url: string | null;
   is_active: boolean;
   paises: { pais_id: string; pais: Pais }[];
 };
+
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 const btnPrimary =
   "inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-800 disabled:opacity-70 lg:flex-none";
@@ -39,14 +42,29 @@ export default function MarcasClient({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [paisIds, setPaisIds] = useState<string[]>([]);
+  const [currentLogo, setCurrentLogo] = useState<string | null>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function clearLogoPreview(next: string | null) {
+    setLogoPreview((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return next;
+    });
+  }
 
   function handleEdit(marca: Marca) {
     setEditingId(marca.id);
     setNome(marca.nome);
     setPaisIds(marca.paises.map((p) => p.pais_id));
+    setCurrentLogo(marca.logo_url);
+    setLogoFile(null);
+    clearLogoPreview(null);
+    setRemoveLogo(false);
     setError(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -55,7 +73,29 @@ export default function MarcasClient({
     setEditingId(null);
     setNome("");
     setPaisIds([]);
+    setCurrentLogo(null);
+    setLogoFile(null);
+    clearLogoPreview(null);
+    setRemoveLogo(false);
     setError(null);
+  }
+
+  function handleLogoChange(file: File | undefined) {
+    if (!file) return;
+    if (file.size > MAX_LOGO_BYTES) {
+      setError("A imagem deve ter no máximo 2 MB.");
+      return;
+    }
+    setError(null);
+    setLogoFile(file);
+    setRemoveLogo(false);
+    clearLogoPreview(URL.createObjectURL(file));
+  }
+
+  function handleRemoveLogo() {
+    setLogoFile(null);
+    clearLogoPreview(null);
+    setRemoveLogo(true);
   }
 
   function togglePais(id: string) {
@@ -72,6 +112,8 @@ export default function MarcasClient({
     const formData = new FormData();
     formData.append("nome", nome);
     paisIds.forEach((id) => formData.append("pais_id", id));
+    if (logoFile) formData.append("logo", logoFile);
+    if (removeLogo) formData.append("remove_logo", "true");
 
     const result = editingId
       ? await updateBrand(editingId, formData)
@@ -137,6 +179,43 @@ export default function MarcasClient({
             />
           </div>
           <div>
+            <p className={storeLabelClass}>Imagem</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-earth-100 bg-earth-50">
+                {logoPreview ? (
+                  <img src={logoPreview} alt="" className="h-12 w-12 object-contain" />
+                ) : (
+                  <BrandLogo
+                    nome={nome || "Marca"}
+                    src={removeLogo ? null : currentLogo}
+                    className="h-12 w-12"
+                  />
+                )}
+              </div>
+              <div className="flex flex-col items-start gap-2">
+                <label className={`${btnGhost} cursor-pointer`}>
+                  <ImagePlus className="mr-1.5 h-4 w-4" />
+                  {editingId ? "Trocar imagem" : "Enviar imagem"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="sr-only"
+                    onChange={(e) => {
+                      handleLogoChange(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {(logoPreview || (currentLogo && !removeLogo)) && (
+                  <button type="button" onClick={handleRemoveLogo} className={btnGhost}>
+                    Remover imagem
+                  </button>
+                )}
+                <p className="text-xs text-earth-500">JPG, PNG, WEBP ou GIF. Até 2 MB.</p>
+              </div>
+            </div>
+          </div>
+          <div>
             <p className={storeLabelClass}>Países de origem</p>
             <div className="flex flex-wrap gap-2">
               {paises.map((pais) => {
@@ -194,7 +273,7 @@ export default function MarcasClient({
             >
               <div className="flex min-w-0 flex-grow items-center gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-earth-100 bg-earth-50">
-                  <BrandLogo nome={marca.nome} className="h-10 w-10" />
+                  <BrandLogo nome={marca.nome} src={marca.logo_url} className="h-10 w-10" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

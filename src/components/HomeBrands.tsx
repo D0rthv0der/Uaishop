@@ -4,7 +4,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 export function HomeBrands({
   items,
 }: {
-  items: { nome: string; href: string }[];
+  items: { nome: string; href: string; logo_url?: string | null }[];
 }) {
   if (items.length === 0) return null;
 
@@ -18,7 +18,7 @@ export function HomeBrands({
             href={item.href}
             className="flex flex-col items-center gap-3 text-center"
           >
-            <BrandLogo nome={item.nome} className="h-14 w-28" />
+            <BrandLogo nome={item.nome} src={item.logo_url} className="h-14 w-28" />
             <span className="text-xs font-extrabold tracking-wide text-earth-900 uppercase sm:text-sm">
               {item.nome}
             </span>

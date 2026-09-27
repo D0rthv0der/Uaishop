@@ -1,14 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
 import { sendMail } from "@/lib/mailer";
+import { formatBRL } from "@/lib/money";
 
 export const PRICE_MONITOR_INTERVAL_MS = 5 * 60 * 1000;
-
-const money = (n: number) =>
-  new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(n);
 
 async function sendPriceDropEmail(params: {
   email: string;
@@ -34,9 +29,9 @@ async function sendPriceDropEmail(params: {
               O trator favoritado <strong>${params.titulo}</strong> teve o preço reduzido.
             </p>
             <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Antes</p>
-            <p style="margin:0 0 12px;color:#78716c;font-size:16px;"><s>${money(params.oldPrice)}</s></p>
+            <p style="margin:0 0 12px;color:#78716c;font-size:16px;"><s>${formatBRL(params.oldPrice)}</s></p>
             <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Novo valor</p>
-            <p style="margin:0 0 24px;color:#15803d;font-size:24px;font-weight:800;">${money(params.newPrice)}</p>
+            <p style="margin:0 0 24px;color:#15803d;font-size:24px;font-weight:800;">${formatBRL(params.newPrice)}</p>
             <p>
               <a href="${appUrl}/anuncios/${params.tractorId}" style="background:#15803d;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:700;">
                 Ver anúncio
@@ -107,7 +102,7 @@ async function upsertPriceDropNotification(params: {
       tractor_id: params.tractorId,
       tipo: "queda_preco",
       titulo: `Queda de preço: ${params.titulo}`,
-      mensagem: `O trator ${params.titulo} saiu de ${money(params.oldPrice)} para ${money(params.newPrice)}.`,
+      mensagem: `O trator ${params.titulo} saiu de ${formatBRL(params.oldPrice)} para ${formatBRL(params.newPrice)}.`,
       preco_anterior: params.oldPrice,
       preco_novo: params.newPrice,
       email_enviado: emailEnviado,

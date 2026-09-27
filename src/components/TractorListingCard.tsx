@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Clock, Heart, MapPin } from "lucide-react";
 import { listingYear } from "@/lib/listingYear";
 import { priceDropHighlight } from "@/lib/listingHighlights";
+import { formatBRL } from "@/lib/money";
 
 export type ListingTractor = {
   id: string;
@@ -22,13 +23,6 @@ export type ListingTractor = {
     brand: { nome: string };
   };
 };
-
-function money(value: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value);
-}
 
 export function TractorListingCard({
   tractor,
@@ -87,11 +81,11 @@ export function TractorListingCard({
           ) : null}
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <p className="text-lg font-black leading-none text-primary-700 sm:text-2xl">
-              {money(tractor.preco)}
+              {formatBRL(tractor.preco)}
             </p>
             {dropped ? (
               <p className="text-sm text-earth-400 line-through">
-                {money(tractor.precoAnterior!)}
+                {formatBRL(tractor.precoAnterior!)}
               </p>
             ) : null}
           </div>

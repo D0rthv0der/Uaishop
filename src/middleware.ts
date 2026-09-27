@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { jwtVerify } from "jose";
+import { ADMIN_HOME, isAdminPage } from "@/lib/adminGate";
 import {
   canViewSite,
   DEV_ACCESS_COOKIE,
@@ -44,7 +46,21 @@ function maintenancePage() {
   );
 }
 
-export function middleware(request: NextRequest) {
+async function requestIsAdmin(request: NextRequest) {
+  const token = request.cookies.get("session")?.value;
+  if (!token) return false;
+  try {
+    const secret = process.env.JWT_SECRET || "uaishop-secret-key-12345";
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
+      algorithms: ["HS256"],
+    });
+    return payload.isAdmin === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const ticket = request.cookies.get("password_reset")?.value;
 
@@ -77,6 +93,10 @@ export function middleware(request: NextRequest) {
       secure: request.nextUrl.protocol === "https:",
     });
     return response;
+  }
+
+  if ((await requestIsAdmin(request)) && !isAdminPage(pathname)) {
+    return NextResponse.redirect(new URL(ADMIN_HOME, request.url));
   }
 
   return NextResponse.next();

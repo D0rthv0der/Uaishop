@@ -4,7 +4,7 @@ import { useState } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
 import { updateTractor } from "@/app/actions/tractor";
 import { postFormData } from "@/lib/publishClient";
-import { MAX_VIDEO_BYTES } from "@/lib/video";
+import { validateVideoFile } from "@/lib/video";
 import { useRouter } from "next/navigation";
 import LocationFields from "@/components/LocationFields";
 import VideoFields from "@/components/VideoFields";
@@ -89,10 +89,13 @@ export default function EditTractorForm({
     const videoFile = formData.get("video");
     formData.delete("video");
 
-    if (videoFile instanceof File && videoFile.size > MAX_VIDEO_BYTES) {
-      setError("O vídeo pode ter no máximo 60 MB.");
-      setLoading(false);
-      return;
+    if (videoFile instanceof File && videoFile.size > 0) {
+      const videoCheck = validateVideoFile(videoFile);
+      if ("error" in videoCheck) {
+        setError(videoCheck.error);
+        setLoading(false);
+        return;
+      }
     }
 
     try {

@@ -12,5 +12,4 @@ Documentação
 *.md
 .cursor
 canvases
-import_excel.js
 scripts

@@ -199,8 +199,8 @@ async function main() {
             descricao: s.descricao,
             images: {
               create: [
-                { image_url: "/window.svg", content_hash: `seed:${crypto.randomUUID()}:1` },
-                { image_url: "/file.svg", content_hash: `seed:${crypto.randomUUID()}:2` },
+                { image_url: "/images/hero-1.png", content_hash: `seed:${crypto.randomUUID()}:1` },
+                { image_url: "/images/hero-3.png", content_hash: `seed:${crypto.randomUUID()}:2` },
               ],
             },
           },

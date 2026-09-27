@@ -9,7 +9,7 @@ import { LegalModal } from "@/components/LegalModal";
 import { PasswordField } from "@/components/PasswordField";
 import { PhoneField } from "@/components/PhoneField";
 import { AuthShowcase } from "@/components/AuthShowcase";
-import { phoneDigits, splitPersonName } from "@/lib/validations";
+import { MIN_PASSWORD_LENGTH, phoneDigits, splitPersonName } from "@/lib/validations";
 
 const DRAFT_KEY = "uaishop-register-draft";
 
@@ -79,6 +79,12 @@ export default function RegisterPage() {
 
     if (senha !== confirmacao) {
       setError("As senhas não coincidem.");
+      setLoading(false);
+      return;
+    }
+
+    if (senha.length < MIN_PASSWORD_LENGTH) {
+      setError(`A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
       setLoading(false);
       return;
     }
@@ -234,7 +240,9 @@ export default function RegisterPage() {
                 name="senha"
                 label="Senha *"
                 required
-                placeholder="••••••••"
+                minLength={MIN_PASSWORD_LENGTH}
+                title={`A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`}
+                placeholder={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`}
                 className={`${fieldClass} pr-12`}
               />
 
@@ -243,6 +251,8 @@ export default function RegisterPage() {
                 name="confirmacao"
                 label="Confirmar senha *"
                 required
+                minLength={MIN_PASSWORD_LENGTH}
+                title={`A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`}
                 placeholder="••••••••"
                 className={`${fieldClass} pr-12`}
               />

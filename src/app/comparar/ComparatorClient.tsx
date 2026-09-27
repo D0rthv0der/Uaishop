@@ -11,6 +11,7 @@ import {
   type CompareRank,
   type CompareTractor,
 } from "@/lib/compareTractors";
+import { formatBRL } from "@/lib/money";
 
 export default function ComparatorClient({
   tractors,
@@ -85,11 +86,7 @@ export default function ComparatorClient({
     },
     {
       label: "Preço",
-      value: (tractor: CompareTractor) =>
-        new Intl.NumberFormat("pt-BR", {
-          style: "currency",
-          currency: "BRL",
-        }).format(tractor.preco),
+      value: (tractor: CompareTractor) => formatBRL(tractor.preco),
       rank: (tractor: CompareTractor) =>
         rankCompareValue(precoValues, tractor.preco, true, selectedTractors.length),
       emphasize: true,
@@ -277,7 +274,7 @@ export default function ComparatorClient({
                 <div className="text-xs text-earth-400 font-bold uppercase tracking-wider mb-1">{tractor.model.brand.nome}</div>
                 <div className="font-bold text-earth-900 text-lg mb-2 truncate">{tractor.titulo}</div>
                 <div className="text-primary-700 font-black">
-                  {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(tractor.preco)}
+                  {formatBRL(tractor.preco)}
                 </div>
               </div>
             </div>

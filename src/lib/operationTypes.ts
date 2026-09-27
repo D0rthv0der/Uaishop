@@ -25,7 +25,7 @@ const ORDER_RANK = new Map(
   OPERATION_TYPE_ORDER.map((nome, index) => [normalize(nome), index])
 );
 
-export function isHarvestOperation(nome: string) {
+function isHarvestOperation(nome: string) {
   return normalize(nome).includes("colheita");
 }
 

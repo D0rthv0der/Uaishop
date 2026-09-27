@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LogOut, Menu, User, UserPlus, X } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
+import { ADMIN_HOME } from "@/lib/adminGate";
 import { LogoMark } from "@/components/LogoMark";
 import { UserAvatar } from "@/components/UserAvatar";
 
@@ -73,13 +74,20 @@ export function SiteHeader({ session }: { session: SiteSession }) {
     };
   }, [open]);
 
+  const admin = Boolean(session?.isAdmin);
   const anunciarHref = session ? "/anuncios/novo" : "/auth/register";
-  const toolLinks = [
-    { href: "/anuncios", label: "Meus tratores", active: pathname === "/anuncios" },
-    { href: "/favoritos", label: "Favoritos", active: pathname.startsWith("/favoritos") },
-    { href: "/comparar", label: "Comparar", active: pathname.startsWith("/comparar") },
-    { href: "/apoio-decisao", label: "Qual trator comprar", active: pathname.startsWith("/apoio-decisao") },
-  ];
+  const toolLinks = admin
+    ? [
+        { href: "/admin/marcas", label: "Marcas", active: pathname.startsWith("/admin/marcas") },
+        { href: "/admin/modelos", label: "Modelos", active: pathname.startsWith("/admin/modelos") },
+      ]
+    : [
+        { href: "/tratores", label: "Tratores", active: pathname.startsWith("/tratores") },
+        { href: "/anuncios", label: "Meus tratores", active: pathname === "/anuncios" },
+        { href: "/favoritos", label: "Favoritos", active: pathname.startsWith("/favoritos") },
+        { href: "/comparar", label: "Comparar", active: pathname.startsWith("/comparar") },
+        { href: "/apoio-decisao", label: "Qual trator comprar", active: pathname.startsWith("/apoio-decisao") },
+      ];
 
   function navClass(active: boolean) {
     return `rounded-lg px-2.5 py-2 text-sm font-bold whitespace-nowrap ${
@@ -92,7 +100,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
   return (
     <header className="sticky top-0 z-40 border-b border-earth-200 bg-white pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:h-16 sm:gap-4 sm:px-6">
-        <Link href="/" className="flex min-w-0 items-center gap-2" title="UaiShop">
+        <Link href={admin ? ADMIN_HOME : "/"} className="flex min-w-0 items-center gap-2" title="UaiShop">
           <LogoMark size={32} />
           <span className="truncate text-lg font-black tracking-tight text-primary-700 sm:text-xl">
             UaiShop
@@ -100,9 +108,11 @@ export function SiteHeader({ session }: { session: SiteSession }) {
         </Link>
 
         <nav className="hidden min-w-0 items-center gap-0.5 overflow-x-auto lg:flex">
-          <Link href={anunciarHref} className={navClass(pathname.startsWith("/anuncios/novo"))}>
-            Anunciar
-          </Link>
+          {!admin && (
+            <Link href={anunciarHref} className={navClass(pathname.startsWith("/anuncios/novo"))}>
+              Anunciar
+            </Link>
+          )}
           {toolLinks.map((link) => (
             <Link
               key={link.href}
@@ -140,19 +150,11 @@ export function SiteHeader({ session }: { session: SiteSession }) {
                   role="menu"
                   className="absolute right-0 mt-2 w-56 rounded-xl border border-earth-200 bg-white py-2 shadow-lg"
                 >
-                  {session.isAdmin && (
-                    <>
-                      <Link href="/admin/marcas" className="block px-4 py-2.5 text-sm font-medium text-earth-700 hover:bg-earth-50">
-                        Admin (Marcas)
-                      </Link>
-                      <Link href="/admin/modelos" className="block px-4 py-2.5 text-sm font-medium text-earth-700 hover:bg-earth-50">
-                        Admin (Modelos)
-                      </Link>
-                    </>
+                  {!admin && (
+                    <Link href="/perfil" className="block px-4 py-2.5 text-sm font-medium text-earth-700 hover:bg-earth-50">
+                      Perfil
+                    </Link>
                   )}
-                  <Link href="/perfil" className="block px-4 py-2.5 text-sm font-medium text-earth-700 hover:bg-earth-50">
-                    Perfil
-                  </Link>
                   <form action={logoutAction}>
                     <button
                       type="submit"
@@ -220,12 +222,14 @@ export function SiteHeader({ session }: { session: SiteSession }) {
         </div>
 
         <div className="ml-auto flex items-center gap-1 lg:hidden">
-          <Link
-            href={anunciarHref}
-            className="rounded-lg bg-primary-700 px-2.5 py-2 text-xs font-bold text-white hover:bg-primary-800 sm:px-3 sm:text-sm"
-          >
-            Anunciar
-          </Link>
+          {!admin && (
+            <Link
+              href={anunciarHref}
+              className="rounded-lg bg-primary-700 px-2.5 py-2 text-xs font-bold text-white hover:bg-primary-800 sm:px-3 sm:text-sm"
+            >
+              Anunciar
+            </Link>
+          )}
           <button
             type="button"
             className="flex h-11 w-11 items-center justify-center rounded-lg text-earth-700 hover:bg-earth-50"
@@ -258,7 +262,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {session && (
+            {session && !admin && (
               <Link
                 href="/perfil"
                 className="flex items-center gap-3 border-b border-earth-100 px-4 py-3"
@@ -275,9 +279,11 @@ export function SiteHeader({ session }: { session: SiteSession }) {
               </Link>
             )}
             <nav className="flex flex-col gap-1 overflow-y-auto p-3">
-              <Link href={anunciarHref} className="rounded-lg px-4 py-3 font-bold text-earth-800 hover:bg-earth-50">
-                Anunciar
-              </Link>
+              {!admin && (
+                <Link href={anunciarHref} className="rounded-lg px-4 py-3 font-bold text-earth-800 hover:bg-earth-50">
+                  Anunciar
+                </Link>
+              )}
               {toolLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -289,16 +295,6 @@ export function SiteHeader({ session }: { session: SiteSession }) {
               ))}
               {session ? (
                 <>
-                  {session.isAdmin && (
-                    <>
-                      <Link href="/admin/marcas" className="rounded-lg px-4 py-3 font-medium text-earth-700 hover:bg-earth-50">
-                        Admin (Marcas)
-                      </Link>
-                      <Link href="/admin/modelos" className="rounded-lg px-4 py-3 font-medium text-earth-700 hover:bg-earth-50">
-                        Admin (Modelos)
-                      </Link>
-                    </>
-                  )}
                   <form action={logoutAction}>
                     <button
                       type="submit"

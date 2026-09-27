@@ -59,6 +59,7 @@ model TipoServico {
 model Brand {
   id         String      @id @default(cuid())
   nome       String      @unique
+  logo_url   String?
   is_active  Boolean     @default(true)
   created_at DateTime    @default(now())
   updated_at DateTime    @updatedAt
@@ -183,6 +184,17 @@ model PasswordResetToken {
   tentativas  Int      @default(0)
   created_at  DateTime @default(now())
   user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  email      String
+  ip         String
+  sucesso    Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  @@index([email, created_at])
+  @@index([ip, created_at])
 }
 
 model MonitoramentoPreco {

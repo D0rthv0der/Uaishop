@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import ModelosClient from "./ModelosClient";
-import { PageHeader, PageShell } from "@/components/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import Link from "next/link";
 
 export default async function AdminModelosPage() {
   const [marcas, modelos, paises] = await Promise.all([
@@ -18,21 +17,15 @@ export default async function AdminModelosPage() {
   ]);
 
   return (
-    <PageShell>
-      <Breadcrumb items={[{ href: "/", label: "Início" }, { label: "Modelos" }]} />
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <Breadcrumb
+        items={[{ href: "/admin/marcas", label: "Marcas" }, { label: "Modelos" }]}
+      />
       <PageHeader
         title="Modelos"
-        description="Cadastre os modelos de cada marca."
-        actions={
-          <Link
-            href="/admin/marcas"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-earth-300 bg-white px-5 py-2.5 text-center text-sm font-bold text-earth-700 hover:bg-earth-50"
-          >
-            Ver marcas
-          </Link>
-        }
+        description="Cadastre, edite e desative os modelos de cada marca."
       />
       <ModelosClient marcas={marcas} modelos={modelos} paises={paises} />
-    </PageShell>
+    </div>
   );
 }

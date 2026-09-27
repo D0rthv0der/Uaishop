@@ -198,7 +198,6 @@ export async function createTractor(
       horas_uso,
       ano_fabricacao,
       descricao,
-      historico_manutencao: null,
     },
   });
 
@@ -312,7 +311,6 @@ export async function updateTractor(
       cidade_id: local.cidade.id,
       tipo_servico_id,
       descricao,
-      historico_manutencao: null,
     },
   });
 

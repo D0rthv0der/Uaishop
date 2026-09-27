@@ -48,7 +48,7 @@ export default async function Home({
     prisma.brand.findMany({
       where: { is_active: true },
       orderBy: { nome: "asc" },
-      select: { nome: true },
+      select: { nome: true, logo_url: true },
     }),
     prisma.tipoServico.findMany({
       orderBy: { nome: "asc" },
@@ -58,13 +58,11 @@ export default async function Home({
       where: { is_active: true },
       include: listingInclude,
       orderBy: [{ favorites: { _count: "desc" } }, { created_at: "desc" }],
-      take: 4,
     }),
     prisma.tractor.findMany({
       where: { is_active: true },
       include: listingInclude,
       orderBy: [{ created_at: "desc" }, { id: "desc" }],
-      take: 12,
     }),
     session
       ? prisma.favorite.findMany({
@@ -101,10 +99,9 @@ export default async function Home({
     };
   }
 
-  const emAltaIds = new Set(emAlta.map((tractor) => tractor.id));
-  const outros = recentes
-    .filter((tractor) => !emAltaIds.has(tractor.id))
-    .slice(0, 4);
+  const destaque = emAlta.slice(0, 12);
+  const destaqueIds = new Set(destaque.map((tractor) => tractor.id));
+  const outros = recentes.filter((tractor) => !destaqueIds.has(tractor.id));
   const favoriteIds = favoriteRows.map((row) => row.tractor_id);
   const isAuthenticated = Boolean(session);
 
@@ -115,7 +112,7 @@ export default async function Home({
       <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:space-y-14 sm:px-6 sm:py-16">
         <OperationTypeCards servicos={sortTipoServicos(servicos)} />
 
-        {emAlta.length === 0 ? (
+        {destaque.length === 0 ? (
           <section className="rounded-xl border border-earth-200 bg-white px-6 py-16 text-center">
             <p className="font-bold text-earth-900">Nenhum trator anunciado ainda.</p>
             <Link
@@ -127,11 +124,16 @@ export default async function Home({
           </section>
         ) : (
           <section>
-            <h2 className="mb-6 text-xl font-extrabold text-earth-900 sm:text-2xl">
-              Em alta na UaiShop
-            </h2>
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="text-xl font-extrabold text-earth-900 sm:text-2xl">
+                Em alta na UaiShop
+              </h2>
+              <Link href="/tratores" className="shrink-0 text-sm font-bold text-primary-700 hover:text-primary-800">
+                Ver todos os tratores
+              </Link>
+            </div>
             <HomeListingGrid
-              items={emAlta.map(toCard)}
+              items={destaque.map(toCard)}
               favoriteIds={favoriteIds}
               isAuthenticated={isAuthenticated}
             />
@@ -140,9 +142,14 @@ export default async function Home({
 
         {outros.length > 0 ? (
           <section>
-            <h2 className="mb-6 text-xl font-extrabold text-earth-900 sm:text-2xl">
-              Outros anúncios
-            </h2>
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="text-xl font-extrabold text-earth-900 sm:text-2xl">
+                Outros anúncios
+              </h2>
+              <Link href="/tratores" className="shrink-0 text-sm font-bold text-primary-700 hover:text-primary-800">
+                Ver todos os tratores
+              </Link>
+            </div>
             <HomeListingGrid
               items={outros.map(toCard)}
               favoriteIds={favoriteIds}
@@ -154,6 +161,7 @@ export default async function Home({
         <HomeBrands
           items={sortHomeBrands(marcas).map((marca) => ({
             nome: marca.nome,
+            logo_url: marca.logo_url,
             href: `/tratores?marca=${encodeURIComponent(marca.nome)}`,
           }))}
         />

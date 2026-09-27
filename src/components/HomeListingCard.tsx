@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { listingYear } from "@/lib/listingYear";
 import { priceDropHighlight } from "@/lib/listingHighlights";
+import { formatBRL } from "@/lib/money";
 
 export type HomeListing = {
   id: string;
@@ -21,19 +22,6 @@ export type HomeListing = {
   ano_fabricacao?: number | null;
 };
 
-function listingPhoto(url?: string) {
-  if (!url) return null;
-  if (url.endsWith("/window.svg") || url.endsWith("window.svg")) return null;
-  return url;
-}
-
-function money(value: number) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value);
-}
-
 export function HomeListingCard({
   tractor,
   isFavorite,
@@ -45,7 +33,7 @@ export function HomeListingCard({
 }) {
   const year = listingYear(tractor);
   const title = `${tractor.model.brand.nome} · ${tractor.model.nome} · Ano ${year}`;
-  const photo = listingPhoto(tractor.images[0]?.image_url);
+  const photo = tractor.images[0]?.image_url;
   const { dropped, discount } = priceDropHighlight(tractor.preco, tractor.precoAnterior);
 
   return (
@@ -100,11 +88,11 @@ export function HomeListingCard({
           <p className="mt-0.5 text-sm text-earth-500">{tractor.tipo_servico}</p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <p className="text-base font-extrabold text-earth-900 sm:text-lg">
-              {money(tractor.preco)}
+              {formatBRL(tractor.preco)}
             </p>
             {dropped ? (
               <p className="text-sm text-earth-400 line-through">
-                {money(tractor.precoAnterior!)}
+                {formatBRL(tractor.precoAnterior!)}
               </p>
             ) : null}
           </div>

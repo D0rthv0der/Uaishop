@@ -107,3 +107,9 @@ export function isValidEmail(email: string) {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 }
+
+export const MIN_PASSWORD_LENGTH = 6;
+
+export function isValidPassword(senha: string) {
+  return (senha || "").length >= MIN_PASSWORD_LENGTH;
+}

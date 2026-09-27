@@ -9,7 +9,7 @@ PR: https://github.com/D0rthv0der/Uaishop/pull/13
 - Comparação de anúncios (destaque visual do pior valor: preço maior e mais horas de uso).
 - Favoritos, com alerta de queda de preço por e-mail (quando o Resend estiver configurado).
 - Questionário de Apoio à Decisão, passo a passo, para recomendar tratores.
-- Sidebar retrátil. **Sair** na base do menu. Perfil ao lado de Publicar anúncio. Fora da sessão: Entrar / Criar conta no catálogo.
+- Cabeçalho do site com conta e **Sair**. Fora da sessão: Entrar / Criar conta. O administrador vê somente Marcas e Modelos.
 
 ## Anúncios (DERS)
 
@@ -25,9 +25,8 @@ PR: https://github.com/D0rthv0der/Uaishop/pull/13
 
 ## Fotos do anúncio
 
-- **Validação de conteúdo:** a foto precisa parecer um trator ou máquina agrícola. Imagem de carro, pessoa, meme etc. é recusada.
 - **Foto única:** a mesma imagem não pode ser reutilizada em outro anúncio (nem repetida no mesmo formulário), para evitar anúncio duplicado. Renomear o arquivo não engana o sistema.
-- A checagem roda no servidor. A primeira verificação do dia pode demorar alguns segundos (carrega o modelo de visão).
+- A checagem roda no servidor, pelo conteúdo do arquivo.
 
 ## Como testar
 

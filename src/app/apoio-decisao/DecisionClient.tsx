@@ -15,6 +15,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { OPERATION_TYPE_ORDER, sortTipoServicos } from "@/lib/operationTypes";
+import { formatBRL } from "@/lib/money";
 import {
   recommendTractors,
   type DecisionAnswers,
@@ -258,10 +259,7 @@ export default function DecisionClient({
                     {tractor.titulo}
                   </h3>
                   <div className="text-xl font-extrabold text-primary-700 mb-3">
-                    {new Intl.NumberFormat("pt-BR", {
-                      style: "currency",
-                      currency: "BRL",
-                    }).format(tractor.preco)}
+                    {formatBRL(tractor.preco)}
                   </div>
                   <div className="text-sm text-earth-600 mb-5 flex-grow space-y-1">
                     <p>

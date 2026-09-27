@@ -17,7 +17,7 @@ const filterLabelClass =
   "mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-earth-800";
 
 type FilterOptions = {
-  marcas: string[];
+  marcas: { nome: string; logo_url?: string | null }[];
   tracoes: string[];
   transmissoes: string[];
   combustiveis: string[];
@@ -58,8 +58,8 @@ function FilterFields({
         <select name="marca" defaultValue={searchParams.get("marca") || ""} className={storeFieldClass}>
           <option value="">Todas</option>
           {filterOptions.marcas.map((marca) => (
-            <option key={marca} value={marca}>
-              {marca}
+            <option key={marca.nome} value={marca.nome}>
+              {marca.nome}
             </option>
           ))}
         </select>
@@ -447,10 +447,11 @@ export default function CatalogClient({
         </form>
         <div className="mt-4">
           <BrandStrip
-            items={filterOptions.marcas.map((nome) => ({
-              nome,
-              href: catalogHref({ marca: activeMarca === nome ? null : nome }),
-              active: activeMarca === nome,
+            items={filterOptions.marcas.map((marca) => ({
+              nome: marca.nome,
+              logo_url: marca.logo_url,
+              href: catalogHref({ marca: activeMarca === marca.nome ? null : marca.nome }),
+              active: activeMarca === marca.nome,
             }))}
           />
         </div>

@@ -29,14 +29,22 @@ export default function LoginPage() {
     setError("");
 
     const formData = new FormData(e.currentTarget);
-    const result = await loginAction(formData);
-
-    if (result?.error) {
-      setError(result.error);
-      setLoading(false);
-    } else {
+    try {
+      const result = await loginAction(formData);
+      if (result?.error) {
+        setError(result.error);
+        setLoading(false);
+        return;
+      }
       router.push("/");
       router.refresh();
+    } catch (error) {
+      const digest = (error as { digest?: string })?.digest;
+      if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+        throw error;
+      }
+      setError("Não foi possível entrar agora. Tente de novo.");
+      setLoading(false);
     }
   }
 
@@ -65,7 +73,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" method="post" onSubmit={handleSubmit}>
               <button type="submit" tabIndex={-1} className="sr-only">
                 Entrar
               </button>

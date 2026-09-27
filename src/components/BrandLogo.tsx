@@ -2,14 +2,16 @@ import { brandInitials, brandLogoSrc } from "@/lib/brandLogo";
 
 export function BrandLogo({
   nome,
+  src,
   className = "h-12 w-12",
 }: {
   nome: string;
+  src?: string | null;
   className?: string;
 }) {
-  const src = brandLogoSrc(nome);
-  if (src) {
-    return <img src={src} alt="" className={`object-contain ${className}`} />;
+  const resolved = src || brandLogoSrc(nome);
+  if (resolved) {
+    return <img src={resolved} alt="" className={`object-contain ${className}`} />;
   }
 
   return (

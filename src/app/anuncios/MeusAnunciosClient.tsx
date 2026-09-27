@@ -5,6 +5,7 @@ import { Megaphone, MapPin } from "lucide-react";
 import { toggleTractorActive } from "@/app/actions/tractor";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatBRL } from "@/lib/money";
 
 type TractorItem = {
   id: string;
@@ -106,10 +107,7 @@ export default function MeusAnunciosClient({
               <MapPin className="w-4 h-4" /> {t.cidade_estado}
             </div>
             <div className="text-xl font-black text-primary-700 mt-2">
-              {new Intl.NumberFormat("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-              }).format(t.preco)}
+              {formatBRL(t.preco)}
             </div>
           </div>
 

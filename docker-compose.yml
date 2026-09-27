@@ -21,9 +21,8 @@ services:
     container_name: uaishop-web
     restart: unless-stopped
     ports:
-      # Cloudflare Tunnel fala com 127.0.0.1. Tailscale continua no IP da máquina.
       - "127.0.0.1:3000:3000"
-      - "${TAILSCALE_IP:-100.85.126.44}:3000:3000"
+      - "${EXTRA_BIND_IP:-127.0.0.1}:3000:3000"
     environment:
       DATABASE_URL: postgresql://uaishop:${POSTGRES_PASSWORD}@db:5432/uaishop
       JWT_SECRET: ${JWT_SECRET}

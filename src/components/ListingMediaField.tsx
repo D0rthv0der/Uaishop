@@ -11,7 +11,7 @@ import { checkTractorPhoto } from "@/app/actions/tractor";
 import { hashImageFile } from "@/lib/imageHash";
 import { validateVideoFile } from "@/lib/video";
 
-export type ListingMediaSnapshot = {
+type ListingMediaSnapshot = {
   photos: File[];
   video: File | null;
   checking: boolean;

@@ -2,13 +2,26 @@
 
 import { prisma } from "@/lib/prisma";
 import { encrypt, getSession, setSessionCookie } from "@/lib/auth";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { createHash, randomInt } from "crypto";
-import { capitalizeName, displayPersonName, joinPersonName } from "@/lib/validations";
+import {
+  capitalizeName,
+  displayPersonName,
+  isValidPassword,
+  joinPersonName,
+} from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
+import { ADMIN_HOME } from "@/lib/adminGate";
 import { clearResetFlow, getResetFlow, setResetFlow } from "@/lib/passwordReset";
+import {
+  LOGIN_WINDOW_MS,
+  clientIpFromHeaders,
+  loginLock,
+  loginLockMessage,
+  normalizeLoginEmail,
+} from "@/lib/loginThrottle";
 import { saveUploadBuffer } from "@/lib/storage";
 
 export async function registerAction(formData: FormData) {
@@ -40,6 +53,10 @@ export async function registerAction(formData: FormData) {
 
   if (senha !== confirmacao) {
     return { error: "As senhas não coincidem." };
+  }
+
+  if (!isValidPassword(senha)) {
+    return { error: "A senha deve ter pelo menos 6 caracteres." };
   }
 
   const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -81,22 +98,49 @@ export async function registerAction(formData: FormData) {
 }
 
 export async function loginAction(formData: FormData) {
-  const email = formData.get("email") as string;
+  const email = normalizeLoginEmail(String(formData.get("email") || ""));
   const senha = formData.get("senha") as string;
+  const ip = clientIpFromHeaders(await headers());
+  const windowStart = new Date(Date.now() - LOGIN_WINDOW_MS);
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const [emailFailures, ipFailures] = await Promise.all([
+    prisma.loginAttempt.findMany({
+      where: { email, sucesso: false, created_at: { gt: windowStart } },
+      select: { created_at: true },
+    }),
+    prisma.loginAttempt.findMany({
+      where: { ip, sucesso: false, created_at: { gt: windowStart } },
+      select: { created_at: true },
+    }),
+  ]);
+
+  const lock = loginLock({ emailFailures, ipFailures });
+  if (lock.locked) {
+    return {
+      error: loginLockMessage(lock.retryAfterSec),
+      retryAfter: lock.retryAfterSec,
+    };
+  }
+
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+  });
   if (!user) {
+    await recordFailedLogin(email, ip);
     return { error: "E-mail ou senha incorretos." };
   }
 
   const isValid = await bcrypt.compare(senha, user.senha_hash);
   if (!isValid) {
+    await recordFailedLogin(email, ip);
     return { error: "E-mail ou senha incorretos." };
   }
 
   if (!user.is_active) {
     return { error: "Sua conta está desativada." };
   }
+
+  await prisma.loginAttempt.deleteMany({ where: { email, sucesso: false } });
 
   const sessionData = {
     userId: user.id,
@@ -106,7 +150,19 @@ export async function loginAction(formData: FormData) {
   };
   const sessionToken = await encrypt(sessionData);
   await setSessionCookie(sessionToken);
-  redirect("/");
+  redirect(user.is_admin ? ADMIN_HOME : "/");
+}
+
+async function recordFailedLogin(email: string, ip: string) {
+  const staleBefore = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  await prisma.$transaction([
+    prisma.loginAttempt.create({
+      data: { email, ip, sucesso: false },
+    }),
+    prisma.loginAttempt.deleteMany({
+      where: { created_at: { lt: staleBefore } },
+    }),
+  ]);
 }
 
 export async function logoutAction() {
@@ -297,7 +353,7 @@ export async function resetPassword(formData: FormData) {
     return { error: "As senhas não coincidem." };
   }
 
-  if (nova_senha.length < 6) {
+  if (!isValidPassword(nova_senha)) {
     return { error: "A senha deve ter pelo menos 6 caracteres." };
   }
 

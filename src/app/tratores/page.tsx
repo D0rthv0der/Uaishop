@@ -68,7 +68,7 @@ export default async function TratoresPage({
     prisma.brand.findMany({
       where: { is_active: true },
       orderBy: { nome: "asc" },
-      select: { nome: true },
+      select: { nome: true, logo_url: true },
     }),
     prisma.notification.findMany({
       where: { tipo: "queda_preco" },
@@ -84,7 +84,10 @@ export default async function TratoresPage({
   const previousPrice = mapPreviousPrices(priceDrops);
 
   const filterOptions = {
-    marcas: sortHomeBrands(marcas).map((marca) => marca.nome),
+    marcas: sortHomeBrands(marcas).map((marca) => ({
+      nome: marca.nome,
+      logo_url: marca.logo_url,
+    })),
     tracoes: [...new Set(models.map((model) => model.tracao))].sort(),
     transmissoes: [...new Set(models.map((model) => model.transmissao))].sort(),
     combustiveis: [...new Set(models.map((model) => model.combustivel))].sort(),

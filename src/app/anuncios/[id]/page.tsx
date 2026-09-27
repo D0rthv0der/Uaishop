@@ -9,6 +9,7 @@ import { displayPersonName, formatPhoneBR } from "@/lib/validations";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { listingDescription } from "@/lib/listingDescription";
 import { listingYear } from "@/lib/listingYear";
+import { formatBRL } from "@/lib/money";
 import { UserAvatar } from "@/components/UserAvatar";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { ListingMobileContact } from "./ListingMobileContact";
@@ -51,10 +52,7 @@ export default async function AnuncioDetalhePage({
   }
 
   const isFavorite = session ? tractor.favorites.length > 0 : false;
-  const preco = new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(tractor.preco);
+  const preco = formatBRL(tractor.preco);
   const ficha = [
     { label: "Marca", value: tractor.model.brand.nome },
     { label: "Modelo", value: tractor.model.nome },

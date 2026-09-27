@@ -15,7 +15,7 @@ function ipv4Parts(value: string) {
   return nums;
 }
 
-/** Loopback, LAN e faixa Tailscale (100.64.0.0/10). */
+/** Loopback, LAN e faixas reservadas. */
 export function isPrivateOrDevHost(host: string) {
   if (
     host === "localhost" ||
@@ -47,7 +47,7 @@ export function hasDevAccess(request: NextRequest) {
   return request.nextUrl.searchParams.get("acesso") === key;
 }
 
-/** Aberto no `next dev` e em host local/Tailscale. Fechado no domínio público. */
+/** Aberto no `next dev` e em host local. Fechado no domínio público. */
 export function canViewSite(request: NextRequest) {
   if (process.env.NODE_ENV !== "production") return true;
   if (process.env.SITE_ACCESS === "public") return true;

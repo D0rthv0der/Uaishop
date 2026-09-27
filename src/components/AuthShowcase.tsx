@@ -20,11 +20,6 @@ const SLIDES = [
     lines: ["O trator certo,", "sem sair da fazenda."],
     subtitle: "Compare anúncios, fale direto com o vendedor e anuncie o seu.",
   },
-  {
-    src: "/images/auth-bg.png",
-    lines: ["Negócio de trator,", "do jeito de quem entende o campo."],
-    subtitle: "Compare anúncios, fale direto com o vendedor e anuncie o seu.",
-  },
 ] as const;
 
 const HOLD_MS = 5600;

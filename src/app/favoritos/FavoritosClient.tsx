@@ -5,6 +5,7 @@ import { Heart, MapPin, TrendingDown, Tractor } from "lucide-react";
 import { toggleFavorite, acknowledgePriceDrop } from "@/app/actions/favorite";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatBRL } from "@/lib/money";
 
 type Item = {
   id: string;
@@ -26,11 +27,6 @@ type Item = {
     };
   };
 };
-
-const money = (n: number) =>
-  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
-    n
-  );
 
 export default function FavoritosClient({ items }: { items: Item[] }) {
   const router = useRouter();
@@ -123,11 +119,11 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
               </div>
               <div className="text-right">
                 <div className="text-2xl font-black text-primary-700">
-                  {money(item.precoAtual)}
+                  {formatBRL(item.precoAtual)}
                 </div>
                 {item.priceDropped && (
                   <div className="text-xs text-earth-500 mt-1">
-                    Antes: {money(item.precoNoMomento)}
+                    Antes: {formatBRL(item.precoNoMomento)}
                   </div>
                 )}
               </div>
@@ -138,8 +134,8 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
                 <div className="flex items-center gap-2 flex-grow">
                   <TrendingDown className="w-5 h-5" />
                   <span className="text-sm font-semibold">
-                    Preço reduziu: agora custa {money(item.precoAtual)}. Você
-                    economiza {money(item.precoNoMomento - item.precoAtual)}.
+                    Preço reduziu: agora custa {formatBRL(item.precoAtual)}. Você
+                    economiza {formatBRL(item.precoNoMomento - item.precoAtual)}.
                   </span>
                 </div>
                 <button

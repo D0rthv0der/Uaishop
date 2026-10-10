@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
+import { securityHeaderList } from "./src/lib/securityHeaders";
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaderList(),
+      },
+    ];
+  },
   allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS ?? "")
     .split(",")
     .map((origin) => origin.trim())

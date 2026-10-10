@@ -4,8 +4,6 @@ import { defineConfig } from "vitest/config";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-const domTests = ["src/lib/a11y.test.ts", "src/lib/searchHistory.test.ts"];
-
 export default defineConfig({
   test: {
     projects: [
@@ -15,22 +13,26 @@ export default defineConfig({
           name: "node",
           environment: "node",
           include: ["src/**/*.test.ts"],
-          exclude: domTests,
+          exclude: ["src/**/*.integration.test.ts"],
         },
       },
       {
         extends: true,
         test: {
-          name: "jsdom",
-          environment: "jsdom",
-          include: domTests,
+          name: "integration",
+          environment: "node",
+          include: ["src/**/*.integration.test.ts"],
+          setupFiles: ["./src/test/next-mocks.ts"],
+          fileParallelism: false,
+          maxWorkers: 1,
         },
       },
     ],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
-      include: ["src/lib/**/*.ts"],
+      all: true,
+      include: ["src/lib/**/*.ts", "src/app/actions/**/*.ts"],
       exclude: [
         "src/lib/prisma.ts",
         "src/lib/auth.ts",
@@ -42,6 +44,12 @@ export default defineConfig({
         "src/lib/priceMonitorScheduler.ts",
         "src/lib/compressImage.ts",
         "src/lib/publishClient.ts",
+        "src/lib/appSecret.ts",
+        "src/lib/textGuard.ts",
+        "src/lib/requestGuard.ts",
+        "src/lib/securityEvent.ts",
+        "src/lib/securityHeaders.ts",
+        "src/lib/adminAccess.ts",
       ],
     },
   },

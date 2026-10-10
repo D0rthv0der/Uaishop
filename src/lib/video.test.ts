@@ -1,24 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { MAX_VIDEO_BYTES, getVideoPlayback, getVideoThumbnail, validateVideoFile } from "@/lib/video";
 
-function video(name: string, type: string, size = 20) {
-  const file = new File([new Uint8Array(1)], name, { type });
+const MP4 = Uint8Array.from([
+  0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0, 0x69, 0x73, 0x6f, 0x6d,
+]);
+const MOV = Uint8Array.from([
+  0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70, 0x71, 0x74, 0x20, 0x20, 0, 0, 0, 0, 0x71, 0x74, 0x20, 0x20,
+]);
+const WEBM = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00, 0x00, 0x00]);
+
+function video(name: string, type: string, bytes: Uint8Array, size = bytes.length) {
+  const file = new File([bytes], name, { type });
   Object.defineProperty(file, "size", { value: size });
   return file;
 }
 
 describe("validateVideoFile", () => {
-  it("aceita mp4, webm e mov e recusa o resto", () => {
-    expect(validateVideoFile(video("campo.mp4", "video/mp4"))).toEqual({ ok: true });
-    expect(validateVideoFile(video("campo.webm", ""))).toEqual({ ok: true });
-    expect(validateVideoFile(video("campo.MOV", "application/octet-stream"))).toEqual({ ok: true });
-    expect(validateVideoFile(video("campo.gif", "image/gif"))).toEqual({
+  it("aceita mp4, webm e mov e recusa o resto", async () => {
+    expect(await validateVideoFile(video("campo.mp4", "video/mp4", MP4))).toEqual({ ok: true });
+    expect(await validateVideoFile(video("campo.webm", "", WEBM))).toEqual({ ok: true });
+    expect(await validateVideoFile(video("campo.MOV", "application/octet-stream", MOV))).toEqual({
+      ok: true,
+    });
+    expect(await validateVideoFile(video("campo.gif", "image/gif", MP4))).toEqual({
       error: "O vídeo deve ser MP4, WEBM ou MOV.",
+    });
+    expect(
+      await validateVideoFile(video("virus.mp4", "video/mp4", Uint8Array.from([0x4d, 0x5a, 0x90, 0x00])))
+    ).toEqual({
+      error: "O arquivo não é um vídeo válido. Envie um MP4, WEBM ou MOV de verdade.",
     });
   });
 
-  it("recusa arquivo acima de 60 MB", () => {
-    expect(validateVideoFile(video("grande.mp4", "video/mp4", MAX_VIDEO_BYTES + 1))).toEqual({
+  it("recusa arquivo acima de 60 MB", async () => {
+    expect(
+      await validateVideoFile(video("grande.mp4", "video/mp4", MP4, MAX_VIDEO_BYTES + 1))
+    ).toEqual({
       error: "O vídeo pode ter no máximo 60 MB.",
     });
   });
@@ -53,6 +70,18 @@ describe("getVideoPlayback e miniatura", () => {
     expect(getVideoPlayback("https://player.vimeo.com/video/123456")).toEqual({
       type: "vimeo",
       src: "https://player.vimeo.com/video/123456",
+    });
+    expect(getVideoPlayback("https://player.vimeo.com/video")).toEqual({
+      type: "file",
+      src: "https://player.vimeo.com/video",
+    });
+    expect(getVideoPlayback("https://player.vimeo.com/")).toEqual({
+      type: "file",
+      src: "https://player.vimeo.com/",
+    });
+    expect(getVideoPlayback("https://vimeo.com/sobre")).toEqual({
+      type: "file",
+      src: "https://vimeo.com/sobre",
     });
   });
 

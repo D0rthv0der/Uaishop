@@ -4,12 +4,14 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { upsertCidade } from "@/lib/geo";
-import { saveUploadBuffer, saveUploadFile } from "@/lib/storage";
+import { unlink } from "fs/promises";
+import { saveUploadBuffer, saveUploadFile, resolveUploadCandidates } from "@/lib/storage";
 import { hashImageBytes } from "@/lib/imageHash";
 import { Prisma } from "@prisma/client";
 import { notifyPriceDropForTractor } from "@/lib/priceMonitor";
 import { validateVideoFile } from "@/lib/video";
 import { LISTING_MEDIA_ANUNCIO } from "@/lib/listingMedia";
+import { plainBlock, plainLine } from "@/lib/textGuard";
 
 const DUPLICATE_PHOTO_ERROR =
   "Esta foto já foi usada em outro anúncio. Envie fotos originais para não publicar anúncios duplicados.";
@@ -37,12 +39,17 @@ async function persistOptionalVideos(tractorId: string, formData: FormData) {
   const file = formData.get("video");
 
   if (file instanceof File && file.size > 0) {
-    const check = validateVideoFile(file);
+    const check = await validateVideoFile(file);
     if ("error" in check) return check;
     const video_url = await saveVideoFile(file, tractorId);
-    await prisma.tractorVideo.create({
-      data: { tractor_id: tractorId, video_url, tipo: LISTING_MEDIA_ANUNCIO },
-    });
+    try {
+      await prisma.tractorVideo.create({
+        data: { tractor_id: tractorId, video_url, tipo: LISTING_MEDIA_ANUNCIO },
+      });
+    } catch (error) {
+      await removeUploadUrls([video_url]);
+      throw error;
+    }
   }
 
   return { ok: true as const };
@@ -90,23 +97,38 @@ async function prepareImageUploads(
   return { prepared };
 }
 
+async function removeUploadUrls(urls: string[]) {
+  for (const url of urls) {
+    for (const filePath of resolveUploadCandidates(url)) {
+      await unlink(filePath).catch(() => undefined);
+    }
+  }
+}
+
 async function savePreparedImages(
   tractorId: string,
   prepared: { file: File; buffer: Buffer; hash: string; tipo: string }[]
 ) {
-  for (const [index, item] of prepared.entries()) {
-    const safe = item.file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg";
-    const fileName = `${tractorId}-${Date.now()}-${index}-${safe}`;
-    const image_url = await saveUploadBuffer(item.buffer, fileName);
+  const saved: string[] = [];
+  try {
+    for (const [index, item] of prepared.entries()) {
+      const safe = item.file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg";
+      const fileName = `${tractorId}-${Date.now()}-${index}-${safe}`;
+      const image_url = await saveUploadBuffer(item.buffer, fileName);
+      saved.push(image_url);
 
-    await prisma.tractorImage.create({
-      data: {
-        tractor_id: tractorId,
-        image_url,
-        content_hash: item.hash,
-        tipo: item.tipo,
-      },
-    });
+      await prisma.tractorImage.create({
+        data: {
+          tractor_id: tractorId,
+          image_url,
+          content_hash: item.hash,
+          tipo: item.tipo,
+        },
+      });
+    }
+  } catch (error) {
+    await removeUploadUrls(saved);
+    throw error;
   }
 }
 
@@ -138,12 +160,12 @@ export async function createTractor(
     return { error: "Entre na sua conta para anunciar um trator." };
   }
 
-  const titulo = formData.get("titulo") as string;
+  const titulo = plainLine(String(formData.get("titulo") || ""), 120);
   const preco = parseFloat(formData.get("preco") as string);
   const model_id = formData.get("model_id") as string;
   const horas_uso = parseInt(formData.get("horas_uso") as string, 10);
   const ano_fabricacao = parseInt(formData.get("ano_fabricacao") as string, 10);
-  const descricao = formData.get("descricao") as string;
+  const descricao = plainBlock(String(formData.get("descricao") || ""), 4000);
   const tipo_servico_id = formData.get("tipo_servico_id") as string;
   const aceitouTermos = formData.get("aceite_termos") === "on";
 
@@ -162,7 +184,12 @@ export async function createTractor(
     ano_fabricacao < 1800 ||
     ano_fabricacao > 2030 ||
     !descricao ||
-    !tipo_servico_id
+    !tipo_servico_id ||
+    !(preco > 0) ||
+    preco > 100_000_000 ||
+    !Number.isInteger(horas_uso) ||
+    horas_uso < 0 ||
+    horas_uso > 1_000_000
   ) {
     return { error: "Preencha todos os campos obrigatórios corretamente." };
   }
@@ -257,12 +284,12 @@ export async function updateTractor(
   }
 
   const id = formData.get("id") as string;
-  const titulo = formData.get("titulo") as string;
+  const titulo = plainLine(String(formData.get("titulo") || ""), 120);
   const preco = parseFloat(formData.get("preco") as string);
   const model_id = formData.get("model_id") as string;
   const horas_uso = parseInt(formData.get("horas_uso") as string, 10);
   const ano_fabricacao = parseInt(formData.get("ano_fabricacao") as string, 10);
-  const descricao = formData.get("descricao") as string;
+  const descricao = plainBlock(String(formData.get("descricao") || ""), 4000);
   const tipo_servico_id = formData.get("tipo_servico_id") as string;
 
   if (
@@ -275,7 +302,12 @@ export async function updateTractor(
     ano_fabricacao < 1800 ||
     ano_fabricacao > 2030 ||
     !descricao ||
-    !tipo_servico_id
+    !tipo_servico_id ||
+    !(preco > 0) ||
+    preco > 100_000_000 ||
+    !Number.isInteger(horas_uso) ||
+    horas_uso < 0 ||
+    horas_uso > 1_000_000
   ) {
     return { error: "Preencha todos os campos obrigatórios corretamente." };
   }
@@ -299,32 +331,35 @@ export async function updateTractor(
   }
 
   const oldPrice = existing.preco;
-
-  await prisma.tractor.update({
-    where: { id },
-    data: {
-      titulo,
-      preco,
-      model_id,
-      horas_uso,
-      ano_fabricacao,
-      cidade_id: local.cidade.id,
-      tipo_servico_id,
-      descricao,
-    },
-  });
-
-  await notifyPriceDropForTractor(id, oldPrice, preco, titulo);
-
   const removerVideos = formData
     .getAll("remover_video")
     .map(String)
     .filter(Boolean);
-  if (removerVideos.length > 0) {
-    await prisma.tractorVideo.deleteMany({
-      where: { tractor_id: id, id: { in: removerVideos } },
-    });
-  }
+
+  await prisma.$transaction([
+    prisma.tractor.update({
+      where: { id },
+      data: {
+        titulo,
+        preco,
+        model_id,
+        horas_uso,
+        ano_fabricacao,
+        cidade_id: local.cidade.id,
+        tipo_servico_id,
+        descricao,
+      },
+    }),
+    ...(removerVideos.length > 0
+      ? [
+          prisma.tractorVideo.deleteMany({
+            where: { tractor_id: id, id: { in: removerVideos } },
+          }),
+        ]
+      : []),
+  ]);
+
+  await notifyPriceDropForTractor(id, oldPrice, preco, titulo);
 
   revalidatePath("/");
   revalidatePath("/tratores");

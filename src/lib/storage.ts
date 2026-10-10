@@ -1,5 +1,33 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
+
+const SEAL_MAGIC = Buffer.from("UAI1");
+
+function uploadKey() {
+  const secret = process.env.UPLOAD_KEY;
+  if (!secret || secret.length < 16) {
+    throw new Error("UPLOAD_KEY ausente.");
+  }
+  return createHash("sha256").update(secret).digest();
+}
+
+export function sealBytes(buffer: Buffer) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", uploadKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()]);
+  return Buffer.concat([SEAL_MAGIC, iv, cipher.getAuthTag(), encrypted]);
+}
+
+export function openBytes(data: Buffer) {
+  if (data.length < 32 || !data.subarray(0, 4).equals(SEAL_MAGIC)) return data;
+  const iv = data.subarray(4, 16);
+  const tag = data.subarray(16, 32);
+  const encrypted = data.subarray(32);
+  const decipher = createDecipheriv("aes-256-gcm", uploadKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(encrypted), decipher.final()]);
+}
 
 export function uploadsRoot() {
   return process.env.UPLOAD_DIR || path.join(process.cwd(), "data", "uploads");
@@ -38,7 +66,7 @@ export async function saveUploadBuffer(
 ) {
   const dir = folder ? path.join(uploadsRoot(), folder) : uploadsRoot();
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, fileName), buffer);
+  await writeFile(path.join(dir, fileName), sealBytes(buffer));
   return publicUploadUrl(fileName, folder);
 }
 
@@ -49,13 +77,6 @@ export async function saveUploadFile(
 ) {
   const dir = folder ? path.join(uploadsRoot(), folder) : uploadsRoot();
   await mkdir(dir, { recursive: true });
-  const dest = path.join(dir, fileName);
-  const { createWriteStream } = await import("fs");
-  const { pipeline } = await import("stream/promises");
-  const { Readable } = await import("stream");
-  await pipeline(
-    Readable.fromWeb(file.stream() as import("stream/web").ReadableStream),
-    createWriteStream(dest)
-  );
+  await writeFile(path.join(dir, fileName), sealBytes(Buffer.from(await file.arrayBuffer())));
   return publicUploadUrl(fileName, folder);
 }

@@ -2,14 +2,15 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { getSession } from "@/lib/auth";
+import { requireDbAdmin } from "@/lib/adminAccess";
+import { plainLine } from "@/lib/textGuard";
 
 export async function createModel(formData: FormData) {
-  const session = await getSession();
-  if (!session?.isAdmin) return { error: "Acesso negado." };
+  const session = await requireDbAdmin();
+  if (!session) return { error: "Acesso negado." };
 
   const brand_id = formData.get("brand_id") as string;
-  const nome = formData.get("nome") as string;
+  const nome = plainLine(String(formData.get("nome") || ""), 80);
   const ano = parseInt(formData.get("ano") as string, 10);
   const potencia = parseFloat(formData.get("potencia") as string);
   const tracao = formData.get("tracao") as string;
@@ -52,11 +53,11 @@ export async function createModel(formData: FormData) {
 }
 
 export async function updateModel(id: string, formData: FormData) {
-  const session = await getSession();
-  if (!session?.isAdmin) return { error: "Acesso negado." };
+  const session = await requireDbAdmin();
+  if (!session) return { error: "Acesso negado." };
 
   const brand_id = formData.get("brand_id") as string;
-  const nome = formData.get("nome") as string;
+  const nome = plainLine(String(formData.get("nome") || ""), 80);
   const ano = parseInt(formData.get("ano") as string, 10);
   const potencia = parseFloat(formData.get("potencia") as string);
   const tracao = formData.get("tracao") as string;
@@ -100,8 +101,8 @@ export async function updateModel(id: string, formData: FormData) {
 }
 
 export async function toggleModelStatus(id: string, currentStatus: boolean) {
-  const session = await getSession();
-  if (!session?.isAdmin) throw new Error("Acesso negado.");
+  const session = await requireDbAdmin();
+  if (!session) throw new Error("Acesso negado.");
 
   await prisma.model.update({
     where: { id },
@@ -112,8 +113,8 @@ export async function toggleModelStatus(id: string, currentStatus: boolean) {
 }
 
 export async function deleteModel(id: string) {
-  const session = await getSession();
-  if (!session?.isAdmin) return { error: "Acesso negado." };
+  const session = await requireDbAdmin();
+  if (!session) return { error: "Acesso negado." };
 
   try {
     await prisma.model.delete({

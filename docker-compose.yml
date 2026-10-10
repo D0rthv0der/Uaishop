@@ -1,14 +1,22 @@
 services:
   db:
-    image: postgres:16
+    build: ./docker/postgres
+    image: uaishop-postgres:16
     container_name: uaishop-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: uaishop
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: uaishop
+      POSTGRES_DISK_KEY: ${POSTGRES_DISK_KEY:-}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/cipher
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse
+    security_opt:
+      - apparmor:unconfined
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U uaishop -d uaishop"]
       interval: 5s
@@ -22,10 +30,13 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"
-      - "${EXTRA_BIND_IP:-127.0.0.1}:3000:3000"
     environment:
-      DATABASE_URL: postgresql://uaishop:${POSTGRES_PASSWORD}@db:5432/uaishop
+      DATABASE_URL: postgresql://uaishop_app:${APP_DB_PASSWORD}@db:5432/uaishop
+      MIGRATION_DATABASE_URL: postgresql://uaishop:${POSTGRES_PASSWORD}@db:5432/uaishop
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER}
+      UPLOAD_KEY: ${UPLOAD_KEY}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
       SITE_ACCESS: ${SITE_ACCESS:-dev}
       DEV_ACCESS_KEY: ${DEV_ACCESS_KEY:-}
@@ -40,6 +51,24 @@ services:
       db:
         condition: service_healthy
 
+  proxy:
+    image: caddy:2.10-alpine
+    container_name: uaishop-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-uaishop.net.br}
+    volumes:
+      - ./docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
 volumes:
   postgres_data:
   uploads:
+  caddy_data:
+  caddy_config:

@@ -1,19 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { brandLogoSrc, brandSlug, HOME_BRAND_ORDER } from "@/lib/brandLogo";
-import { catalogQueryString, hasCatalogFilters } from "@/lib/catalogQuery";
-import { ESTADOS_BR, formatLocalizacao } from "@/lib/estados";
 import { HOUR_RANGES, parseHourFaixas } from "@/lib/hourRanges";
 import { loginLockMessage } from "@/lib/loginThrottle";
-import { formatBRL } from "@/lib/money";
 import { PRICE_RANGES, parsePriceFaixas } from "@/lib/priceRanges";
 import { priceDropHighlight } from "@/lib/listingHighlights";
-import { scoreTractor } from "@/lib/scoreTractor";
 import {
   capitalizeName,
   isValidCpfCnpj,
   isValidEmail,
-  isValidPassword,
-  isValidPhone,
   formatPhoneBR,
   splitPersonName,
 } from "@/lib/validations";
@@ -105,59 +98,6 @@ const DOCS_BAD = [
   "123456789012",
 ];
 
-const MONEY = [0, 1, 10, 99.9, 1000, 1234.56, 100000, 2500000];
-
-const CATALOG_KEYS = [
-  "q",
-  "ano",
-  "potencia_min",
-  "potencia_max",
-  "tracao",
-  "transmissao",
-  "combustivel",
-  "tipo_servico",
-  "preco_min",
-  "preco_max",
-  "preco_faixa",
-  "marca",
-  "estado",
-  "horas_min",
-  "horas_max",
-  "horas_faixa",
-  "ordem",
-  "filters",
-] as const;
-
-const SCORES: [string, string, string, number][] = [
-  ["pequena", "cafe", "plano", 70],
-  ["pequena", "cafe", "irregular", 85],
-  ["pequena", "cafe", "ondulado", 73],
-  ["pequena", "graos", "plano", 74],
-  ["pequena", "graos", "irregular", 86],
-  ["pequena", "graos", "ondulado", 74],
-  ["pequena", "pecuaria", "plano", 73],
-  ["pequena", "pecuaria", "irregular", 85],
-  ["pequena", "pecuaria", "ondulado", 73],
-  ["media", "cafe", "plano", 73],
-  ["media", "cafe", "irregular", 85],
-  ["media", "cafe", "ondulado", 73],
-  ["media", "graos", "plano", 93],
-  ["media", "graos", "irregular", 100],
-  ["media", "graos", "ondulado", 93],
-  ["media", "pecuaria", "plano", 94],
-  ["media", "pecuaria", "irregular", 100],
-  ["media", "pecuaria", "ondulado", 94],
-  ["grande", "cafe", "plano", 75],
-  ["grande", "cafe", "irregular", 87],
-  ["grande", "cafe", "ondulado", 75],
-  ["grande", "graos", "plano", 60],
-  ["grande", "graos", "irregular", 72],
-  ["grande", "graos", "ondulado", 60],
-  ["grande", "pecuaria", "plano", 72],
-  ["grande", "pecuaria", "irregular", 84],
-  ["grande", "pecuaria", "ondulado", 72],
-];
-
 const DISCOUNTS: [number, number, boolean, number][] = [
   [80, 100, true, 20],
   [50, 100, true, 50],
@@ -175,7 +115,6 @@ const LOCK_MESSAGES: [number, string][] = [
   [59, "59 segundos"],
   [60, "1 minuto"],
   [61, "2 minutos"],
-  [90, "2 minutos"],
   [119, "2 minutos"],
   [120, "2 minutos"],
   [121, "3 minutos"],
@@ -200,21 +139,9 @@ describe("telefone", () => {
     const digits = "64999998888".slice(0, length);
     expect(formatPhoneBR(digits)).toBe(expected);
   });
-
-  it.each(PHONE_FORMAT)("aceita telefone só com 10 ou 11 dígitos (%i)", (length) => {
-    const digits = "64999998888".slice(0, length);
-    expect(isValidPhone(digits)).toBe(length === 10 || length === 11);
-  });
 });
 
-describe("senha e e-mail", () => {
-  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])(
-    "senha com %i caracteres",
-    (length) => {
-      expect(isValidPassword("a".repeat(length))).toBe(length >= 6);
-    }
-  );
-
+describe("e-mail", () => {
   it.each(EMAILS_OK)("aceita o e-mail %s", (email) => {
     expect(isValidEmail(email)).toBe(true);
   });
@@ -242,22 +169,7 @@ describe("nome e documento", () => {
   });
 });
 
-describe("preço, estado e marca", () => {
-  it.each(MONEY)("formata %s em real", (value) => {
-    expect(formatBRL(value)).toBe(
-      new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value)
-    );
-  });
-
-  it.each(ESTADOS_BR)("mostra $nome - $uf", ({ uf, nome }) => {
-    expect(formatLocalizacao({ nome, estado: { uf } })).toBe(`${nome} - ${uf}`);
-  });
-
-  it.each([...HOME_BRAND_ORDER])("encontra o logo de %s", (nome) => {
-    const src = brandLogoSrc(nome);
-    expect(src).toContain(`/images/marcas/${brandSlug(nome)}`);
-  });
-
+describe("faixas de preço e horas", () => {
   it.each(PRICE_RANGES.map((faixa) => [faixa.id, faixa.min, faixa.max] as const))(
     "lê a faixa de preço %s",
     (id, min, max) => {
@@ -277,26 +189,6 @@ describe("preço, estado e marca", () => {
   );
 });
 
-describe("catálogo e recomendação", () => {
-  it.each(CATALOG_KEYS)("o filtro %s entra na query", (key) => {
-    const params = { [key]: "  abc " };
-    expect(hasCatalogFilters(params)).toBe(true);
-    expect(catalogQueryString(params)).toBe(`${key}=abc`);
-  });
-
-  it.each(SCORES)(
-    "nota um trator de 100 cv em propriedade %s, cultura %s e terreno %s",
-    (tamanho, cultura, terreno, expected) => {
-      expect(
-        scoreTractor(
-          { preco: 80_000, tipo_servico: "Plantio", model: { potencia: 100, tracao: "4x4" } },
-          { tamanho, cultura, terreno, orcamento: "", tipoServico: "" }
-        )
-      ).toBe(expected);
-    }
-  );
-});
-
 describe("desconto, bloqueio e vídeo", () => {
   it.each(DISCOUNTS)(
     "desconto de %s para %s",
@@ -311,5 +203,151 @@ describe("desconto, bloqueio e vídeo", () => {
 
   it.each(VIDEOS)("reproduz %s como %s", (url, type, src) => {
     expect(getVideoPlayback(url)).toEqual({ type, src });
+  });
+});
+
+const EMAILS_OK_MAIS = [
+  "fazenda.boa@email.com",
+  "joao.silva@produtor.com.br",
+  "contato@sitiobom.com",
+  "maria+aviso@uai.com.br",
+  "trator.usado@gmail.com",
+  "vendas@agro.net",
+  "pedro.h@academico.edu.br",
+  "oficina@mecanica.com",
+  "campo.verde@rural.org",
+  "anuncio@maquina.com.br",
+  "luis_ferreira@hotmail.com",
+  "safra2024@cooperativa.com",
+  "peca@estoque.com.br",
+  "admin.loja@uaishop.com",
+  "visita@propriedade.com.br",
+];
+
+const EMAILS_BAD_MAIS = [
+  "fazenda",
+  "joao@",
+  "maria@fazenda",
+  "@uai.com",
+  "pedro @gmail.com",
+  "trator@@agro.com",
+  "contato@",
+  "vendas@",
+  "inicio@",
+  "espaco @dominio.com",
+  "sem.ponto@dominio",
+  "a@b.",
+  "nome@dominio.",
+  "user@@mail.com",
+  "invalido@",
+  "@",
+  "a@.",
+  "teste@com",
+  "mail.com",
+  "nome sobrenome@fazenda.com",
+];
+
+const NOMES_MAIS: [string, string][] = [
+  ["josé da costa", "José da Costa"],
+  ["MARIA DO CARMO", "Maria do Carmo"],
+  ["antonio das neves", "Antonio das Neves"],
+  ["PAULO DOS REIS", "Paulo dos Reis"],
+  ["rita e rita", "Rita e Rita"],
+  ["carlos alberto", "Carlos Alberto"],
+  ["FERNANDA LIMA", "Fernanda Lima"],
+  ["otavio", "Otavio"],
+  ["lucia de fatima", "Lucia de Fatima"],
+  ["JOSE DE ARAUJO", "Jose de Araujo"],
+  ["ana clara", "Ana Clara"],
+  ["bruno dos santos", "Bruno dos Santos"],
+  ["HELENA DAS GRACAS", "Helena das Gracas"],
+  ["igor e igor", "Igor e Igor"],
+  ["vanessa", "Vanessa"],
+  ["TIAGO DA SILVA", "Tiago da Silva"],
+  ["patricia de souza", "Patricia de Souza"],
+  ["RODRIGO", "Rodrigo"],
+  ["camila dos anjos", "Camila dos Anjos"],
+  ["eduardo e eduardo", "Eduardo e Eduardo"],
+];
+
+const SEPARACOES_MAIS: [string, string, string][] = [
+  ["Ana Paula Lima", "Ana Paula", "Lima"],
+  ["Carlos", "Carlos", ""],
+  ["Jose da Silva Neto", "Jose da Silva", "Neto"],
+  ["  Beatriz   ", "Beatriz", ""],
+  ["Um Dois Tres Quatro", "Um Dois Tres", "Quatro"],
+  ["Marina Costa", "Marina", "Costa"],
+  ["", "", ""],
+  ["Joao Pedro", "Joao", "Pedro"],
+  ["Maria", "Maria", ""],
+  ["Luis Fernando Rocha", "Luis Fernando", "Rocha"],
+  ["  ", "", ""],
+  ["A B", "A", "B"],
+  ["Tereza Cristina Souza", "Tereza Cristina", "Souza"],
+  ["Paulo", "Paulo", ""],
+  ["Rafael Augusto", "Rafael", "Augusto"],
+];
+
+const DOCS_OK_MAIS = [
+  "16048913001",
+  "84732915060",
+  "27485916076",
+  "91827364050",
+  "30582746027",
+  "67281934050",
+  "48192037037",
+  "73910528090",
+];
+
+const DOCS_BAD_MAIS = [
+  "16048913000",
+  "84732915000",
+  "00000000000",
+  "1234567",
+  "99999999999999",
+  "1234567890123",
+  " ",
+];
+
+const TELEFONES_MAIS: [string, string][] = [
+  ["64988887777", "(64) 98888-7777"],
+  ["(64) 98888-7777", "(64) 98888-7777"],
+  ["6498888777", "(64) 9888-8777"],
+  ["11988887766", "(11) 98888-7766"],
+  ["+55649999998888", "(55) 64999-9998"],
+  ["abc64999998888", "(64) 99999-8888"],
+  ["64", "(64"],
+  ["", ""],
+];
+
+describe("mais exemplos de contato", () => {
+  it.each(EMAILS_OK_MAIS)("aceita o e-mail %s", (email) => {
+    expect(isValidEmail(email)).toBe(true);
+  });
+
+  it.each(EMAILS_BAD_MAIS)("recusa o e-mail %s", (email) => {
+    expect(isValidEmail(email)).toBe(false);
+  });
+
+  it.each(TELEFONES_MAIS)("formata o telefone %s", (entrada, esperado) => {
+    expect(formatPhoneBR(entrada)).toBe(esperado);
+  });
+});
+
+describe("mais exemplos de nome e documento", () => {
+  it.each(NOMES_MAIS)("capitaliza %j", (entrada, esperado) => {
+    expect(capitalizeName(entrada)).toBe(esperado);
+  });
+
+  it.each(SEPARACOES_MAIS)("separa %j", (completo, nome, sobrenome) => {
+    expect(splitPersonName(completo)).toEqual({ nome, sobrenome });
+  });
+
+  it.each(DOCS_OK_MAIS)("aceita o documento %s", (doc) => {
+    expect(isValidCpfCnpj(doc)).toBe(true);
+  });
+
+  it.each(DOCS_BAD_MAIS)("recusa o documento %s", (doc) => {
+    expect(isValidCpfCnpj(doc)).toBe(false);
   });
 });

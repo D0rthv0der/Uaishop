@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { capitalizeName, isValidPhone, joinPersonName, phoneDigits } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 import { saveUploadBuffer } from "@/lib/storage";
+import { plainLine } from "@/lib/textGuard";
+import { recordSecurityEvent } from "@/lib/securityEvent";
 
 export async function updateProfile(formData: FormData) {
   const session = await getSession();
@@ -13,8 +15,8 @@ export async function updateProfile(formData: FormData) {
     return { error: "Entre na sua conta para continuar." };
   }
 
-  const firstName = capitalizeName(String(formData.get("nome") || "").trim());
-  const lastName = capitalizeName(String(formData.get("sobrenome") || "").trim());
+  const firstName = capitalizeName(plainLine(String(formData.get("nome") || ""), 60));
+  const lastName = capitalizeName(plainLine(String(formData.get("sobrenome") || ""), 60));
   const nome = joinPersonName(firstName, lastName);
   if (!nome) {
     return { error: "Informe o nome e o sobrenome." };
@@ -65,13 +67,21 @@ export async function deactivateAccount() {
     return { error: "Entre na sua conta para continuar." };
   }
 
-  if (session.isAdmin) {
+  const account = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { is_admin: true, email: true },
+  });
+  if (account?.is_admin) {
     return { error: "Contas administrativas não podem ser desativadas por aqui." };
   }
 
   await prisma.user.update({
     where: { id: session.userId },
-    data: { is_active: false },
+    data: { is_active: false, session_version: { increment: 1 } },
+  });
+  await recordSecurityEvent({
+    tipo: "conta_desativada",
+    email: account?.email,
   });
 
   const { cookies } = await import("next/headers");

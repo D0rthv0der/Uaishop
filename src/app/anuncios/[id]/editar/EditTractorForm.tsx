@@ -90,7 +90,7 @@ export default function EditTractorForm({
     formData.delete("video");
 
     if (videoFile instanceof File && videoFile.size > 0) {
-      const videoCheck = validateVideoFile(videoFile);
+      const videoCheck = await validateVideoFile(videoFile);
       if ("error" in videoCheck) {
         setError(videoCheck.error);
         setLoading(false);

@@ -12,4 +12,6 @@ Documentação
 *.md
 .cursor
 canvases
-scripts
+scripts/*
+!scripts/prisma-boot.js
+!scripts/grant-app-role.js

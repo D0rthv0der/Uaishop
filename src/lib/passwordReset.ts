@@ -1,9 +1,26 @@
+import { createHmac } from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { cookieSecure } from "@/lib/auth";
+import { jwtSecretKey, TOKEN_AUDIENCE, TOKEN_ISSUER } from "@/lib/appSecret";
 
 const COOKIE = "password_reset";
-const key = new TextEncoder().encode(process.env.JWT_SECRET || "uaishop-secret-key-12345");
+
+function signingKey() {
+  return new TextEncoder().encode(jwtSecretKey());
+}
+
+const tokenChecks = {
+  algorithms: ["HS256"] as const,
+  issuer: TOKEN_ISSUER,
+  audience: TOKEN_AUDIENCE,
+};
+
+export function hashResetCode(userId: string, code: string) {
+  const pepper = process.env.PASSWORD_PEPPER;
+  if (!pepper) throw new Error("PASSWORD_PEPPER ausente.");
+  return createHmac("sha256", pepper).update(`${userId}:${code}`).digest("hex");
+}
 
 export type ResetFlow = {
   purpose: "password_reset";
@@ -18,7 +35,7 @@ export async function getResetFlow(): Promise<ResetFlow | null> {
   const value = (await cookies()).get(COOKIE)?.value;
   if (!value) return null;
   try {
-    const { payload } = await jwtVerify(value, key, { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(value, signingKey(), tokenChecks);
     if (payload.purpose !== "password_reset") return null;
     if (payload.step !== "codigo" && payload.step !== "senha") return null;
     if (typeof payload.email !== "string" || !payload.email) return null;
@@ -40,7 +57,9 @@ export async function setResetFlow(flow: Omit<ResetFlow, "purpose">) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("15m")
-    .sign(key);
+    .setIssuer(TOKEN_ISSUER)
+    .setAudience(TOKEN_AUDIENCE)
+    .sign(signingKey());
 
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,

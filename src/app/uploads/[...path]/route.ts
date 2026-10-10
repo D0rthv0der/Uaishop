@@ -1,6 +1,6 @@
 import { readFile, stat } from "fs/promises";
 import path from "path";
-import { resolveUploadCandidates } from "@/lib/storage";
+import { openBytes, resolveUploadCandidates } from "@/lib/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,9 +31,9 @@ export async function GET(
   for (const filePath of candidates) {
     try {
       await stat(filePath);
-      const data = await readFile(filePath);
+      const data = openBytes(await readFile(filePath));
       const ext = path.extname(filePath).toLowerCase();
-      return new Response(data, {
+      return new Response(new Uint8Array(data), {
         headers: {
           "Content-Type": MIME[ext] || "application/octet-stream",
           "Cache-Control": "public, max-age=86400",

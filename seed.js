@@ -1,5 +1,41 @@
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+
+function readEnvValue(name) {
+  if (process.env[name]) return process.env[name];
+  const file = path.join(__dirname, ".env");
+  if (!fs.existsSync(file)) return "";
+  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+    const match = line.match(new RegExp("^" + name + "=(.*)$"));
+    if (!match) continue;
+    return match[1].trim().replace(/^["']|["']$/g, "");
+  }
+  return "";
+}
+
+function pepperFromEnvFile() {
+  return readEnvValue("PASSWORD_PEPPER");
+}
+
+function requiredPassword(name) {
+  const senha = readEnvValue(name);
+  if (!senha || senha.length < 8) {
+    throw new Error(name + " ausente.");
+  }
+  return senha;
+}
+
+async function hashPassword(senha) {
+  const pepper = pepperFromEnvFile();
+  if (!pepper) {
+    throw new Error("PASSWORD_PEPPER ausente.");
+  }
+  const seasoned = crypto.createHmac("sha256", pepper).update(senha).digest("hex");
+  return bcrypt.hash(seasoned, 10);
+}
 
 const prisma = new PrismaClient();
 
@@ -84,10 +120,10 @@ async function main() {
   }
 
   console.log("Seeding admin user...");
-  const senha_hash = await bcrypt.hash("admin123", 10);
+  const senha_hash = await hashPassword(requiredPassword("ADMIN_PASSWORD"));
   const admin = await prisma.user.upsert({
     where: { email: "admin@uaishop.com.br" },
-    update: { is_admin: true },
+    update: { is_admin: true, senha_hash },
     create: {
       email: "admin@uaishop.com.br",
       nome: "Administrador",
@@ -100,7 +136,7 @@ async function main() {
   console.log("Created admin user:", admin.email);
 
   console.log("Seeding normal user...");
-  const userHash = await bcrypt.hash("usuario123", 10);
+  const userHash = await hashPassword(requiredPassword("USER_PASSWORD"));
   const user = await prisma.user.upsert({
     where: { email: "usuario@uaishop.com.br" },
     update: {

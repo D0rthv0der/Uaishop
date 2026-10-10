@@ -6,12 +6,56 @@ export type VideoPlayback =
   | { type: "vimeo"; src: string }
   | { type: "file"; src: string };
 
-export function validateVideoFile(file: File): { error: string } | { ok: true } {
+function videoKindFromBytes(bytes: Uint8Array): "mp4" | "webm" | "mov" | null {
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x1a &&
+    bytes[1] === 0x45 &&
+    bytes[2] === 0xdf &&
+    bytes[3] === 0xa3
+  ) {
+    return "webm";
+  }
+
+  let offset = 0;
+  while (offset + 8 <= bytes.length) {
+    const size =
+      (bytes[offset] << 24) |
+      (bytes[offset + 1] << 16) |
+      (bytes[offset + 2] << 8) |
+      bytes[offset + 3];
+    const type = String.fromCharCode(
+      bytes[offset + 4],
+      bytes[offset + 5],
+      bytes[offset + 6],
+      bytes[offset + 7]
+    );
+    if (type === "ftyp") {
+      if (offset + 12 > bytes.length) return null;
+      const brand = String.fromCharCode(
+        bytes[offset + 8],
+        bytes[offset + 9],
+        bytes[offset + 10],
+        bytes[offset + 11]
+      );
+      return brand === "qt  " ? "mov" : "mp4";
+    }
+    if (size < 8 || type === "mdat") return null;
+    offset += size;
+  }
+  return null;
+}
+
+export async function validateVideoFile(file: File): Promise<{ error: string } | { ok: true }> {
   if (!ALLOWED_VIDEO_TYPES.includes(file.type) && !/\.(mp4|webm|mov)$/i.test(file.name)) {
     return { error: "O vídeo deve ser MP4, WEBM ou MOV." };
   }
   if (file.size > MAX_VIDEO_BYTES) {
     return { error: "O vídeo pode ter no máximo 60 MB." };
+  }
+  const header = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+  if (!videoKindFromBytes(header)) {
+    return { error: "O arquivo não é um vídeo válido. Envie um MP4, WEBM ou MOV de verdade." };
   }
   return { ok: true };
 }

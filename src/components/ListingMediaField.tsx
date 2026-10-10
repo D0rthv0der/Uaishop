@@ -64,8 +64,8 @@ export const ListingMediaField = forwardRef<
     return file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
   }
 
-  function applyVideo(file: File) {
-    const check = validateVideoFile(file);
+  async function applyVideo(file: File) {
+    const check = await validateVideoFile(file);
     if ("error" in check) {
       onError?.(check.error);
       return false;
@@ -92,7 +92,7 @@ export const ListingMediaField = forwardRef<
     const newFiles = incoming.filter((file) => file.type.startsWith("image/"));
 
     if (videos[0]) {
-      applyVideo(videos[0]);
+      await applyVideo(videos[0]);
     }
 
     if (newFiles.length === 0) {

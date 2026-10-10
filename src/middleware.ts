@@ -1,11 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { jwtVerify } from "jose";
-import { ADMIN_HOME, isAdminPage } from "@/lib/adminGate";
+import { clientIpFromHeaders } from "@/lib/loginThrottle";
+import { hitLimit } from "@/lib/requestGuard";
+import { securityHeaderList } from "@/lib/securityHeaders";
 import {
   canViewSite,
   DEV_ACCESS_COOKIE,
   hasDevAccess,
 } from "@/lib/siteAccess";
+
+function applySecurityHeaders(response: NextResponse) {
+  for (const header of securityHeaderList()) {
+    response.headers.set(header.key, header.value);
+  }
+  return response;
+}
+
+function httpsRedirect(request: NextRequest) {
+  if (process.env.NODE_ENV !== "production") return null;
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  if (forwarded !== "http") return null;
+  const url = request.nextUrl.clone();
+  url.protocol = "https:";
+  return applySecurityHeaders(NextResponse.redirect(url, 308));
+}
+
+function tooMany(retryAfterSec: number) {
+  return applySecurityHeaders(
+    new NextResponse("Muitas requisições. Aguarde um instante e tente de novo.", {
+      status: 429,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+        "retry-after": String(retryAfterSec),
+      },
+    })
+  );
+}
 
 function maintenancePage() {
   return new NextResponse(
@@ -46,34 +76,46 @@ function maintenancePage() {
   );
 }
 
-async function requestIsAdmin(request: NextRequest) {
-  const token = request.cookies.get("session")?.value;
-  if (!token) return false;
-  try {
-    const secret = process.env.JWT_SECRET || "uaishop-secret-key-12345";
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
-      algorithms: ["HS256"],
-    });
-    return payload.isAdmin === true;
-  } catch {
-    return false;
-  }
+function continueWithPath(request: NextRequest) {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  return applySecurityHeaders(
+    NextResponse.next({
+      request: { headers: requestHeaders },
+    })
+  );
 }
 
 export async function middleware(request: NextRequest) {
+  const secureRedirect = httpsRedirect(request);
+  if (secureRedirect) return secureRedirect;
+
   const { pathname } = request.nextUrl;
+  const ip = clientIpFromHeaders(request.headers);
+  const siteLimit = hitLimit(`site:${ip}`, 180, 60_000);
+  if (siteLimit.limited) return tooMany(siteLimit.retryAfterSec);
+  const authPost =
+    request.method === "POST" &&
+    (pathname.startsWith("/auth/login") ||
+      pathname.startsWith("/auth/register") ||
+      pathname.startsWith("/auth/esqueci-senha"));
+  if (authPost) {
+    const authLimit = hitLimit(`auth:${ip}`, 20, 60_000);
+    if (authLimit.limited) return tooMany(authLimit.retryAfterSec);
+  }
+
   const ticket = request.cookies.get("password_reset")?.value;
 
   if (pathname.startsWith("/auth/esqueci-senha/codigo") && !ticket) {
-    return NextResponse.redirect(new URL("/auth/esqueci-senha", request.url));
+    return applySecurityHeaders(NextResponse.redirect(new URL("/auth/esqueci-senha", request.url)));
   }
 
   if (pathname.startsWith("/auth/esqueci-senha/nova-senha") && !ticket) {
-    return NextResponse.redirect(new URL("/auth/esqueci-senha", request.url));
+    return applySecurityHeaders(NextResponse.redirect(new URL("/auth/esqueci-senha", request.url)));
   }
 
   if (!canViewSite(request)) {
-    return maintenancePage();
+    return applySecurityHeaders(maintenancePage());
   }
 
   const key = process.env.DEV_ACCESS_KEY;
@@ -92,14 +134,10 @@ export async function middleware(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 30,
       secure: request.nextUrl.protocol === "https:",
     });
-    return response;
+    return applySecurityHeaders(response);
   }
 
-  if ((await requestIsAdmin(request)) && !isAdminPage(pathname)) {
-    return NextResponse.redirect(new URL(ADMIN_HOME, request.url));
-  }
-
-  return NextResponse.next();
+  return continueWithPath(request);
 }
 
 export const config = {

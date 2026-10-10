@@ -110,6 +110,33 @@ export function isValidEmail(email: string) {
 
 export const MIN_PASSWORD_LENGTH = 6;
 
+const OBVIOUS_PASSWORDS = new Set([
+  "123456",
+  "1234567",
+  "12345678",
+  "123456789",
+  "000000",
+  "111111",
+  "123123",
+  "654321",
+  "password",
+  "admin123",
+  "usuario123",
+  "qwerty",
+  "abc123",
+]);
+
+export function passwordError(senha: string) {
+  const value = senha || "";
+  if (value.length < MIN_PASSWORD_LENGTH) {
+    return "A senha deve ter pelo menos 6 caracteres.";
+  }
+  if (OBVIOUS_PASSWORDS.has(value.toLowerCase())) {
+    return "Escolha uma senha menos óbvia.";
+  }
+  return null;
+}
+
 export function isValidPassword(senha: string) {
-  return (senha || "").length >= MIN_PASSWORD_LENGTH;
+  return passwordError(senha) === null;
 }

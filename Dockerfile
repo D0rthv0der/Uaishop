@@ -13,8 +13,14 @@ RUN npx prisma generate
 
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN npm run build \
+  && mkdir -p /app/data/uploads \
+  && chown -R node:node /app
+
+COPY docker/web-entrypoint.sh /usr/local/bin/web-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/web-entrypoint.sh \
+  && chmod +x /usr/local/bin/web-entrypoint.sh
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "npx prisma db push && npm start"]
+ENTRYPOINT ["web-entrypoint.sh"]

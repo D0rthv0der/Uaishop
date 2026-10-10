@@ -16,8 +16,6 @@ export const DEFAULT_A11Y: A11ySettings = {
 export const FONT_LABELS = ["Padrão", "Médio", "Grande", "Maior"] as const;
 export const CONTRAST_LABELS = ["Padrão", "Reforçado", "Alto"] as const;
 
-export const A11Y_BOOTSTRAP_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem("${A11Y_STORAGE_KEY}")||"null");if(!s)return;var h=document.documentElement;h.classList.remove("a11y-font-1","a11y-font-2","a11y-font-3","a11y-contrast-1","a11y-contrast-2");if(s.font>0)h.classList.add("a11y-font-"+s.font);if(s.contrast>0)h.classList.add("a11y-contrast-"+s.contrast);}catch(e){}})();`;
-
 function clamp(value: number, max: number) {
   if (!Number.isFinite(value)) return 0;
   return Math.min(max, Math.max(0, Math.round(value)));

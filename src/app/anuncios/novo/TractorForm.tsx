@@ -37,7 +37,7 @@ interface EstadoOption {
 
 async function uploadOptionalVideo(tractorId: string, file: File | null) {
   if (!(file instanceof File) || file.size === 0) return { ok: true as const };
-  const check = validateVideoFile(file);
+  const check = await validateVideoFile(file);
   if ("error" in check) return check;
   const videoData = new FormData();
   videoData.append("video", file);
@@ -104,7 +104,7 @@ export default function TractorForm({
     formData.delete("video");
 
     if (tractorMedia.video) {
-      const check = validateVideoFile(tractorMedia.video);
+      const check = await validateVideoFile(tractorMedia.video);
       if ("error" in check) {
         setError(check.error);
         setLoading(false);

@@ -3,8 +3,10 @@
 import { unlink } from "fs/promises";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { getSession } from "@/lib/auth";
+import { requireDbAdmin } from "@/lib/adminAccess";
 import { resolveUploadCandidates, saveUploadBuffer } from "@/lib/storage";
+import { plainLine } from "@/lib/textGuard";
+import type { Prisma } from "@prisma/client";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
@@ -52,33 +54,37 @@ function refreshBrandPages() {
   revalidatePath("/tratores");
 }
 
-async function syncBrandPaises(brandId: string, formData: FormData) {
+async function syncBrandPaises(
+  db: Prisma.TransactionClient,
+  brandId: string,
+  formData: FormData
+) {
   const paisIds = formData
     .getAll("pais_id")
     .map((v) => String(v).trim())
     .filter(Boolean);
 
-  await prisma.brandPais.deleteMany({ where: { brand_id: brandId } });
+  await db.brandPais.deleteMany({ where: { brand_id: brandId } });
   if (paisIds.length === 0) return;
 
-  const paises = await prisma.pais.findMany({
+  const paises = await db.pais.findMany({
     where: { id: { in: paisIds } },
     select: { id: true },
   });
 
   if (paises.length === 0) return;
 
-  await prisma.brandPais.createMany({
+  await db.brandPais.createMany({
     data: paises.map((p) => ({ brand_id: brandId, pais_id: p.id })),
     skipDuplicates: true,
   });
 }
 
 export async function createBrand(formData: FormData) {
-  const session = await getSession();
-  if (!session?.isAdmin) return { error: "Acesso negado." };
+  const session = await requireDbAdmin();
+  if (!session) return { error: "Acesso negado." };
 
-  const nome = formData.get("nome") as string;
+  const nome = plainLine(String(formData.get("nome") || ""), 80);
 
   if (!nome) {
     return { error: "O nome da marca é obrigatório." };
@@ -92,20 +98,27 @@ export async function createBrand(formData: FormData) {
   const logo = await readBrandLogo(formData);
   if (logo.error) return { error: logo.error };
 
-  const brand = await prisma.brand.create({
-    data: { nome, logo_url: logo.logo_url ?? null },
-  });
-  await syncBrandPaises(brand.id, formData);
+  try {
+    await prisma.$transaction(async (tx) => {
+      const brand = await tx.brand.create({
+        data: { nome, logo_url: logo.logo_url ?? null },
+      });
+      await syncBrandPaises(tx, brand.id, formData);
+    });
+  } catch (error) {
+    await removeStoredLogo(logo.logo_url);
+    throw error;
+  }
 
   refreshBrandPages();
   return { success: true };
 }
 
 export async function updateBrand(id: string, formData: FormData) {
-  const session = await getSession();
-  if (!session?.isAdmin) return { error: "Acesso negado." };
+  const session = await requireDbAdmin();
+  if (!session) return { error: "Acesso negado." };
 
-  const nome = formData.get("nome") as string;
+  const nome = plainLine(String(formData.get("nome") || ""), 80);
 
   if (!nome) {
     return { error: "O nome da marca é obrigatório." };
@@ -128,11 +141,18 @@ export async function updateBrand(id: string, formData: FormData) {
   const removeLogo = formData.get("remove_logo") === "true";
   const nextLogo = logo.logo_url ?? (removeLogo ? null : current.logo_url);
 
-  await prisma.brand.update({
-    where: { id },
-    data: { nome, logo_url: nextLogo },
-  });
-  await syncBrandPaises(id, formData);
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.brand.update({
+        where: { id },
+        data: { nome, logo_url: nextLogo },
+      });
+      await syncBrandPaises(tx, id, formData);
+    });
+  } catch (error) {
+    if (logo.logo_url) await removeStoredLogo(logo.logo_url);
+    throw error;
+  }
 
   if (nextLogo !== current.logo_url) {
     await removeStoredLogo(current.logo_url);
@@ -143,8 +163,8 @@ export async function updateBrand(id: string, formData: FormData) {
 }
 
 export async function toggleBrandStatus(id: string, currentStatus: boolean) {
-  const session = await getSession();
-  if (!session?.isAdmin) throw new Error("Acesso negado.");
+  const session = await requireDbAdmin();
+  if (!session) throw new Error("Acesso negado.");
 
   await prisma.brand.update({
     where: { id },
@@ -155,8 +175,8 @@ export async function toggleBrandStatus(id: string, currentStatus: boolean) {
 }
 
 export async function deleteBrand(id: string) {
-  const session = await getSession();
-  if (!session?.isAdmin) return { error: "Acesso negado." };
+  const session = await requireDbAdmin();
+  if (!session) return { error: "Acesso negado." };
 
   try {
     const current = await prisma.brand.findUnique({

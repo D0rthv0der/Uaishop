@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import "./globals.css";
 import { AppChrome } from "@/components/AppChrome";
 import { A11yProvider } from "@/components/A11yMenu";
 import { getSession } from "@/lib/auth";
+import { ADMIN_HOME, isAdminPage } from "@/lib/adminGate";
 import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
-import { A11Y_BOOTSTRAP_SCRIPT } from "@/lib/a11y";
 import type { SiteSession } from "@/components/SiteHeader";
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
@@ -51,6 +53,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getSession();
+  const pathname = (await headers()).get("x-pathname") || "";
+  if (session?.isAdmin && pathname && !isAdminPage(pathname)) {
+    redirect(ADMIN_HOME);
+  }
   let chromeSession: SiteSession = null;
 
   if (session) {
@@ -74,7 +80,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full font-sans bg-earth-50 text-earth-900">
-        <script dangerouslySetInnerHTML={{ __html: A11Y_BOOTSTRAP_SCRIPT }} />
+        <script src="/a11y-boot.js" />
         <a
           href="#conteudo"
           className="sr-only focus:not-sr-only focus:absolute focus:z-[200] focus:top-3 focus:left-3 focus:px-4 focus:py-3 focus:bg-primary-800 focus:text-white focus:rounded-lg focus:font-bold focus:shadow-lg"

@@ -11,7 +11,7 @@ function signingKey() {
 }
 
 const tokenChecks = {
-  algorithms: ["HS256"] as const,
+  algorithms: ["HS256"],
   issuer: TOKEN_ISSUER,
   audience: TOKEN_AUDIENCE,
 };

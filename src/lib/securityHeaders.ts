@@ -1,8 +1,10 @@
-export function securityHeaderList() {
+export function securityHeaderList(nonce?: string) {
   const dev = process.env.NODE_ENV !== "production";
   const scriptSrc = dev
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-    : "script-src 'self'";
+    : nonce
+      ? `script-src 'self' 'nonce-${nonce}'`
+      : "script-src 'self'";
   const headers = [
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },

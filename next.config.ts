@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: securityHeaderList(),
+        headers: securityHeaderList().filter((header) => header.key !== "Content-Security-Policy"),
       },
     ];
   },

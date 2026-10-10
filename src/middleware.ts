@@ -8,11 +8,16 @@ import {
   hasDevAccess,
 } from "@/lib/siteAccess";
 
-function applySecurityHeaders(response: NextResponse) {
-  for (const header of securityHeaderList()) {
+function applySecurityHeaders(response: NextResponse, nonce?: string) {
+  for (const header of securityHeaderList(nonce)) {
     response.headers.set(header.key, header.value);
   }
   return response;
+}
+
+function pageNonce() {
+  if (process.env.NODE_ENV !== "production") return undefined;
+  return crypto.randomUUID();
 }
 
 function httpsRedirect(request: NextRequest) {
@@ -77,12 +82,16 @@ function maintenancePage() {
 }
 
 function continueWithPath(request: NextRequest) {
+  const nonce = pageNonce();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  const csp = securityHeaderList(nonce).find((header) => header.key === "Content-Security-Policy");
+  if (csp) requestHeaders.set("content-security-policy", csp.value);
   return applySecurityHeaders(
     NextResponse.next({
       request: { headers: requestHeaders },
-    })
+    }),
+    nonce
   );
 }
 

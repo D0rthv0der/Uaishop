@@ -49,7 +49,7 @@ const STEPS: {
 }[] = [
   {
     key: "tamanho",
-    title: "Qual o tamanho da sua fazenda?",
+    title: "Qual é o total da área de trabalho?",
     subtitle: "Isso ajuda a estimar a potência ideal do trator.",
     icon: <Landmark className="w-6 h-6" />,
     required: true,

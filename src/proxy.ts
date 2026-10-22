@@ -95,13 +95,13 @@ function continueWithPath(request: NextRequest) {
   );
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const secureRedirect = httpsRedirect(request);
   if (secureRedirect) return secureRedirect;
 
   const { pathname } = request.nextUrl;
   const ip = clientIpFromHeaders(request.headers);
-  const siteLimit = hitLimit(`site:${ip}`, 180, 60_000);
+  const siteLimit = await hitLimit(`site:${ip}`, 180, 60_000);
   if (siteLimit.limited) return tooMany(siteLimit.retryAfterSec);
   const authPost =
     request.method === "POST" &&
@@ -109,7 +109,7 @@ export async function middleware(request: NextRequest) {
       pathname.startsWith("/auth/register") ||
       pathname.startsWith("/auth/esqueci-senha"));
   if (authPost) {
-    const authLimit = hitLimit(`auth:${ip}`, 20, 60_000);
+    const authLimit = await hitLimit(`auth:${ip}`, 20, 60_000);
     if (authLimit.limited) return tooMany(authLimit.retryAfterSec);
   }
 

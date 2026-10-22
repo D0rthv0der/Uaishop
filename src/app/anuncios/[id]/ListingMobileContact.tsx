@@ -11,14 +11,14 @@ export function ListingMobileContact({
   publicBaseUrl,
 }: {
   loggedIn: boolean;
-  phone: string;
+  phone?: string;
   title: string;
   listingPath: string;
   publicBaseUrl?: string;
 }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-earth-200 bg-white/95 px-3 pt-2 pr-16 backdrop-blur lg:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      {loggedIn ? (
+      {loggedIn && phone ? (
         <WhatsAppButton
           phone={phone}
           title={title}

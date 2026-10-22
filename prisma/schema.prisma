@@ -213,3 +213,9 @@ model EventoSeguranca {
 
   @@index([tipo, created_at])
 }
+
+model LimitePedido {
+  chave         String   @id
+  marcas        Json
+  atualizado_em DateTime @updatedAt
+}

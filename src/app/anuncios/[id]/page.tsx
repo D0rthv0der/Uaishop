@@ -34,9 +34,8 @@ export default async function AnuncioDetalhePage({
         select: {
           nome: true,
           sobrenome: true,
-          telefone: true,
-          email: true,
           foto_perfil: true,
+          ...(session ? { telefone: true } : {}),
         },
       },
       favorites: session
@@ -111,7 +110,7 @@ export default async function AnuncioDetalhePage({
 
             <div className="mt-6 rounded-xl border border-primary-100 bg-primary-50 p-5">
               <h2 className="text-lg font-bold text-primary-900">Falar com o vendedor</h2>
-              {session ? (
+              {session && tractor.user.telefone ? (
                 <div className="mt-4">
                   <div className="flex items-center gap-4">
                     <UserAvatar
@@ -189,8 +188,8 @@ export default async function AnuncioDetalhePage({
       </section>
 
       <ListingMobileContact
-        loggedIn={Boolean(session)}
-        phone={tractor.user.telefone}
+        loggedIn={Boolean(session && tractor.user.telefone)}
+        phone={session ? tractor.user.telefone : undefined}
         title={tractor.titulo}
         listingPath={`/anuncios/${tractor.id}`}
         publicBaseUrl={process.env.NEXT_PUBLIC_APP_URL}

@@ -30,7 +30,7 @@ import { plainLine } from "@/lib/textGuard";
 export async function registerAction(formData: FormData) {
   const ip = clientIpFromHeaders(await headers());
   if (process.env.NODE_ENV !== "test") {
-    const cadastroLimit = hitLimit(`cadastro:${ip}`, 5, 60 * 60 * 1000);
+    const cadastroLimit = await hitLimit(`cadastro:${ip}`, 5, 60 * 60 * 1000);
     if (cadastroLimit.limited) {
       return { error: loginLockMessage(cadastroLimit.retryAfterSec) };
     }
@@ -237,7 +237,7 @@ export async function requestPasswordReset(formData: FormData) {
   }
   const ip = clientIpFromHeaders(await headers());
   if (process.env.NODE_ENV !== "test") {
-    const resetLimit = hitLimit(`recuperacao:${ip}`, 5, 15 * 60 * 1000);
+    const resetLimit = await hitLimit(`recuperacao:${ip}`, 5, 15 * 60 * 1000);
     if (resetLimit.limited) {
       return { error: loginLockMessage(resetLimit.retryAfterSec) };
     }

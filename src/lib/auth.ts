@@ -21,12 +21,14 @@ const tokenChecks = {
   audience: TOKEN_AUDIENCE,
 };
 
+export const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
+
 export async function encrypt(payload: SessionPayload) {
   const sv = typeof payload.sv === "number" ? payload.sv : 0;
   return await new SignJWT({ ...payload, sv })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("24h")
+    .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
     .setIssuer(TOKEN_ISSUER)
     .setAudience(TOKEN_AUDIENCE)
     .sign(signingKey());
@@ -50,7 +52,7 @@ export async function setSessionCookie(token: string) {
     secure: await cookieSecure(),
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
 

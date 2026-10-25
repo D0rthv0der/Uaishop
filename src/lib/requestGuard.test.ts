@@ -17,7 +17,7 @@ describe("limite de pedidos", () => {
 
   it("esquece o pedido que saiu da janela", () => {
     const start = 1_700_000_000_000;
-    let marks = decideLimit([], 1, 60_000, start).marks;
+    const marks = decideLimit([], 1, 60_000, start).marks;
     const next = decideLimit(marks, 1, 60_000, start + 60_000);
     expect(next.limited).toBe(false);
   });

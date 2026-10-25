@@ -71,7 +71,7 @@ describe("acesso ao site", () => {
     expect(canViewSite(request("http://localhost:3000/", { host: "localhost:3000" }))).toBe(true);
     expect(
       canViewSite(request("http://exemplo.com/?acesso=chave-local", { host: "exemplo.com" }))
-    ).toBe(true);
+    ).toBe(false);
     expect(
       hasDevAccess(request("http://exemplo.com/", { host: "exemplo.com", cookie: "chave-local" }))
     ).toBe(true);

@@ -23,11 +23,13 @@ export function SiteHeader({ session }: { session: SiteSession }) {
   const closeTimer = useRef<number>(0);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState(pathname);
 
-  useEffect(() => {
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setOpen(false);
     setAccountOpen(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     return () => window.clearTimeout(closeTimer.current);

@@ -17,6 +17,15 @@ export default async function ProfilePage({
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
+    select: {
+      nome: true,
+      sobrenome: true,
+      email: true,
+      telefone: true,
+      cpf: true,
+      cnpj: true,
+      foto_perfil: true,
+    },
   });
 
   if (!user) {

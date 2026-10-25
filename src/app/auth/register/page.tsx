@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { registerAction } from "@/app/actions/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -9,9 +9,70 @@ import { LegalModal } from "@/components/LegalModal";
 import { PasswordField } from "@/components/PasswordField";
 import { PhoneField } from "@/components/PhoneField";
 import { AuthShowcase } from "@/components/AuthShowcase";
-import { MIN_PASSWORD_LENGTH, phoneDigits, splitPersonName } from "@/lib/validations";
+import { MIN_PASSWORD_LENGTH, passwordError, phoneDigits, splitPersonName } from "@/lib/validations";
 
 const DRAFT_KEY = "uaishop-register-draft";
+const EMPTY_DRAFT = {
+  nome: "",
+  sobrenome: "",
+  cpf_cnpj: "",
+  telefone: "",
+  email: "",
+};
+
+type RegisterDraft = typeof EMPTY_DRAFT;
+
+let draftSnapshot: RegisterDraft = EMPTY_DRAFT;
+let draftRaw: string | null | undefined;
+const draftListeners = new Set<() => void>();
+
+function parseDraft(raw: string | null): RegisterDraft {
+  if (!raw) return EMPTY_DRAFT;
+  try {
+    const parsed = JSON.parse(raw) as Partial<RegisterDraft>;
+    const split =
+      parsed.nome && !parsed.sobrenome
+        ? splitPersonName(parsed.nome)
+        : { nome: parsed.nome || "", sobrenome: parsed.sobrenome || "" };
+    return {
+      nome: split.nome,
+      sobrenome: split.sobrenome,
+      cpf_cnpj: parsed.cpf_cnpj || "",
+      telefone: phoneDigits(parsed.telefone || ""),
+      email: parsed.email || "",
+    };
+  } catch {
+    return EMPTY_DRAFT;
+  }
+}
+
+function readDraftSnapshot() {
+  const raw = sessionStorage.getItem(DRAFT_KEY);
+  if (raw === draftRaw) return draftSnapshot;
+  draftRaw = raw;
+  draftSnapshot = parseDraft(raw);
+  return draftSnapshot;
+}
+
+function subscribeDraft(onStoreChange: () => void) {
+  draftListeners.add(onStoreChange);
+  return () => draftListeners.delete(onStoreChange);
+}
+
+function publishDraft(next: RegisterDraft) {
+  const raw = JSON.stringify(next);
+  sessionStorage.setItem(DRAFT_KEY, raw);
+  draftRaw = raw;
+  draftSnapshot = next;
+  draftListeners.forEach((listener) => listener());
+}
+
+function clearStoredDraft() {
+  sessionStorage.removeItem(DRAFT_KEY);
+  draftRaw = null;
+  draftSnapshot = EMPTY_DRAFT;
+  draftListeners.forEach((listener) => listener());
+}
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -19,43 +80,10 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [legalDoc, setLegalDoc] = useState<"termos" | "privacidade" | null>(null);
-  const [draft, setDraft] = useState({
-    nome: "",
-    sobrenome: "",
-    cpf_cnpj: "",
-    telefone: "",
-    email: "",
-  });
+  const draft = useSyncExternalStore(subscribeDraft, readDraftSnapshot, () => EMPTY_DRAFT);
 
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(DRAFT_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<typeof draft> & { nome?: string };
-        const split =
-          parsed.nome && !parsed.sobrenome
-            ? splitPersonName(parsed.nome)
-            : { nome: parsed.nome || "", sobrenome: parsed.sobrenome || "" };
-        setDraft({
-          nome: split.nome,
-          sobrenome: split.sobrenome,
-          cpf_cnpj: parsed.cpf_cnpj || "",
-          telefone: phoneDigits(parsed.telefone || ""),
-          email: parsed.email || "",
-        });
-      }
-    } catch {
-      /* ignore */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function updateDraft(field: keyof typeof draft, value: string) {
-    setDraft((prev) => {
-      const next = { ...prev, [field]: value };
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(next));
-      return next;
-    });
+  function updateDraft(field: keyof RegisterDraft, value: string) {
+    publishDraft({ ...draft, [field]: value });
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -83,8 +111,9 @@ export default function RegisterPage() {
       return;
     }
 
-    if (senha.length < MIN_PASSWORD_LENGTH) {
-      setError(`A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+    const senhaInvalida = passwordError(senha);
+    if (senhaInvalida) {
+      setError(senhaInvalida);
       setLoading(false);
       return;
     }
@@ -95,7 +124,7 @@ export default function RegisterPage() {
       setError(result.error);
       setLoading(false);
     } else {
-      sessionStorage.removeItem(DRAFT_KEY);
+      clearStoredDraft();
       router.push("/");
       router.refresh();
     }

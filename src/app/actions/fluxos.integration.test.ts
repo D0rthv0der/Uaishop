@@ -292,7 +292,7 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
       error: "As senhas não coincidem.",
     });
     expect(await resetPassword(form({ nova_senha: "123", confirmacao: "123" }))).toEqual({
-      error: "A senha deve ter pelo menos 6 caracteres.",
+      error: "A senha deve ter pelo menos 8 caracteres.",
     });
     await expect(
       resetPassword(form({ nova_senha: "senha987", confirmacao: "senha987" }))

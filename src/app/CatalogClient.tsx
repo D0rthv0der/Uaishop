@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState, useTransition } from "react";
+import { FormEvent, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Filter, Search, Tractor, X } from "lucide-react";
 import { toggleFavorite } from "@/app/actions/favorite";
@@ -206,10 +206,12 @@ export default function CatalogClient({
   const [q, setQ] = useState(searchParams.get("q") || "");
   const [filtersCleared, setFiltersCleared] = useState(false);
   const paramsString = searchParams.toString();
+  const [trackedParams, setTrackedParams] = useState(paramsString);
 
-  useEffect(() => {
+  if (trackedParams !== paramsString) {
+    setTrackedParams(paramsString);
     setFiltersCleared(false);
-  }, [paramsString]);
+  }
 
   function copySearchKeys(params: URLSearchParams, keys: readonly string[]) {
     for (const key of keys) {

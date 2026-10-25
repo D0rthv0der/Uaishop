@@ -40,7 +40,7 @@ describe("cadastro e login", () => {
       error: "As senhas não coincidem.",
     });
     expect(await registerAction(form({ ...cadastro, senha: "12345", confirmacao: "12345" }))).toEqual({
-      error: "A senha deve ter pelo menos 6 caracteres.",
+      error: "A senha deve ter pelo menos 8 caracteres.",
     });
   });
 
@@ -56,7 +56,7 @@ describe("cadastro e login", () => {
 
     clearHttpMocks();
     expect(await registerAction(form(cadastro))).toEqual({
-      error: "Este e-mail já está em uso.",
+      error: "Não foi possível criar a conta. Se você já tem cadastro, entre ou recupere a senha.",
     });
 
     clearHttpMocks();

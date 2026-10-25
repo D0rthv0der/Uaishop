@@ -22,6 +22,11 @@ export function hashResetCode(userId: string, code: string) {
   return createHmac("sha256", pepper).update(`${userId}:${code}`).digest("hex");
 }
 
+export function resendCooldownSeconds(sentAt: number | undefined, now = Date.now()) {
+  if (!sentAt) return 60;
+  return Math.max(0, 60 - Math.floor((now - sentAt) / 1000));
+}
+
 export type ResetFlow = {
   purpose: "password_reset";
   step: "codigo" | "senha";

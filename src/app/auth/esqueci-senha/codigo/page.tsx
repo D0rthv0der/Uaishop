@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getResetFlow } from "@/lib/passwordReset";
+import { getResetFlow, resendCooldownSeconds } from "@/lib/passwordReset";
 import { CodeForm } from "./CodeForm";
 
 export default async function CodigoPage() {
@@ -14,9 +14,7 @@ export default async function CodigoPage() {
     <CodeForm
       email={flow.email}
       origem={flow.origem}
-      initialCooldown={
-        flow.sentAt ? Math.max(0, 60 - Math.floor((Date.now() - flow.sentAt) / 1000)) : 60
-      }
+      initialCooldown={resendCooldownSeconds(flow.sentAt)}
     />
   );
 }

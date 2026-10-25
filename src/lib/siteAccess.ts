@@ -43,8 +43,7 @@ export function isPrivateOrDevHost(host: string) {
 export function hasDevAccess(request: NextRequest) {
   const key = process.env.DEV_ACCESS_KEY;
   if (!key) return false;
-  if (request.cookies.get(DEV_ACCESS_COOKIE)?.value === key) return true;
-  return request.nextUrl.searchParams.get("acesso") === key;
+  return request.cookies.get(DEV_ACCESS_COOKIE)?.value === key;
 }
 
 /** Aberto no `next dev` e em host local. Fechado no domínio público. */

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import "./globals.css";
@@ -80,7 +81,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full font-sans bg-earth-50 text-earth-900">
-        <script src="/a11y-boot.js" />
+        <Script src="/a11y-boot.js" strategy="beforeInteractive" />
         <a
           href="#conteudo"
           className="sr-only focus:not-sr-only focus:absolute focus:z-[200] focus:top-3 focus:left-3 focus:px-4 focus:py-3 focus:bg-primary-800 focus:text-white focus:rounded-lg focus:font-bold focus:shadow-lg"

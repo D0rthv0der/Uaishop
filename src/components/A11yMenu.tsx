@@ -7,6 +7,7 @@ import {
   useId,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { Contrast, Minus, Plus, RotateCcw, Type, X } from "lucide-react";
@@ -17,8 +18,10 @@ import {
   DEFAULT_A11Y,
   FONT_LABELS,
   FONT_LEVELS,
+  getA11yServerSnapshot,
   readA11y,
   saveA11y,
+  subscribeA11y,
   type A11ySettings,
 } from "@/lib/a11y";
 
@@ -55,15 +58,13 @@ function StepBar({ value, max }: { value: number; max: number }) {
 }
 
 export function A11yProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<A11ySettings>(DEFAULT_A11Y);
+  const settings = useSyncExternalStore(subscribeA11y, readA11y, getA11yServerSnapshot);
   const [panelOpen, setPanelOpen] = useState(false);
   const titleId = useId();
 
   useEffect(() => {
-    const stored = readA11y();
-    setSettings(stored);
-    applyA11y(stored);
-  }, []);
+    applyA11y(settings);
+  }, [settings]);
 
   useEffect(() => {
     if (!panelOpen) return;
@@ -75,7 +76,6 @@ export function A11yProvider({ children }: { children: ReactNode }) {
   }, [panelOpen]);
 
   function update(next: A11ySettings) {
-    setSettings(next);
     applyA11y(next);
     saveA11y(next);
   }

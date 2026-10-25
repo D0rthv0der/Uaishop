@@ -5,7 +5,6 @@ import { securityHeaderList } from "@/lib/securityHeaders";
 import {
   canViewSite,
   DEV_ACCESS_COOKIE,
-  hasDevAccess,
 } from "@/lib/siteAccess";
 
 function applySecurityHeaders(response: NextResponse, nonce?: string) {
@@ -42,7 +41,14 @@ function tooMany(retryAfterSec: number) {
   );
 }
 
-function maintenancePage() {
+function maintenancePage(showGate: boolean, rejected = false) {
+  const gate = showGate
+    ? `<form method="post" action="/acesso-equipe">
+    <label for="chave">Acesso da equipe</label>
+    <input id="chave" name="chave" type="password" autocomplete="current-password" required>
+    <button type="submit">Entrar</button>
+  </form>`
+    : "";
   return new NextResponse(
     `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -59,6 +65,11 @@ function maintenancePage() {
       display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:22px; }
     h1 { margin:0 0 10px; font-size:26px; }
     p { margin:0; color:#57534e; line-height:1.6; font-size:16px; }
+    .warn { margin-top:16px; color:#9a3412; font-weight:700; }
+    form { margin-top:28px; display:flex; flex-direction:column; gap:10px; text-align:left; }
+    label { font-size:14px; font-weight:700; color:#44403c; }
+    input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #d6d3d1; border-radius:8px; font-size:16px; }
+    button { border:0; border-radius:8px; padding:12px 16px; background:#166534; color:#fff; font-weight:700; font-size:16px; }
   </style>
 </head>
 <body>
@@ -66,6 +77,8 @@ function maintenancePage() {
     <div class="mark" aria-hidden="true">U</div>
     <h1>Em desenvolvimento</h1>
     <p>O UaiShop ainda não está aberto ao público. Em breve você poderá comprar e vender tratores por aqui.</p>
+    ${rejected ? `<p class="warn">A chave não confere.</p>` : ""}
+    ${gate}
   </main>
 </body>
 </html>`,
@@ -123,27 +136,33 @@ export async function proxy(request: NextRequest) {
     return applySecurityHeaders(NextResponse.redirect(new URL("/auth/esqueci-senha", request.url)));
   }
 
-  if (!canViewSite(request)) {
-    return applySecurityHeaders(maintenancePage());
+  const key = process.env.DEV_ACCESS_KEY;
+  if (request.method === "POST" && pathname === "/acesso-equipe") {
+    let typed = "";
+    try {
+      const form = await request.formData();
+      const value = form.get("chave");
+      typed = typeof value === "string" ? value : "";
+    } catch {
+      typed = "";
+    }
+    if (key && typed === key) {
+      const response = NextResponse.redirect(new URL("/", request.url), 303);
+      const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+      response.cookies.set(DEV_ACCESS_COOKIE, key, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+        secure: forwarded === "https" || request.nextUrl.protocol === "https:",
+      });
+      return applySecurityHeaders(response);
+    }
+    return applySecurityHeaders(maintenancePage(Boolean(key), true));
   }
 
-  const key = process.env.DEV_ACCESS_KEY;
-  if (
-    key &&
-    hasDevAccess(request) &&
-    request.nextUrl.searchParams.get("acesso") === key
-  ) {
-    const clean = request.nextUrl.clone();
-    clean.searchParams.delete("acesso");
-    const response = NextResponse.redirect(clean);
-    response.cookies.set(DEV_ACCESS_COOKIE, key, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-      secure: request.nextUrl.protocol === "https:",
-    });
-    return applySecurityHeaders(response);
+  if (!canViewSite(request)) {
+    return applySecurityHeaders(maintenancePage(Boolean(key)));
   }
 
   return continueWithPath(request);

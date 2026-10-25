@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { PasswordField } from "@/components/PasswordField";
 import { ResetShell } from "@/components/ResetShell";
+import { MIN_PASSWORD_LENGTH } from "@/lib/validations";
 
 export function NovaSenhaForm({ origem }: { origem?: "perfil" }) {
   const [loading, setLoading] = useState(false);
@@ -41,7 +42,7 @@ export function NovaSenhaForm({ origem }: { origem?: "perfil" }) {
           name="nova_senha"
           label="Nova senha *"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           placeholder="••••••••"
           className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50 pr-12"
         />
@@ -50,7 +51,7 @@ export function NovaSenhaForm({ origem }: { origem?: "perfil" }) {
           name="confirmacao"
           label="Confirmar nova senha *"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           placeholder="••••••••"
           className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50 pr-12"
         />

@@ -73,7 +73,9 @@ export async function registerAction(formData: FormData) {
 
   const existingUser = await prisma.user.findUnique({ where: { email } });
   if (existingUser) {
-    return { error: "Este e-mail já está em uso." };
+    return {
+      error: "Não foi possível criar a conta. Se você já tem cadastro, entre ou recupere a senha.",
+    };
   }
 
   const senha_hash = await hashPassword(senha);

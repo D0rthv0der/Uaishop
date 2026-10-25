@@ -12,5 +12,5 @@
     );
     if (saved.font > 0) html.classList.add("a11y-font-" + saved.font);
     if (saved.contrast > 0) html.classList.add("a11y-contrast-" + saved.contrast);
-  } catch (e) {}
+  } catch {}
 })();

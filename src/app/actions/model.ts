@@ -122,7 +122,7 @@ export async function deleteModel(id: string) {
     });
     revalidatePath("/admin/modelos");
     return { success: true };
-  } catch (error) {
+  } catch {
     return { error: "Não é possível excluir este modelo pois ele possui anúncios vinculados." };
   }
 }

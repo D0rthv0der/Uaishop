@@ -189,7 +189,7 @@ export async function deleteBrand(id: string) {
     await removeStoredLogo(current?.logo_url);
     refreshBrandPages();
     return { success: true };
-  } catch (error) {
+  } catch {
     return { error: "Não é possível excluir esta marca pois ela possui modelos ou anúncios vinculados." };
   }
 }

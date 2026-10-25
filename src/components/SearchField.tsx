@@ -31,10 +31,6 @@ export function SearchField({
   const [history, setHistory] = useState<string[]>([]);
 
   useEffect(() => {
-    setHistory(readSearchHistory());
-  }, []);
-
-  useEffect(() => {
     function onPointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);

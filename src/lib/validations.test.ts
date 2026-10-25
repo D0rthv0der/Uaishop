@@ -97,8 +97,10 @@ describe("telefone, e-mail e senha", () => {
     expect(isValidEmail("a@b.c")).toBe(true);
     expect(isValidPassword("12345")).toBe(false);
     expect(isValidPassword("123456")).toBe(false);
+    expect(isValidPassword("12345678")).toBe(false);
+    expect(isValidPassword("abcdefgh")).toBe(false);
     expect(isValidPassword("senha123")).toBe(true);
     expect(isValidPassword("")).toBe(false);
-    expect(MIN_PASSWORD_LENGTH).toBe(6);
+    expect(MIN_PASSWORD_LENGTH).toBe(8);
   });
 });

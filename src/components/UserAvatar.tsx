@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function UserAvatar({
   src,
@@ -13,13 +13,9 @@ export function UserAvatar({
   className?: string;
   initialClassName?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initial = String(name || "U").charAt(0).toUpperCase();
-  const showImage = Boolean(src) && !failed;
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
+  const showImage = Boolean(src) && failedSrc !== src;
 
   return (
     <div
@@ -30,7 +26,7 @@ export function UserAvatar({
           src={src as string}
           alt="Foto de perfil"
           className="absolute inset-0 h-full w-full object-cover"
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(src ?? null)}
         />
       ) : (
         <span

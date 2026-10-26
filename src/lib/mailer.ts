@@ -11,14 +11,20 @@ async function postBrevo(body: string, headers: Record<string, string>) {
     });
   }
 
-  const proxyUrl = new URL(proxy);
+  const pedidoProxy = proxy.startsWith("unix://")
+    ? {
+        socketPath: proxy.slice("unix://".length),
+        method: "CONNECT" as const,
+        path: "api.brevo.com:443",
+      }
+    : {
+        host: new URL(proxy).hostname,
+        port: new URL(proxy).port || 80,
+        method: "CONNECT" as const,
+        path: "api.brevo.com:443",
+      };
   return new Promise<Response>((resolve, reject) => {
-    const pedido = httpRequest({
-      host: proxyUrl.hostname,
-      port: proxyUrl.port || 80,
-      method: "CONNECT",
-      path: "api.brevo.com:443",
-    });
+    const pedido = httpRequest(pedidoProxy);
     pedido.once("error", reject);
     pedido.once("connect", (resposta, socket) => {
       if (resposta.statusCode !== 200) {

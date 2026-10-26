@@ -44,11 +44,12 @@ services:
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       BREVO_FROM_EMAIL: ${BREVO_FROM_EMAIL:-}
       BREVO_FROM_NAME: ${BREVO_FROM_NAME:-UaiShop}
-      BREVO_IPV6_PROXY: http://172.18.0.1:8765
+      BREVO_IPV6_PROXY: unix:///correio/saida.sock
       UPLOAD_DIR: /app/data/uploads
       NODE_OPTIONS: --max-old-space-size=3072
     volumes:
       - uploads:/app/data/uploads
+      - correio_sock:/correio
     depends_on:
       db:
         condition: service_healthy
@@ -76,8 +77,9 @@ services:
     restart: unless-stopped
     entrypoint: ["node", "/app/scripts/correio-ipv6.js"]
     environment:
-      CORREIO_PROXY_HOST: 172.18.0.1
-      CORREIO_PROXY_PORT: "8765"
+      CORREIO_PROXY_SOCK: /correio/saida.sock
+    volumes:
+      - correio_sock:/correio
     depends_on:
       - web
 
@@ -86,3 +88,4 @@ volumes:
   uploads:
   caddy_data:
   caddy_config:
+  correio_sock:

@@ -3,6 +3,7 @@ const net = require("net");
 
 const host = process.env.CORREIO_PROXY_HOST || "172.18.0.1";
 const port = Number(process.env.CORREIO_PROXY_PORT || 8765);
+const sock = process.env.CORREIO_PROXY_SOCK || "";
 const destino = "api.brevo.com";
 
 function formatIpv6(hex) {
@@ -63,7 +64,7 @@ function abrirSaida(socket, resto) {
 }
 
 const server = net.createServer((socket) => {
-  if (!daRedeDoSite(socket.remoteAddress)) {
+  if (!sock && !daRedeDoSite(socket.remoteAddress)) {
     socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
     return;
   }
@@ -89,7 +90,7 @@ const server = net.createServer((socket) => {
   socket.on("error", () => socket.destroy());
 });
 
-server.listen(port, host, () => {
+function provarSaida() {
   const local = ipv6DeSaida();
   const prova = net.connect({ host: destino, port: 443, family: 6, localAddress: local });
   prova.once("connect", () => {
@@ -99,4 +100,18 @@ server.listen(port, host, () => {
   prova.once("error", (error) => {
     console.error("[uaishop] ipv6 do e-mail:", error.message);
   });
-});
+}
+
+if (sock) {
+  try {
+    fs.unlinkSync(sock);
+  } catch {
+    // o canal ainda nao existia
+  }
+  server.listen(sock, () => {
+    fs.chmodSync(sock, 0o666);
+    provarSaida();
+  });
+} else {
+  server.listen(port, host, provarSaida);
+}

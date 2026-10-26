@@ -15,3 +15,4 @@ canvases
 scripts/*
 !scripts/prisma-boot.js
 !scripts/grant-app-role.js
+!scripts/correio-ipv6.js

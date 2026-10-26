@@ -26,6 +26,7 @@ services:
 
   web:
     build: .
+    image: uaishop-web:latest
     container_name: uaishop-web
     restart: unless-stopped
     ports:
@@ -43,6 +44,7 @@ services:
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       BREVO_FROM_EMAIL: ${BREVO_FROM_EMAIL:-}
       BREVO_FROM_NAME: ${BREVO_FROM_NAME:-UaiShop}
+      BREVO_IPV6_PROXY: http://172.18.0.1:8765
       UPLOAD_DIR: /app/data/uploads
       NODE_OPTIONS: --max-old-space-size=3072
     volumes:
@@ -64,6 +66,18 @@ services:
       - ./docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    depends_on:
+      - web
+
+  correio:
+    image: uaishop-web:latest
+    container_name: uaishop-correio
+    network_mode: host
+    restart: unless-stopped
+    entrypoint: ["node", "/app/scripts/correio-ipv6.js"]
+    environment:
+      CORREIO_PROXY_HOST: 172.18.0.1
+      CORREIO_PROXY_PORT: "8765"
     depends_on:
       - web
 

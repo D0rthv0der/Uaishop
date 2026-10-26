@@ -1,3 +1,56 @@
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+
+async function postBrevo(body: string, headers: Record<string, string>) {
+  const proxy = process.env.BREVO_IPV6_PROXY;
+  if (!proxy) {
+    return fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers,
+      body,
+    });
+  }
+
+  const proxyUrl = new URL(proxy);
+  return new Promise<Response>((resolve, reject) => {
+    const pedido = httpRequest({
+      host: proxyUrl.hostname,
+      port: proxyUrl.port || 80,
+      method: "CONNECT",
+      path: "api.brevo.com:443",
+    });
+    pedido.once("error", reject);
+    pedido.once("connect", (resposta, socket) => {
+      if (resposta.statusCode !== 200) {
+        socket.destroy();
+        reject(new Error(`saída IPv6 do e-mail recusou a conexão (${resposta.statusCode})`));
+        return;
+      }
+      const envio = httpsRequest(
+        {
+          host: "api.brevo.com",
+          servername: "api.brevo.com",
+          path: "/v3/smtp/email",
+          method: "POST",
+          headers,
+          socket,
+          agent: false,
+        },
+        (recebido) => {
+          const partes: Buffer[] = [];
+          recebido.on("data", (parte) => partes.push(parte));
+          recebido.on("end", () => {
+            resolve(new Response(Buffer.concat(partes), { status: recebido.statusCode || 500 }));
+          });
+        }
+      );
+      envio.once("error", reject);
+      envio.end(body);
+    });
+    pedido.end();
+  });
+}
+
 export async function sendMail({
   to,
   subject,
@@ -18,20 +71,19 @@ export async function sendMail({
     throw new Error("BREVO_FROM_EMAIL ausente");
   }
 
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      accept: "application/json",
-      "content-type": "application/json",
-      "api-key": apiKey,
-    },
-    body: JSON.stringify({
+  const response = await postBrevo(
+    JSON.stringify({
       sender: { name: fromName, email: fromEmail },
       to: [{ email: to }],
       subject,
       htmlContent: html,
     }),
-  });
+    {
+      accept: "application/json",
+      "content-type": "application/json",
+      "api-key": apiKey,
+    }
+  );
 
   if (!response.ok) {
     const body = await response.text();

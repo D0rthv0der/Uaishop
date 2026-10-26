@@ -12,6 +12,7 @@ import { notifyPriceDropForTractor } from "@/lib/priceMonitor";
 import { validateVideoFile } from "@/lib/video";
 import { LISTING_MEDIA_ANUNCIO } from "@/lib/listingMedia";
 import { plainBlock, plainLine } from "@/lib/textGuard";
+import { MAX_LISTING_PHOTO_BYTES, imageKindFromBytes, imageTooLargeMessage } from "@/lib/imageFile";
 
 const DUPLICATE_PHOTO_ERROR =
   "Esta foto já foi usada em outro anúncio. Envie fotos originais para não publicar anúncios duplicados.";
@@ -22,26 +23,33 @@ function collectImageFiles(formData: FormData, field: string) {
   );
 }
 
-function isImageFile(file: File) {
-  return (
-    /\.(jpe?g|png|webp|gif)$/i.test(file.name) ||
-    (file.type && file.type.startsWith("image/") && !file.type.includes("svg"))
-  );
+async function saveVideoFile(file: File, tractorId: string, ext: "mp4" | "webm" | "mov") {
+  const fileName = `${tractorId}-video-${Date.now()}.${ext}`;
+  return saveUploadFile(file, fileName, "videos");
 }
 
-async function saveVideoFile(file: File, tractorId: string) {
-  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "video.mp4";
-  const fileName = `${tractorId}-video-${Date.now()}-${safeName}`;
-  return saveUploadFile(file, fileName, "videos");
+async function requireActiveModel(modelId: string) {
+  const model = await prisma.model.findFirst({
+    where: { id: modelId, is_active: true, brand: { is_active: true } },
+    select: { id: true },
+  });
+  if (!model) {
+    return { error: "Selecione uma marca e um modelo ativos." as const };
+  }
+  return { ok: true as const };
 }
 
 async function persistOptionalVideos(tractorId: string, formData: FormData) {
   const file = formData.get("video");
 
   if (file instanceof File && file.size > 0) {
+    const current = await prisma.tractorVideo.count({ where: { tractor_id: tractorId } });
+    if (current >= 1) {
+      return { error: "Este anúncio já tem um vídeo. Remova o atual para enviar outro." };
+    }
     const check = await validateVideoFile(file);
     if ("error" in check) return check;
-    const video_url = await saveVideoFile(file, tractorId);
+    const video_url = await saveVideoFile(file, tractorId, check.ext);
     try {
       await prisma.tractorVideo.create({
         data: { tractor_id: tractorId, video_url, tipo: LISTING_MEDIA_ANUNCIO },
@@ -59,22 +67,22 @@ async function prepareImageUploads(
   files: File[]
 ): Promise<
   | { error: string }
-  | { prepared: { file: File; buffer: Buffer; hash: string; tipo: string }[] }
+  | { prepared: { buffer: Buffer; hash: string; tipo: string; ext: string }[] }
 > {
   if (files.length === 0) return { prepared: [] };
 
-  for (const file of files) {
-    if (!isImageFile(file)) {
-      return { error: "Envie fotos do trator em JPG, PNG ou WEBP." };
-    }
-  }
-
-  const prepared: { file: File; buffer: Buffer; hash: string; tipo: string }[] =
-    [];
+  const prepared: { buffer: Buffer; hash: string; tipo: string; ext: string }[] = [];
   const hashesInBatch = new Set<string>();
 
   for (const file of files) {
+    if (file.size > MAX_LISTING_PHOTO_BYTES) {
+      return { error: imageTooLargeMessage(MAX_LISTING_PHOTO_BYTES) };
+    }
     const buffer = Buffer.from(await file.arrayBuffer());
+    const ext = imageKindFromBytes(buffer);
+    if (!ext) {
+      return { error: "Envie fotos do trator em JPG, PNG, WEBP ou GIF." };
+    }
     const hash = await hashImageBytes(buffer);
 
     if (hashesInBatch.has(hash)) {
@@ -83,7 +91,7 @@ async function prepareImageUploads(
       };
     }
     hashesInBatch.add(hash);
-    prepared.push({ file, buffer, hash, tipo: LISTING_MEDIA_ANUNCIO });
+    prepared.push({ buffer, hash, tipo: LISTING_MEDIA_ANUNCIO, ext });
   }
 
   const duplicated = await prisma.tractorImage.findFirst({
@@ -107,13 +115,12 @@ async function removeUploadUrls(urls: string[]) {
 
 async function savePreparedImages(
   tractorId: string,
-  prepared: { file: File; buffer: Buffer; hash: string; tipo: string }[]
+  prepared: { buffer: Buffer; hash: string; tipo: string; ext: string }[]
 ) {
   const saved: string[] = [];
   try {
     for (const [index, item] of prepared.entries()) {
-      const safe = item.file.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg";
-      const fileName = `${tractorId}-${Date.now()}-${index}-${safe}`;
+      const fileName = `${tractorId}-${Date.now()}-${index}.${item.ext}`;
       const image_url = await saveUploadBuffer(item.buffer, fileName);
       saved.push(image_url);
 
@@ -193,6 +200,9 @@ export async function createTractor(
   ) {
     return { error: "Preencha todos os campos obrigatórios corretamente." };
   }
+
+  const modelo = await requireActiveModel(model_id);
+  if ("error" in modelo) return modelo;
 
   const local = await upsertCidade(
     formData.get("cidade") as string,
@@ -312,6 +322,14 @@ export async function updateTractor(
     return { error: "Preencha todos os campos obrigatórios corretamente." };
   }
 
+  const existing = await prisma.tractor.findUnique({ where: { id } });
+  if (!existing || existing.user_id !== session.userId) {
+    return { error: "Anúncio não encontrado ou sem permissão." };
+  }
+
+  const modelo = await requireActiveModel(model_id);
+  if ("error" in modelo) return modelo;
+
   const local = await upsertCidade(
     formData.get("cidade") as string,
     formData.get("estado_uf") as string
@@ -325,16 +343,18 @@ export async function updateTractor(
     return { error: "Tipo de serviço inválido." };
   }
 
-  const existing = await prisma.tractor.findUnique({ where: { id } });
-  if (!existing || existing.user_id !== session.userId) {
-    return { error: "Anúncio não encontrado ou sem permissão." };
-  }
-
   const oldPrice = existing.preco;
   const removerVideos = formData
     .getAll("remover_video")
     .map(String)
     .filter(Boolean);
+  const videosRemovidos =
+    removerVideos.length > 0
+      ? await prisma.tractorVideo.findMany({
+          where: { tractor_id: id, id: { in: removerVideos } },
+          select: { video_url: true },
+        })
+      : [];
 
   await prisma.$transaction([
     prisma.tractor.update({
@@ -359,6 +379,7 @@ export async function updateTractor(
       : []),
   ]);
 
+  await removeUploadUrls(videosRemovidos.map((video) => video.video_url));
   await notifyPriceDropForTractor(id, oldPrice, preco, titulo);
 
   revalidatePath("/");
@@ -378,6 +399,13 @@ export async function toggleTractorActive(tractorId: string) {
   const existing = await prisma.tractor.findUnique({ where: { id: tractorId } });
   if (!existing || existing.user_id !== session.userId) {
     return { error: "Anúncio não encontrado ou sem permissão." };
+  }
+
+  if (!existing.is_active) {
+    const modelo = await requireActiveModel(existing.model_id);
+    if ("error" in modelo) {
+      return { error: "Este anúncio usa uma marca ou um modelo desativado." };
+    }
   }
 
   await prisma.tractor.update({

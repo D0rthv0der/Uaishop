@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { decrypt } from "@/lib/auth";
+import { registrationHeader, requestIsHttps } from "@/lib/deviceSession";
 import { clientIpFromHeaders } from "@/lib/loginThrottle";
 import { hitLimit } from "@/lib/requestGuard";
 import { securityHeaderList } from "@/lib/securityHeaders";
@@ -94,18 +96,37 @@ function maintenancePage(showGate: boolean, rejected = false) {
   );
 }
 
-function continueWithPath(request: NextRequest) {
+async function continueWithPath(request: NextRequest) {
   const nonce = pageNonce();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
   const csp = securityHeaderList(nonce).find((header) => header.key === "Content-Security-Policy");
   if (csp) requestHeaders.set("content-security-policy", csp.value);
-  return applySecurityHeaders(
+  const response = applySecurityHeaders(
     NextResponse.next({
       request: { headers: requestHeaders },
     }),
     nonce
   );
+  return offerDeviceBinding(request, response);
+}
+
+async function offerDeviceBinding(request: NextRequest, response: NextResponse) {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/sessao/registrar" || pathname === "/sessao/renovar") return response;
+  if (!requestIsHttps(request)) return response;
+  const token = request.cookies.get("session")?.value;
+  if (!token) return response;
+  try {
+    const payload = await decrypt(token);
+    if (!payload.userId || typeof payload.ds === "string") return response;
+    const exp = typeof payload.exp === "number" ? payload.exp : 0;
+    if (exp * 1000 - Date.now() < 60_000) return response;
+    response.headers.set("Secure-Session-Registration", registrationHeader(token));
+  } catch {
+    // Sessão ilegível não inicia o vínculo.
+  }
+  return response;
 }
 
 export async function proxy(request: NextRequest) {

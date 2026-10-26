@@ -1,11 +1,12 @@
 "use server";
 
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { encrypt, getSession, readSessionCookie, revokeOtherSessions, setSessionCookie } from "@/lib/auth";
+import { encrypt, getSession, revokeOtherSessions, setSessionCookie } from "@/lib/auth";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomInt } from "crypto";
-import { hashPassword, passwordMatches } from "@/lib/passwordPepper";
+import { hashPassword, passwordMatches, spendPasswordCheck } from "@/lib/passwordPepper";
 import {
   capitalizeName,
   displayPersonName,
@@ -23,9 +24,14 @@ import {
   normalizeLoginEmail,
 } from "@/lib/loginThrottle";
 import { saveUploadBuffer } from "@/lib/storage";
+import { MAX_PROFILE_PHOTO_BYTES, readCheckedImage } from "@/lib/imageFile";
 import { hitLimit } from "@/lib/requestGuard";
 import { recordSecurityEvent } from "@/lib/securityEvent";
 import { plainLine } from "@/lib/textGuard";
+
+const CONTA_JA_EXISTE =
+  "Não foi possível criar a conta. Se você já tem cadastro, entre ou recupere a senha.";
+const CODIGO_RECUSADO = "Código inválido ou expirado. Solicite um novo.";
 
 export async function registerAction(formData: FormData) {
   const ip = clientIpFromHeaders(await headers());
@@ -42,7 +48,7 @@ export async function registerAction(formData: FormData) {
   if (!nome) {
     return { error: "Informe o nome e o sobrenome." };
   }
-  const email = formData.get("email") as string;
+  const email = normalizeLoginEmail(String(formData.get("email") || ""));
   const { isValidEmail, isValidPhone, phoneDigits } = await import(
     "@/lib/validations"
   );
@@ -71,11 +77,21 @@ export async function registerAction(formData: FormData) {
     return { error: senhaInvalida };
   }
 
-  const existingUser = await prisma.user.findUnique({ where: { email } });
+  const existingUser = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+    select: { id: true },
+  });
   if (existingUser) {
-    return {
-      error: "Não foi possível criar a conta. Se você já tem cadastro, entre ou recupere a senha.",
-    };
+    return { error: CONTA_JA_EXISTE };
+  }
+  if (documento.cpf || documento.cnpj) {
+    const documentoUsado = await prisma.user.findFirst({
+      where: documento.cpf ? { cpf: documento.cpf } : { cnpj: documento.cnpj! },
+      select: { id: true },
+    });
+    if (documentoUsado) {
+      return { error: CONTA_JA_EXISTE };
+    }
   }
 
   const senha_hash = await hashPassword(senha);
@@ -83,23 +99,32 @@ export async function registerAction(formData: FormData) {
   let foto_perfil = null;
   const fotoPerfilFile = formData.get("foto_perfil") as File | null;
   if (fotoPerfilFile && fotoPerfilFile.size > 0) {
-    const buffer = Buffer.from(await fotoPerfilFile.arrayBuffer());
-    const fileName = `${Date.now()}-${fotoPerfilFile.name.replace(/[^a-zA-Z0-9.-]/g, "") || "foto.jpg"}`;
-    foto_perfil = await saveUploadBuffer(buffer, fileName, "users");
+    const checked = await readCheckedImage(fotoPerfilFile, MAX_PROFILE_PHOTO_BYTES);
+    if ("error" in checked) return checked;
+    const fileName = `${Date.now()}.${checked.ext}`;
+    foto_perfil = await saveUploadBuffer(checked.buffer, fileName, "users");
   }
 
-  const user = await prisma.user.create({
-    data: {
-      nome: firstName,
-      sobrenome: lastName,
-      email,
-      telefone,
-      cpf: documento.cpf,
-      cnpj: documento.cnpj,
-      senha_hash,
-      foto_perfil,
-    },
-  });
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: {
+        nome: firstName,
+        sobrenome: lastName,
+        email,
+        telefone,
+        cpf: documento.cpf,
+        cnpj: documento.cnpj,
+        senha_hash,
+        foto_perfil,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { error: CONTA_JA_EXISTE };
+    }
+    throw error;
+  }
 
   const sessionData = {
     userId: user.id,
@@ -144,41 +169,51 @@ export async function loginAction(formData: FormData) {
     };
   }
 
-  const user = await prisma.user.findFirst({
+  const candidates = await prisma.user.findMany({
     where: { email: { equals: email, mode: "insensitive" } },
+    orderBy: { created_at: "asc" },
   });
-  if (!user) {
+  const matches = [];
+  for (const candidate of candidates) {
+    const kind = await passwordMatches(senha, candidate.senha_hash);
+    if (kind) matches.push({ user: candidate, kind });
+  }
+  const chosen = matches.find((item) => item.user.is_active) ?? matches[0];
+  if (!chosen) {
+    if (candidates.length === 0) await spendPasswordCheck(senha);
     await recordFailedLogin(email, ip);
     await recordSecurityEvent({ tipo: "falha_login", ip, email });
     return { error: "E-mail ou senha incorretos." };
   }
 
-  const senhaConfere = await passwordMatches(senha, user.senha_hash);
-  if (!senhaConfere) {
-    await recordFailedLogin(email, ip);
-    await recordSecurityEvent({ tipo: "falha_login", ip, email });
-    return { error: "E-mail ou senha incorretos." };
-  }
-
+  const user = chosen.user;
   if (!user.is_active) {
-    return { error: "Sua conta está desativada." };
+    await recordFailedLogin(email, ip);
+    await recordSecurityEvent({ tipo: "falha_login", ip, email, detalhe: "conta desativada" });
+    return { error: "E-mail ou senha incorretos." };
   }
 
-  if (senhaConfere === "legado") {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { senha_hash: await hashPassword(senha) },
-    });
-  }
+  const emailLivre = !candidates.some(
+    (item) => item.id !== user.id && normalizeLoginEmail(item.email) === email
+  );
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      session_version: { increment: 1 },
+      ...(chosen.kind === "legado" ? { senha_hash: await hashPassword(senha) } : {}),
+      ...(user.email !== email && emailLivre ? { email } : {}),
+    },
+    select: { session_version: true, email: true },
+  });
 
   await prisma.loginAttempt.deleteMany({ where: { email, sucesso: false } });
 
   const sessionData = {
     userId: user.id,
-    email: user.email,
+    email: updated.email,
     nome: displayPersonName(user),
     isAdmin: user.is_admin,
-    sv: user.session_version,
+    sv: updated.session_version,
   };
   const sessionToken = await encrypt(sessionData);
   await setSessionCookie(sessionToken);
@@ -199,10 +234,10 @@ async function recordFailedLogin(email: string, ip: string) {
 }
 
 export async function logoutAction() {
-  const raw = await readSessionCookie();
-  if (raw?.userId) {
+  const session = await getSession();
+  if (session?.userId) {
     try {
-      await revokeOtherSessions(raw.userId);
+      await revokeOtherSessions(session.userId);
     } catch {
       // A saída deste navegador continua mesmo se o banco não atualizar.
     }
@@ -247,7 +282,10 @@ export async function requestPasswordReset(formData: FormData) {
 
   const origem = formData.get("origem") === "perfil" ? ("perfil" as const) : undefined;
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" }, is_active: true },
+    orderBy: { created_at: "asc" },
+  });
   if (user) {
     const last = await prisma.passwordResetToken.findFirst({
       where: { user_id: user.id },
@@ -273,22 +311,26 @@ export async function requestPasswordReset(formData: FormData) {
       data: { user_id: user.id, token_hash, expires_at },
     });
 
+    let enviou = false;
     if (!process.env.BREVO_API_KEY || !process.env.BREVO_FROM_EMAIL) {
       console.error("[uaishop] Brevo não configurado.");
-      return { error: "O envio de e-mail não está configurado no servidor. Contate o administrador." };
+    } else {
+      try {
+        const { sendMail, resetPasswordEmailHtml } = await import("@/lib/mailer");
+        const userName = displayPersonName(user);
+        await sendMail({
+          to: email,
+          subject: "Código de verificação — UaiShop",
+          html: resetPasswordEmailHtml(code, userName),
+        });
+        enviou = true;
+      } catch (error) {
+        console.error("[uaishop] Erro ao enviar e-mail de reset:", error);
+      }
     }
 
-    try {
-      const { sendMail, resetPasswordEmailHtml } = await import("@/lib/mailer");
-      const userName = displayPersonName(user);
-      await sendMail({
-        to: email,
-        subject: "Código de verificação — UaiShop",
-        html: resetPasswordEmailHtml(code, userName),
-      });
-    } catch (error) {
-      console.error("[uaishop] Erro ao enviar e-mail de reset:", error);
-      return { error: "Não foi possível enviar o e-mail. Tente novamente em alguns instantes." };
+    if (!enviou) {
+      await prisma.passwordResetToken.deleteMany({ where: { user_id: user.id } });
     }
   }
 
@@ -307,12 +349,17 @@ export async function verifyResetCode(formData: FormData) {
     return { error: "Informe o código de 6 dígitos enviado no e-mail." };
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: flow.email },
+  const user = await prisma.user.findFirst({
+    where: {
+      email: { equals: normalizeLoginEmail(flow.email), mode: "insensitive" },
+      is_active: true,
+    },
+    orderBy: { created_at: "asc" },
     select: { id: true },
   });
   if (!user) {
-    return { error: "Código inválido ou expirado. Solicite um novo." };
+    hashResetCode("ausente", code);
+    return { error: CODIGO_RECUSADO };
   }
 
   const record = await prisma.passwordResetToken.findFirst({
@@ -325,7 +372,8 @@ export async function verifyResetCode(formData: FormData) {
   });
 
   if (!record) {
-    return { error: "Código inválido ou expirado. Solicite um novo." };
+    hashResetCode(user.id, code);
+    return { error: CODIGO_RECUSADO };
   }
 
   if (record.tentativas >= 5) {
@@ -338,7 +386,7 @@ export async function verifyResetCode(formData: FormData) {
       email: flow.email,
       detalhe: "código de senha",
     });
-    return { error: "Muitas tentativas incorretas. Solicite um novo código." };
+    return { error: CODIGO_RECUSADO };
   }
 
   const token_hash = hashResetCode(user.id, code);
@@ -357,9 +405,8 @@ export async function verifyResetCode(formData: FormData) {
         email: flow.email,
         detalhe: "código de senha",
       });
-      return { error: "Muitas tentativas incorretas. Solicite um novo código." };
     }
-    return { error: `Código inválido. Você tem ${5 - tentativas} tentativa(s) restante(s).` };
+    return { error: CODIGO_RECUSADO };
   }
 
   await prisma.passwordResetToken.update({
@@ -422,10 +469,14 @@ export async function resetPassword(formData: FormData) {
       verified: true,
       expires_at: { gt: new Date() },
     },
-    include: { user: { select: { email: true } } },
+    include: { user: { select: { email: true, is_active: true } } },
   });
 
-  if (!record || record.user.email !== flow.email) {
+  if (
+    !record ||
+    !record.user.is_active ||
+    normalizeLoginEmail(record.user.email) !== normalizeLoginEmail(flow.email)
+  ) {
     await clearResetFlow();
     return { error: "Sessão de recuperação expirada. Comece de novo." };
   }

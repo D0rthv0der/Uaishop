@@ -26,6 +26,21 @@ model User {
   tractors    Tractor[]
   notifications Notification[]
   passwordResets PasswordResetToken[]
+  deviceSessions DeviceSession[]
+}
+
+model DeviceSession {
+  id               String    @id
+  user_id          String
+  session_version  Int
+  public_jwk       String
+  challenge        String?
+  challenge_expira DateTime?
+  expira_em        DateTime
+  created_at       DateTime  @default(now())
+  user             User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, session_version])
 }
 
 model Estado {

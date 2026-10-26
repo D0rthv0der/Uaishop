@@ -80,7 +80,7 @@ export default async function RootLayout({
       className="h-full antialiased"
       suppressHydrationWarning
     >
-      <body className="min-h-full font-sans bg-earth-50 text-earth-900">
+      <body className="flex min-h-dvh flex-col bg-earth-50 font-sans text-earth-900">
         <Script src="/a11y-boot.js" strategy="beforeInteractive" />
         <a
           href="#conteudo"

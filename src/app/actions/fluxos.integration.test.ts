@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { loginAction, requestPasswordReset, resetPassword, verifyResetCode } from "@/app/actions/auth";
 import { acknowledgePriceDrop } from "@/app/actions/favorite";
 import { tickPriceMonitor } from "@/app/actions/notification";
-import { attachTractorVideo, createTractor, updateTractor } from "@/app/actions/tractor";
+import { attachTractorVideo, createTractor, toggleTractorActive, updateTractor } from "@/app/actions/tractor";
 import { prisma } from "@/lib/prisma";
 import { resolveUploadCandidates } from "@/lib/storage";
 import { clearHttpMocks } from "@/test/next-mocks";
@@ -175,6 +175,9 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     );
     expect(await attachTractorVideo(publicado.id, form({}))).toEqual({ success: true });
     expect(await attachTractorVideo(publicado.id, comFotos({}, [], video))).toEqual({ success: true });
+    expect(await attachTractorVideo(publicado.id, comFotos({}, [], video))).toEqual({
+      error: "Este anúncio já tem um vídeo. Remova o atual para enviar outro.",
+    });
 
     const imagens = await prisma.tractorImage.findMany({ where: { tractor_id: publicado.id } });
     expect(imagens).toHaveLength(2);
@@ -182,6 +185,9 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
       true
     );
     const gravado = await prisma.tractorVideo.findFirstOrThrow({ where: { tractor_id: publicado.id } });
+    expect(gravado.video_url).toMatch(
+      new RegExp(`^/uploads/videos/${publicado.id}-video-\\d+\\.mp4$`)
+    );
 
     await signIn(leitor);
     await prisma.favorite.create({
@@ -227,6 +233,26 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     expect((await prisma.favorite.findUniqueOrThrow({ where: { id: favorito.id } })).preco_no_momento).toBe(150000);
   });
 
+  it("não avisa queda de preço com o anúncio pausado", async () => {
+    const publicado = await createTractor(
+      comFotos(anuncio({ titulo: "IT Pausado", preco: "90000" }), [foto("p1.png", 70), foto("p2.png", 71)])
+    );
+    if (!("id" in publicado)) throw new Error("publicação sem id");
+    await prisma.favorite.create({
+      data: { user_id: leitor.id, tractor_id: publicado.id, preco_no_momento: 90000 },
+    });
+    expect(await toggleTractorActive(publicado.id)).toEqual({ success: true, is_active: false });
+    expect(
+      await updateTractor(form(anuncio({ id: publicado.id, titulo: "IT Pausado", preco: "70000" })))
+    ).toEqual({ success: true });
+    expect(
+      await prisma.notification.count({
+        where: { user_id: leitor.id, tractor_id: publicado.id, tipo: "queda_preco" },
+      })
+    ).toBe(0);
+    expect(caixa.mensagens).toHaveLength(0);
+  });
+
   it("avisa a queda ao consultar os favoritos e não repete na mesma janela", async () => {
     clearHttpMocks();
     expect(await tickPriceMonitor()).toEqual({ skipped: true, created: 0 });
@@ -259,6 +285,33 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     expect(deNovo).toEqual({ skipped: true, created: 0 });
   });
 
+  it("responde igual quando o e-mail de recuperação falha", async () => {
+    const pessoa = await createUser({ email: "falha-email@teste.uaishop.local" });
+    caixa.falhar = true;
+    expect(await requestPasswordReset(form({ email: pessoa.email }))).toEqual({ success: true });
+    expect(caixa.mensagens).toHaveLength(0);
+    expect(await prisma.passwordResetToken.count({ where: { user_id: pessoa.id } })).toBe(0);
+    expect(await verifyResetCode(form({ codigo: "000000" }))).toEqual({
+      error: "Código inválido ou expirado. Solicite um novo.",
+    });
+  });
+
+  it("não envia código para uma conta desativada", async () => {
+    const pessoa = await createUser({ active: false, email: "fechada@teste.uaishop.local" });
+    const antes = caixa.mensagens.length;
+    expect(await requestPasswordReset(form({ email: pessoa.email }))).toEqual({ success: true });
+    expect(caixa.mensagens).toHaveLength(antes);
+    expect(await prisma.passwordResetToken.count({ where: { user_id: pessoa.id } })).toBe(0);
+  });
+
+  it("acha a conta de recuperação mesmo com maiúsculas no e-mail", async () => {
+    await createUser({ email: "Caixa@teste.uaishop.local" });
+    expect(await requestPasswordReset(form({ email: "caixa@teste.uaishop.local" }))).toEqual({
+      success: true,
+    });
+    expect(caixa.mensagens.at(-1)?.to).toBe("caixa@teste.uaishop.local");
+  });
+
   it("troca a senha com o código do e-mail e entra com a senha nova", async () => {
     const pessoa = await createUser({ email: "senha-fluxo@teste.uaishop.local" });
     clearHttpMocks();
@@ -285,7 +338,7 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     const errado = codigo === "000000" ? "111111" : "000000";
     const tentativa = await verifyResetCode(form({ codigo: errado }));
     expect(tentativa).toEqual({
-      error: "Código inválido. Você tem 4 tentativa(s) restante(s).",
+      error: "Código inválido ou expirado. Solicite um novo.",
     });
     expect(await verifyResetCode(form({ codigo }))).toEqual({ success: true });
     expect(await resetPassword(form({ nova_senha: "senha987", confirmacao: "outra987" }))).toEqual({

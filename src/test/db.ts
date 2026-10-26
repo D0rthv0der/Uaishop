@@ -38,6 +38,9 @@ export async function ensureBasics() {
 
 export async function cleanupTestData() {
   await assertTestDatabase();
+  await prisma.deviceSession
+    .deleteMany({ where: { user: { email: { endsWith: EMAIL_DOMAIN } } } })
+    .catch(() => undefined);
   await prisma.loginAttempt.deleteMany({
     where: { email: { endsWith: EMAIL_DOMAIN } },
   });

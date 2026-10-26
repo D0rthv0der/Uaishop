@@ -1,3 +1,4 @@
+import { publicListingWhere } from "@/lib/catalogQuery";
 import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
 import { sendMail } from "@/lib/mailer";
@@ -120,6 +121,11 @@ export async function notifyPriceDropForTractor(
 ) {
   if (newPrice >= oldPrice) return { created: 0 };
 
+  const aberto = await prisma.tractor.count({
+    where: { id: tractorId, ...publicListingWhere },
+  });
+  if (!aberto) return { created: 0 };
+
   const favorites = await prisma.favorite.findMany({
     where: { tractor_id: tractorId },
     include: { user: { select: { id: true, email: true, nome: true, sobrenome: true } } },
@@ -144,7 +150,7 @@ export async function notifyPriceDropForTractor(
 
 export async function scanFavoritePriceDrops() {
   const favorites = await prisma.favorite.findMany({
-    where: { tractor: { is_active: true } },
+    where: { tractor: publicListingWhere },
     include: {
       tractor: { select: { id: true, preco: true, titulo: true } },
       user: { select: { email: true, nome: true, sobrenome: true } },

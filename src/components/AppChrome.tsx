@@ -21,14 +21,14 @@ export function AppChrome({
 
   if (isAuthPath(pathname)) {
     return (
-      <main id="conteudo" className="flex min-h-full flex-col" tabIndex={-1}>
+      <main id="conteudo" className="flex min-h-dvh flex-1 flex-col" tabIndex={-1}>
         {children}
       </main>
     );
   }
 
   return (
-    <div className="flex min-h-full flex-col overflow-x-clip">
+    <div className="flex min-h-dvh w-full flex-1 flex-col overflow-x-clip">
       <PriceMonitorTick enabled={Boolean(session) && !session?.isAdmin} />
       <SiteHeader session={session} />
       <main id="conteudo" className="flex flex-grow flex-col" tabIndex={-1}>

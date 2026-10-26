@@ -19,28 +19,38 @@ export default async function FavoritosPage() {
           model: { include: { brand: true } },
           images: listingCoverImages,
           cidade: { include: { estado: true } },
+          user: { select: { is_active: true } },
         },
       },
     },
     orderBy: { created_at: "desc" },
   });
 
-  const items = favorites.map((f) => ({
-    id: f.id,
-    tractorId: f.tractor_id,
-    precoNoMomento: f.preco_no_momento,
-    precoAtual: f.tractor.preco,
-    priceDropped: f.tractor.preco < f.preco_no_momento,
-    tractor: {
-      id: f.tractor.id,
-      titulo: f.tractor.titulo,
-      preco: f.tractor.preco,
-      cidade_estado: formatLocalizacao(f.tractor.cidade),
-      is_active: f.tractor.is_active,
-      images: f.tractor.images,
-      model: f.tractor.model,
-    },
-  }));
+  const items = favorites.map((f) => {
+    const ativo =
+      f.tractor.is_active &&
+      f.tractor.user.is_active &&
+      f.tractor.model.is_active &&
+      f.tractor.model.brand.is_active;
+    return {
+      id: f.id,
+      tractorId: f.tractor_id,
+      precoNoMomento: ativo ? f.preco_no_momento : 0,
+      precoAtual: ativo ? f.tractor.preco : 0,
+      priceDropped: ativo && f.tractor.preco < f.preco_no_momento,
+      tractor: {
+        id: f.tractor.id,
+        titulo: ativo ? f.tractor.titulo : "",
+        preco: ativo ? f.tractor.preco : 0,
+        cidade_estado: ativo ? formatLocalizacao(f.tractor.cidade) : "",
+        is_active: ativo,
+        images: ativo ? f.tractor.images : [],
+        model: ativo
+          ? f.tractor.model
+          : { nome: "", potencia: 0, brand: { nome: "" } },
+      },
+    };
+  });
 
   return (
     <PageShell>

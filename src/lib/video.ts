@@ -46,7 +46,9 @@ function videoKindFromBytes(bytes: Uint8Array): "mp4" | "webm" | "mov" | null {
   return null;
 }
 
-export async function validateVideoFile(file: File): Promise<{ error: string } | { ok: true }> {
+export async function validateVideoFile(
+  file: File
+): Promise<{ error: string } | { ok: true; ext: "mp4" | "webm" | "mov" }> {
   if (!ALLOWED_VIDEO_TYPES.includes(file.type) && !/\.(mp4|webm|mov)$/i.test(file.name)) {
     return { error: "O vídeo deve ser MP4, WEBM ou MOV." };
   }
@@ -54,10 +56,11 @@ export async function validateVideoFile(file: File): Promise<{ error: string } |
     return { error: "O vídeo pode ter no máximo 60 MB." };
   }
   const header = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
-  if (!videoKindFromBytes(header)) {
+  const ext = videoKindFromBytes(header);
+  if (!ext) {
     return { error: "O arquivo não é um vídeo válido. Envie um MP4, WEBM ou MOV de verdade." };
   }
-  return { ok: true };
+  return { ok: true, ext };
 }
 
 function youtubeIdFromUrl(url: URL): string | null {

@@ -218,7 +218,7 @@ export const ListingMediaField = forwardRef<
         <p className="mt-1 text-sm text-earth-500">
           {checkingPhotos
             ? "Aguarde a verificação. Não atualize a página."
-            : "Fotos: JPG, PNG ou WEBP. Vídeo: um arquivo, se quiser anexar."}
+            : "Fotos: JPG, PNG, WEBP ou GIF, até 8 MB. Vídeo: um arquivo, se quiser anexar."}
         </p>
         <input
           type="file"

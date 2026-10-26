@@ -6,34 +6,18 @@ import { revalidatePath } from "next/cache";
 import { requireDbAdmin } from "@/lib/adminAccess";
 import { resolveUploadCandidates, saveUploadBuffer } from "@/lib/storage";
 import { plainLine } from "@/lib/textGuard";
+import { MAX_PROFILE_PHOTO_BYTES, readCheckedImage } from "@/lib/imageFile";
 import type { Prisma } from "@prisma/client";
-
-const MAX_LOGO_BYTES = 2 * 1024 * 1024;
-
-function logoExtension(file: File) {
-  const name = file.name.toLowerCase();
-  if (name.endsWith(".png") || file.type === "image/png") return "png";
-  if (name.endsWith(".webp") || file.type === "image/webp") return "webp";
-  if (name.endsWith(".gif") || file.type === "image/gif") return "gif";
-  if (name.endsWith(".jpg") || name.endsWith(".jpeg") || file.type === "image/jpeg") return "jpg";
-  return null;
-}
 
 async function readBrandLogo(formData: FormData) {
   const file = formData.get("logo");
   if (!(file instanceof File) || file.size === 0) {
     return { logo_url: undefined as string | undefined };
   }
-  if (file.size > MAX_LOGO_BYTES) {
-    return { error: "A imagem deve ter no máximo 2 MB." };
-  }
-  const ext = logoExtension(file);
-  if (!ext) {
-    return { error: "Envie a imagem em JPG, PNG, WEBP ou GIF." };
-  }
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const fileName = `${Date.now()}-${crypto.randomUUID()}.${ext}`;
-  const logo_url = await saveUploadBuffer(buffer, fileName, "marcas");
+  const checked = await readCheckedImage(file, MAX_PROFILE_PHOTO_BYTES);
+  if ("error" in checked) return { error: checked.error };
+  const fileName = `${Date.now()}-${crypto.randomUUID()}.${checked.ext}`;
+  const logo_url = await saveUploadBuffer(checked.buffer, fileName, "marcas");
   return { logo_url };
 }
 

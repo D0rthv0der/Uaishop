@@ -59,15 +59,23 @@ export function resolveUploadCandidates(urlOrRelative: string) {
   return out;
 }
 
+function storedFileName(fileName: string) {
+  if (!fileName || /[\\/]/.test(fileName) || fileName.includes("..")) {
+    throw new Error("Nome de arquivo inválido.");
+  }
+  return fileName;
+}
+
 export async function saveUploadBuffer(
   buffer: Buffer,
   fileName: string,
   folder?: string
 ) {
+  const name = storedFileName(fileName);
   const dir = folder ? path.join(uploadsRoot(), folder) : uploadsRoot();
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, fileName), sealBytes(buffer));
-  return publicUploadUrl(fileName, folder);
+  await writeFile(path.join(dir, name), sealBytes(buffer));
+  return publicUploadUrl(name, folder);
 }
 
 export async function saveUploadFile(
@@ -75,8 +83,9 @@ export async function saveUploadFile(
   fileName: string,
   folder?: string
 ) {
+  const name = storedFileName(fileName);
   const dir = folder ? path.join(uploadsRoot(), folder) : uploadsRoot();
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, fileName), sealBytes(Buffer.from(await file.arrayBuffer())));
-  return publicUploadUrl(fileName, folder);
+  await writeFile(path.join(dir, name), sealBytes(Buffer.from(await file.arrayBuffer())));
+  return publicUploadUrl(name, folder);
 }

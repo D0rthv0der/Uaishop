@@ -9,6 +9,7 @@ import { BrandStrip } from "@/components/BrandStrip";
 import { storeFieldClass } from "@/components/storefrontUi";
 import { SearchField } from "@/components/SearchField";
 import { addSearchHistory } from "@/lib/searchHistory";
+import { plainLine } from "@/lib/textGuard";
 import { ESTADOS_BR } from "@/lib/estados";
 import { parseHourFaixas, HOUR_RANGES } from "@/lib/hourRanges";
 import { parsePriceFaixas, PRICE_RANGES } from "@/lib/priceRanges";
@@ -203,7 +204,7 @@ export default function CatalogClient({
   const [isPending, startTransition] = useTransition();
   const [showFilters, setShowFilters] = useState(filtersOpenInitially);
   const [favIds, setFavIds] = useState<string[]>(favoriteIds);
-  const [q, setQ] = useState(searchParams.get("q") || "");
+  const [q, setQ] = useState(() => plainLine(searchParams.get("q") || "", 80));
   const [filtersCleared, setFiltersCleared] = useState(false);
   const paramsString = searchParams.toString();
   const [trackedParams, setTrackedParams] = useState(paramsString);
@@ -222,8 +223,8 @@ export default function CatalogClient({
 
   function buildParams(form?: HTMLFormElement) {
     const params = new URLSearchParams();
-    const query = form ? String(new FormData(form).get("q") || q) : q;
-    if (query.trim()) params.set("q", query.trim());
+    const query = plainLine(form ? String(new FormData(form).get("q") || q) : q, 80);
+    if (query) params.set("q", query);
 
     const ordem = form
       ? String(new FormData(form).get("ordem") || searchParams.get("ordem") || "")

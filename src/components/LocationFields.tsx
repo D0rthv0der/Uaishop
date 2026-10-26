@@ -41,6 +41,7 @@ export default function LocationFields({
           required
           defaultValue={defaultCidade || ""}
           className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none bg-earth-50/50 transition-colors"
+          maxLength={80}
           placeholder="Ex: Rio Verde"
         />
       </div>

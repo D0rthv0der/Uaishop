@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
 import { addSearchHistory } from "@/lib/searchHistory";
+import { plainLine } from "@/lib/textGuard";
 
 const SLIDES = [
   {
@@ -46,7 +47,7 @@ export function HomeHero() {
   }, [paused, reduceMotion]);
 
   function goToSearch(query: string) {
-    const value = query.trim();
+    const value = plainLine(query, 80);
     if (value) addSearchHistory(value);
     router.push(value ? `/tratores?q=${encodeURIComponent(value)}` : "/tratores");
   }

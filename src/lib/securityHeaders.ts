@@ -14,7 +14,7 @@ export function securityHeaderList(nonce?: string) {
     { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
     {
       key: "Content-Security-Policy",
-      value: `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; ${scriptSrc}; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`,
+      value: `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; ${scriptSrc}; script-src-attr 'none'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'${dev ? "" : "; upgrade-insecure-requests"}`,
     },
   ];
   if (!dev) {

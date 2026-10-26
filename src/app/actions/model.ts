@@ -13,10 +13,10 @@ export async function createModel(formData: FormData) {
   const nome = plainLine(String(formData.get("nome") || ""), 80);
   const ano = parseInt(formData.get("ano") as string, 10);
   const potencia = parseFloat(formData.get("potencia") as string);
-  const tracao = formData.get("tracao") as string;
-  const transmissao = formData.get("transmissao") as string;
+  const tracao = plainLine(String(formData.get("tracao") || ""), 60);
+  const transmissao = plainLine(String(formData.get("transmissao") || ""), 60);
   const pais_id = formData.get("pais_id") as string;
-  const combustivel = formData.get("combustivel") as string;
+  const combustivel = plainLine(String(formData.get("combustivel") || ""), 40);
 
   if (!nome || !brand_id || !pais_id || isNaN(ano) || isNaN(potencia)) {
     return { error: "Preencha todos os campos obrigatórios corretamente." };
@@ -60,10 +60,10 @@ export async function updateModel(id: string, formData: FormData) {
   const nome = plainLine(String(formData.get("nome") || ""), 80);
   const ano = parseInt(formData.get("ano") as string, 10);
   const potencia = parseFloat(formData.get("potencia") as string);
-  const tracao = formData.get("tracao") as string;
-  const transmissao = formData.get("transmissao") as string;
+  const tracao = plainLine(String(formData.get("tracao") || ""), 60);
+  const transmissao = plainLine(String(formData.get("transmissao") || ""), 60);
   const pais_id = formData.get("pais_id") as string;
-  const combustivel = formData.get("combustivel") as string;
+  const combustivel = plainLine(String(formData.get("combustivel") || ""), 40);
 
   if (!nome || !brand_id || !pais_id || isNaN(ano) || isNaN(potencia)) {
     return { error: "Preencha todos os campos obrigatórios corretamente." };

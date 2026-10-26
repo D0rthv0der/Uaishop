@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { toggleFavorite, acknowledgePriceDrop } from "@/app/actions/favorite";
 import { toggleTractorActive } from "@/app/actions/tractor";
+import { publicListingWhere } from "@/lib/catalogQuery";
 import { prisma } from "@/lib/prisma";
 import { clearHttpMocks } from "@/test/next-mocks";
 import { cleanupTestData, createUser, ensureBasics, signIn } from "@/test/db";
@@ -66,6 +67,17 @@ describe("anúncio e favorito", () => {
     expect(await prisma.favorite.count({ where: { user_id: leitor.id } })).toBe(0);
   });
 
+  it("não coloca na vitrine o anúncio de uma conta desativada", async () => {
+    const dono = await createUser({ active: false });
+    const tractor = await anuncioDo(dono.id);
+    expect(await prisma.tractor.count({ where: { id: tractor.id, ...publicListingWhere } })).toBe(0);
+
+    const leitor = await createUser();
+    await signIn(leitor);
+    expect(await toggleFavorite(tractor.id)).toEqual({ success: true });
+    expect(await prisma.favorite.count({ where: { tractor_id: tractor.id } })).toBe(0);
+  });
+
   it("pede login para registrar a queda de preço", async () => {
     expect(await acknowledgePriceDrop("ausente")).toEqual({
       error: "Entre na sua conta para continuar.",
@@ -113,5 +125,40 @@ describe("anúncio e favorito", () => {
     await signIn(dono);
     expect(await toggleTractorActive(tractor.id)).toEqual({ success: true, is_active: false });
     expect(await toggleTractorActive(tractor.id)).toEqual({ success: true, is_active: true });
+  });
+
+  it("tira da vitrine o anúncio de marca ou modelo desativado", async () => {
+    const dono = await createUser();
+    const tractor = await anuncioDo(dono.id);
+    expect(await prisma.tractor.count({ where: { id: tractor.id, ...publicListingWhere } })).toBe(1);
+
+    await prisma.model.update({ where: { id: tractor.model_id }, data: { is_active: false } });
+    expect(await prisma.tractor.count({ where: { id: tractor.id, ...publicListingWhere } })).toBe(0);
+
+    await prisma.model.update({ where: { id: tractor.model_id }, data: { is_active: true } });
+    const modelo = await prisma.model.findUniqueOrThrow({
+      where: { id: tractor.model_id },
+      select: { brand_id: true },
+    });
+    await prisma.brand.update({ where: { id: modelo.brand_id }, data: { is_active: false } });
+    expect(await prisma.tractor.count({ where: { id: tractor.id, ...publicListingWhere } })).toBe(0);
+  });
+
+  it("não republica anúncio de marca ou modelo desativado", async () => {
+    const dono = await createUser();
+    const tractor = await anuncioDo(dono.id);
+    await prisma.model.update({
+      where: { id: tractor.model_id },
+      data: { is_active: false },
+    });
+    await signIn(dono);
+
+    expect(await toggleTractorActive(tractor.id)).toEqual({ success: true, is_active: false });
+    expect(await toggleTractorActive(tractor.id)).toEqual({
+      error: "Este anúncio usa uma marca ou um modelo desativado.",
+    });
+    expect((await prisma.tractor.findUniqueOrThrow({ where: { id: tractor.id } })).is_active).toBe(
+      false
+    );
   });
 });

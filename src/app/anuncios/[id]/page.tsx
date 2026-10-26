@@ -35,6 +35,7 @@ export default async function AnuncioDetalhePage({
           nome: true,
           sobrenome: true,
           foto_perfil: true,
+          is_active: true,
           ...(session ? { telefone: true } : {}),
         },
       },
@@ -46,7 +47,13 @@ export default async function AnuncioDetalhePage({
     },
   });
 
-  if (!tractor || !tractor.is_active) {
+  if (
+    !tractor ||
+    !tractor.is_active ||
+    !tractor.user.is_active ||
+    !tractor.model.is_active ||
+    !tractor.model.brand.is_active
+  ) {
     notFound();
   }
 

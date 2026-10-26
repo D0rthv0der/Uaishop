@@ -26,10 +26,20 @@ export async function toggleFavorite(tractorId: string) {
   } else {
     const tractor = await prisma.tractor.findUnique({
       where: { id: tractorId },
-      select: { preco: true },
+      select: {
+        preco: true,
+        is_active: true,
+        user: { select: { is_active: true } },
+        model: { select: { is_active: true, brand: { select: { is_active: true } } } },
+      },
     });
 
-    if (tractor) {
+    if (
+      tractor?.is_active &&
+      tractor.user.is_active &&
+      tractor.model.is_active &&
+      tractor.model.brand.is_active
+    ) {
       await prisma.favorite.create({
         data: {
           user_id: session.userId,

@@ -6,6 +6,7 @@ import { formatLocalizacao } from "@/lib/estados";
 import {
   catalogQueryString,
   hasCatalogFilters,
+  publicListingWhere,
   type CatalogSearchParams,
 } from "@/lib/catalogQuery";
 import { listingCoverImages } from "@/lib/listingMedia";
@@ -55,12 +56,12 @@ export default async function Home({
       select: { nome: true },
     }),
     prisma.tractor.findMany({
-      where: { is_active: true },
+      where: publicListingWhere,
       include: listingInclude,
       orderBy: [{ favorites: { _count: "desc" } }, { created_at: "desc" }],
     }),
     prisma.tractor.findMany({
-      where: { is_active: true },
+      where: publicListingWhere,
       include: listingInclude,
       orderBy: [{ created_at: "desc" }, { id: "desc" }],
     }),

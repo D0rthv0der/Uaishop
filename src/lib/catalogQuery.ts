@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { parseHourFaixas } from "@/lib/hourRanges";
 import { parsePriceFaixas } from "@/lib/priceRanges";
 import { listingCoverImages } from "@/lib/listingMedia";
+import { plainLine } from "@/lib/textGuard";
 
 export type CatalogSearchParams = {
   filters?: string;
@@ -45,10 +46,16 @@ const LISTING_KEYS: (keyof CatalogSearchParams)[] = [
   "filters",
 ];
 
+export function catalogSearchText(value: string | undefined) {
+  return plainLine(value || "", 80);
+}
+
 export function catalogQueryString(params: CatalogSearchParams) {
   const search = new URLSearchParams();
   for (const key of LISTING_KEYS) {
-    const value = params[key]?.trim();
+    const raw = params[key]?.trim();
+    if (!raw) continue;
+    const value = key === "q" ? catalogSearchText(raw) : raw;
     if (value) search.set(key, value);
   }
   return search.toString();
@@ -83,10 +90,16 @@ function addRangeOr(
   ];
 }
 
+export const publicListingWhere = {
+  is_active: true,
+  user: { is_active: true },
+  model: { is_active: true, brand: { is_active: true } },
+} satisfies Prisma.TractorWhereInput;
+
 export function buildTractorWhere(
   params: CatalogSearchParams
 ): Prisma.TractorWhereInput {
-  const where: Prisma.TractorWhereInput = { is_active: true };
+  const where: Prisma.TractorWhereInput = { ...publicListingWhere };
   const modelWhere: Prisma.ModelWhereInput = {};
 
   if (params.ano) {
@@ -184,8 +197,8 @@ export function buildTractorWhere(
     where.cidade = { estado_uf: params.estado.trim().toUpperCase() };
   }
 
-  if (params.q?.trim()) {
-    const q = params.q.trim();
+  const q = catalogSearchText(params.q);
+  if (q) {
     where.OR = [
       { titulo: { contains: q, mode: "insensitive" } },
       { descricao: { contains: q, mode: "insensitive" } },
@@ -222,5 +235,4 @@ export const tractorCardInclude = {
   cidade: { include: { estado: true } },
   tipo_servico: true,
   images: listingCoverImages,
-  user: { select: { nome: true } },
 } satisfies Prisma.TractorInclude;

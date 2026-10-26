@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { UserAvatar } from "@/components/UserAvatar";
 import { displayPersonName, formatPhoneBR, personNameFields, phoneDigits } from "@/lib/validations";
 import { PhoneField } from "@/components/PhoneField";
+import { MAX_PROFILE_PHOTO_BYTES, imageTooLargeMessage } from "@/lib/imageFile";
 
 // Utility to create a cropped image Blob
 const createImage = (url: string): Promise<HTMLImageElement> =>
@@ -73,11 +74,18 @@ export default function ProfileFormClient({ user }: { user: ProfileUser }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(user.foto_perfil || null);
   const [croppedFile, setCroppedFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
+  const [closingAccount, setClosingAccount] = useState(false);
+  const [closePassword, setClosePassword] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
+      if (file.size > MAX_PROFILE_PHOTO_BYTES) {
+        alert(imageTooLargeMessage(MAX_PROFILE_PHOTO_BYTES));
+        e.target.value = "";
+        return;
+      }
       const reader = new FileReader();
       reader.addEventListener("load", () => setImageSrc(reader.result?.toString() || null));
       reader.readAsDataURL(file);
@@ -219,8 +227,8 @@ export default function ProfileFormClient({ user }: { user: ProfileUser }) {
                   </button>
                 )}
               </div>
-              <input type="file" id="foto_perfil" accept="image/*" className="hidden" ref={fileInputRef} onChange={onFileChange} />
-              <p className="text-xs text-earth-500 mt-2">JPG, GIF ou PNG. Selecione para cortar a imagem.</p>
+              <input type="file" id="foto_perfil" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" ref={fileInputRef} onChange={onFileChange} />
+              <p className="text-xs text-earth-500 mt-2">JPG, PNG, WEBP ou GIF, até 2 MB. Selecione para cortar a imagem.</p>
             </div>
           </div>
 
@@ -246,24 +254,68 @@ export default function ProfileFormClient({ user }: { user: ProfileUser }) {
                 <p className="text-xs text-earth-400 mt-1">O e-mail não pode ser alterado.</p>
               </div>
               <PhoneField label="Telefone *" required value={telefone} onDigitsChange={setTelefone} className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50" />
+              <div>
+                <label htmlFor="senha_atual" className="block text-sm font-bold text-earth-700 mb-1">Senha atual</label>
+                <input id="senha_atual" name="senha_atual" type="password" autoComplete="current-password" className="w-full px-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none bg-earth-50/50" />
+                <p className="text-xs text-earth-500 mt-1">Obrigatória para alterar o telefone ou o CPF/CNPJ.</p>
+              </div>
             </div>
           </div>
 
           {/* Rodapé: desativar + cancelar + salvar */}
           <div className="pt-6 border-t border-earth-100 flex flex-col sm:flex-row justify-between items-center gap-3">
-            <button
-              type="button"
-              onClick={async () => {
-                if (!confirm("Desativar sua conta? Você poderá pedir reativação ao administrador.")) return;
-                const result = await deactivateAccount();
-                if (result?.error) { alert(result.error); return; }
-                router.push("/auth/login");
-                router.refresh();
-              }}
-              className="text-red-500 hover:text-red-600 font-bold text-sm flex items-center gap-2"
-            >
-              <Trash2 className="w-4 h-4" /> Desativar conta
-            </button>
+            {closingAccount ? (
+              <div className="flex w-full flex-col gap-2 sm:w-auto">
+                <label htmlFor="senha_desativar" className="text-sm font-bold text-earth-700">
+                  Senha atual para desativar
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id="senha_desativar"
+                    type="password"
+                    autoComplete="current-password"
+                    value={closePassword}
+                    onChange={(e) => setClosePassword(e.target.value)}
+                    className="w-full rounded-lg border border-earth-300 bg-earth-50/50 px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary-500 sm:w-56"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const data = new FormData();
+                      data.set("senha_atual", closePassword);
+                      const result = await deactivateAccount(data);
+                      if (result?.error) {
+                        alert(result.error);
+                        return;
+                      }
+                      router.push("/auth/login");
+                      router.refresh();
+                    }}
+                    className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700"
+                  >
+                    Confirmar desativação
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setClosingAccount(false);
+                      setClosePassword("");
+                    }}
+                    className="rounded-lg border border-earth-300 px-4 py-2.5 text-sm font-bold text-earth-700 hover:bg-earth-50"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setClosingAccount(true)}
+                className="text-red-500 hover:text-red-600 font-bold text-sm flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" /> Desativar conta
+              </button>
+            )}
 
             <div className="flex gap-3 w-full sm:w-auto">
               <button

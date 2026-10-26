@@ -10,6 +10,7 @@ import { PasswordField } from "@/components/PasswordField";
 import { PhoneField } from "@/components/PhoneField";
 import { AuthShowcase } from "@/components/AuthShowcase";
 import { MIN_PASSWORD_LENGTH, passwordError, phoneDigits, splitPersonName } from "@/lib/validations";
+import { MAX_PROFILE_PHOTO_BYTES, imageTooLargeMessage } from "@/lib/imageFile";
 
 const DRAFT_KEY = "uaishop-register-draft";
 const EMPTY_DRAFT = {
@@ -89,6 +90,12 @@ export default function RegisterPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > MAX_PROFILE_PHOTO_BYTES) {
+        setError(imageTooLargeMessage(MAX_PROFILE_PHOTO_BYTES));
+        e.target.value = "";
+        setPreview(null);
+        return;
+      }
       const url = URL.createObjectURL(file);
       setPreview(url);
     } else {
@@ -158,7 +165,7 @@ export default function RegisterPage() {
                 type="file"
                 id="foto_perfil"
                 name="foto_perfil"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 className="hidden"
                 onChange={handleFileChange}
               />

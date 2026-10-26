@@ -1,9 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { loginAction, registerAction } from "@/app/actions/auth";
+import { loginAction, logoutAction, registerAction } from "@/app/actions/auth";
+import { encrypt, getSession } from "@/lib/auth";
 import { passwordMatches } from "@/lib/passwordPepper";
 import { prisma } from "@/lib/prisma";
-import { clearHttpMocks } from "@/test/next-mocks";
-import { cleanupTestData, createUser, ensureBasics } from "@/test/db";
+import { clearHttpMocks, setMockHeader } from "@/test/next-mocks";
+import { cookies } from "next/headers";
+import { cleanupTestData, createUser, ensureBasics, signIn } from "@/test/db";
 
 function form(fields: Record<string, string>) {
   const data = new FormData();
@@ -86,8 +88,71 @@ describe("cadastro e login", () => {
       email: "inativo@teste.uaishop.local",
     });
     expect(await loginAction(form({ email: inativo.email, senha: "senha123" }))).toEqual({
-      error: "Sua conta está desativada.",
+      error: "E-mail ou senha incorretos.",
     });
+  });
+
+  it("grava o e-mail em minúsculas e encerra a sessão anterior", async () => {
+    await expect(
+      registerAction(form({ ...cadastro, email: "Novo@teste.uaishop.local" }))
+    ).rejects.toThrow("REDIRECT:/");
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "novo@teste.uaishop.local" },
+    });
+    expect(user.session_version).toBe(0);
+
+    clearHttpMocks();
+    expect(
+      await registerAction(form({ ...cadastro, email: "NOVO@teste.uaishop.local", cpf_cnpj: "" }))
+    ).toEqual({
+      error: "Não foi possível criar a conta. Se você já tem cadastro, entre ou recupere a senha.",
+    });
+    clearHttpMocks();
+    expect(
+      await registerAction(
+        form({ ...cadastro, email: "outro@teste.uaishop.local", cpf_cnpj: "111.444.777-35" })
+      )
+    ).toEqual({
+      error: "Não foi possível criar a conta. Se você já tem cadastro, entre ou recupere a senha.",
+    });
+
+    const antigo = await encrypt({ userId: user.id, email: user.email, sv: 0 });
+    clearHttpMocks();
+    await expect(
+      loginAction(form({ email: "NOVO@teste.uaishop.local", senha: "senha123" }))
+    ).rejects.toThrow("REDIRECT:/");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).session_version).toBe(1);
+    expect(await getSession()).toMatchObject({ userId: user.id });
+
+    (await cookies()).set("session", antigo);
+    expect(await getSession()).toBeNull();
+  });
+
+  it("encerra só a sessão do cookie atual", async () => {
+    const user = await createUser({ email: "saida@teste.uaishop.local" });
+    await signIn(user);
+    await expect(logoutAction()).rejects.toThrow("REDIRECT:/auth/login");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).session_version).toBe(1);
+    expect((await cookies()).get("session")).toBeUndefined();
+
+    await prisma.user.update({ where: { id: user.id }, data: { session_version: 2 } });
+    const atual = await encrypt({ userId: user.id, email: user.email, sv: 2 });
+    const antigo = await encrypt({ userId: user.id, email: user.email, sv: 1 });
+    (await cookies()).set("session", antigo);
+    await expect(logoutAction()).rejects.toThrow("REDIRECT:/auth/login");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).session_version).toBe(2);
+
+    (await cookies()).set("session", atual);
+    expect(await getSession()).toMatchObject({ userId: user.id });
+  });
+
+  it("não aceita o cookie da sessão em outro navegador", async () => {
+    const user = await createUser({ email: "navegador@teste.uaishop.local" });
+    setMockHeader("user-agent", "NavegadorA");
+    await signIn(user);
+    expect(await getSession()).toMatchObject({ userId: user.id });
+    setMockHeader("user-agent", "NavegadorB");
+    expect(await getSession()).toBeNull();
   });
 
   it("bloqueia o e-mail depois de cinco senhas erradas", async () => {

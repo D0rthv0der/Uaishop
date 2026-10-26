@@ -45,6 +45,19 @@ export function clearHttpMocks() {
   state.headers.clear();
 }
 
+export function setMockHeader(name: string, value: string) {
+  state.headers.set(name.toLowerCase(), value);
+}
+
+export function setMockCookie(name: string, value: string) {
+  if (value) state.jar.set(name, value);
+  else state.jar.delete(name);
+}
+
+export function getMockCookie(name: string) {
+  return state.jar.get(name);
+}
+
 export async function signInAs(user: {
   id: string;
   email: string;

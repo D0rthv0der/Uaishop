@@ -17,10 +17,14 @@ function video(name: string, type: string, bytes: Uint8Array, size = bytes.lengt
 
 describe("validateVideoFile", () => {
   it("aceita mp4, webm e mov e recusa o resto", async () => {
-    expect(await validateVideoFile(video("campo.mp4", "video/mp4", MP4))).toEqual({ ok: true });
-    expect(await validateVideoFile(video("campo.webm", "", WEBM))).toEqual({ ok: true });
-    expect(await validateVideoFile(video("campo.MOV", "application/octet-stream", MOV))).toEqual({
+    expect(await validateVideoFile(video("campo.mp4", "video/mp4", MP4))).toEqual({
       ok: true,
+      ext: "mp4",
+    });
+    expect(await validateVideoFile(video("campo.webm", "", WEBM))).toEqual({ ok: true, ext: "webm" });
+    expect(await validateVideoFile(video("../../../fora.mp4", "application/octet-stream", MOV))).toEqual({
+      ok: true,
+      ext: "mov",
     });
     expect(await validateVideoFile(video("campo.gif", "image/gif", MP4))).toEqual({
       error: "O vídeo deve ser MP4, WEBM ou MOV.",

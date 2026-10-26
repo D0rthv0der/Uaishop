@@ -1,8 +1,15 @@
 import { prisma } from "@/lib/prisma";
+import { plainLine } from "@/lib/textGuard";
 import { capitalizeName } from "@/lib/validations";
 
+const MAX_CITY_NAME = 80;
+
 export async function upsertCidade(nomeRaw: string, estadoUfRaw: string) {
-  const nome = capitalizeName(nomeRaw.trim());
+  const bruto = nomeRaw.trim().replace(/\s+/g, " ");
+  if (bruto.length > MAX_CITY_NAME) {
+    return { error: "O nome da cidade deve ter no máximo 80 caracteres." as const };
+  }
+  const nome = capitalizeName(plainLine(bruto, MAX_CITY_NAME));
   const estado_uf = estadoUfRaw.trim().toUpperCase();
 
   if (!nome || !estado_uf) {

@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { formatLocalizacao } from "@/lib/estados";
 import {
   buildTractorWhere,
+  catalogSearchText,
   tractorCardInclude,
   tractorOrderBy,
   type CatalogSearchParams,
@@ -29,8 +30,9 @@ function listingCrumbs(params: CatalogSearchParams) {
     items.push({ label: params.tipo_servico.trim() });
   } else if (params.estado?.trim()) {
     items.push({ label: params.estado.trim().toUpperCase() });
-  } else if (params.q?.trim()) {
-    items.push({ label: params.q.trim() });
+  } else {
+    const busca = catalogSearchText(params.q);
+    if (busca) items.push({ label: busca });
   }
   return items;
 }
@@ -101,10 +103,21 @@ export default async function TratoresPage({
       </div>
       <CatalogClient
         tractors={tractors.map((tractor) => ({
-          ...tractor,
-          cidade_estado: formatLocalizacao(tractor.cidade),
+          id: tractor.id,
+          titulo: tractor.titulo,
+          preco: tractor.preco,
           precoAnterior: highlightPreviousPrice(previousPrice, tractor.id, tractor.preco),
           chegouAgora: tractor.created_at >= newSince,
+          horas_uso: tractor.horas_uso,
+          ano_fabricacao: tractor.ano_fabricacao,
+          cidade_estado: formatLocalizacao(tractor.cidade),
+          images: tractor.images.map((image) => ({ image_url: image.image_url })),
+          model: {
+            nome: tractor.model.nome,
+            potencia: tractor.model.potencia,
+            ano: tractor.model.ano,
+            brand: { nome: tractor.model.brand.nome },
+          },
         }))}
         favoriteIds={favoriteRows.map((row) => row.tractor_id)}
         isAuthenticated={Boolean(session)}

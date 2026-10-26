@@ -1,5 +1,5 @@
 import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
+import { request as httpsRequest, type RequestOptions } from "node:https";
 
 async function postBrevo(body: string, headers: Record<string, string>) {
   const proxy = process.env.BREVO_IPV6_PROXY;
@@ -35,7 +35,7 @@ async function postBrevo(body: string, headers: Record<string, string>) {
           headers,
           socket,
           agent: false,
-        },
+        } as RequestOptions,
         (recebido) => {
           const partes: Buffer[] = [];
           recebido.on("data", (parte) => partes.push(parte));

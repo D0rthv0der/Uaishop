@@ -202,7 +202,7 @@ export async function createTractor(
   }
 
   const modelo = await requireActiveModel(model_id);
-  if ("error" in modelo) return modelo;
+  if (modelo.error) return { error: modelo.error };
 
   const local = await upsertCidade(
     formData.get("cidade") as string,
@@ -328,7 +328,7 @@ export async function updateTractor(
   }
 
   const modelo = await requireActiveModel(model_id);
-  if ("error" in modelo) return modelo;
+  if (modelo.error) return { error: modelo.error };
 
   const local = await upsertCidade(
     formData.get("cidade") as string,

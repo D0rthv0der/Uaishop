@@ -138,7 +138,7 @@ export default function ProfileFormClient({ user }: { user: ProfileUser }) {
     if (removePhoto) formData.append("remove_foto", "true");
 
     const result = await updateProfile(formData);
-    if (result?.error) {
+    if ("error" in result && result.error) {
       alert(result.error);
     } else {
       setSuccess("Alterações salvas com sucesso.");

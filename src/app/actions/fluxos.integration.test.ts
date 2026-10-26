@@ -220,9 +220,11 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     expect(aviso.preco_novo).toBe(150000);
     expect(aviso.lida).toBe(false);
     expect(aviso.email_enviado).toBe(true);
-    expect(caixa.mensagens.some((item) => item.to === leitor.email && item.subject.includes("Preço reduziu"))).toBe(
-      true
+    const avisoEmail = caixa.mensagens.find(
+      (item) => item.to === leitor.email && item.subject.includes("Preço reduziu")
     );
+    expect(avisoEmail?.html).toContain("/images/uaishop-logo.png");
+    expect(avisoEmail?.html).toContain("/uploads/");
 
     await signIn(leitor);
     const favorito = await prisma.favorite.findFirstOrThrow({

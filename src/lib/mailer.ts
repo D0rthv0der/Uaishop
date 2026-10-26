@@ -39,6 +39,75 @@ export async function sendMail({
   }
 }
 
+export function publicEmailUrl(path: string) {
+  if (!path.startsWith("/")) return "";
+  return `${emailAssetOrigin()}${path}`;
+}
+
+function emailText(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function priceDropEmailHtml(params: {
+  nome: string;
+  titulo: string;
+  tractorUrl: string;
+  oldPrice: string;
+  newPrice: string;
+  photoUrl?: string;
+}) {
+  const logoUrl = publicEmailUrl("/images/uaishop-logo.png");
+  const nome = emailText(params.nome);
+  const titulo = emailText(params.titulo);
+  const foto = params.photoUrl
+    ? `<a href="${params.tractorUrl}" style="text-decoration:none;">
+         <img src="${emailText(params.photoUrl)}" alt="${titulo}" width="456" style="display:block;width:100%;max-width:456px;height:auto;border:0;border-radius:12px;margin:0 0 20px;" />
+       </a>`
+    : "";
+
+  return `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#fafaf9;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#fafaf9;padding:40px 16px;">
+    <tr><td align="center">
+      <table width="100%" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e7e5e4;overflow:hidden;">
+        <tr>
+          <td style="background:#15803d;padding:24px 32px;text-align:center;">
+            <img src="${logoUrl}" width="56" height="56" alt="UaiShop" style="display:block;margin:0 auto 12px;border:0;outline:none;text-decoration:none;border-radius:14px;background:#fafaf9;" />
+            <span style="font-size:26px;font-weight:900;color:#ffffff;letter-spacing:-0.5px;">UaiShop</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px 32px;">
+            <p style="margin:0 0 12px;color:#1c1917;font-size:16px;">Olá, ${nome}!</p>
+            <p style="margin:0 0 16px;color:#57534e;font-size:15px;line-height:1.6;">
+              O trator favoritado <strong>${titulo}</strong> teve o preço reduzido.
+            </p>
+            ${foto}
+            <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Antes</p>
+            <p style="margin:0 0 12px;color:#78716c;font-size:16px;"><s>${params.oldPrice}</s></p>
+            <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Novo valor</p>
+            <p style="margin:0 0 24px;color:#15803d;font-size:24px;font-weight:800;">${params.newPrice}</p>
+            <p style="margin:0;">
+              <a href="${params.tractorUrl}" style="background:#15803d;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:700;">
+                Ver anúncio
+              </a>
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
 function emailAssetOrigin() {
   const raw = process.env.NEXT_PUBLIC_APP_URL || "https://uaishop.net.br";
   try {

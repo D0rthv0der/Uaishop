@@ -1,7 +1,8 @@
 import { publicListingWhere } from "@/lib/catalogQuery";
+import { LISTING_MEDIA_ANUNCIO } from "@/lib/listingMedia";
 import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
-import { sendMail } from "@/lib/mailer";
+import { priceDropEmailHtml, publicEmailUrl, sendMail } from "@/lib/mailer";
 import { formatBRL } from "@/lib/money";
 
 export const PRICE_MONITOR_INTERVAL_MS = 5 * 60 * 1000;
@@ -18,29 +19,25 @@ async function sendPriceDropEmail(params: {
 
   try {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const cover = await prisma.tractorImage.findFirst({
+      where: { tractor_id: params.tractorId, tipo: LISTING_MEDIA_ANUNCIO },
+      orderBy: { created_at: "asc" },
+      select: { image_url: true },
+    });
+    const photoUrl = cover?.image_url.startsWith("/uploads/")
+      ? publicEmailUrl(cover.image_url)
+      : "";
     await sendMail({
       to: params.email,
       subject: `Preço reduziu: ${params.titulo}`,
-      html: `
-        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:16px;overflow:hidden;">
-          <div style="background:#15803d;padding:20px 24px;color:#ffffff;font-weight:800;font-size:20px;">UaiShop</div>
-          <div style="padding:28px 24px;">
-            <p style="margin:0 0 12px;color:#1c1917;font-size:16px;">Olá, ${params.nome}!</p>
-            <p style="margin:0 0 16px;color:#57534e;font-size:15px;line-height:1.6;">
-              O trator favoritado <strong>${params.titulo}</strong> teve o preço reduzido.
-            </p>
-            <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Antes</p>
-            <p style="margin:0 0 12px;color:#78716c;font-size:16px;"><s>${formatBRL(params.oldPrice)}</s></p>
-            <p style="margin:0 0 8px;color:#78716c;font-size:13px;">Novo valor</p>
-            <p style="margin:0 0 24px;color:#15803d;font-size:24px;font-weight:800;">${formatBRL(params.newPrice)}</p>
-            <p>
-              <a href="${appUrl}/anuncios/${params.tractorId}" style="background:#15803d;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:700;">
-                Ver anúncio
-              </a>
-            </p>
-          </div>
-        </div>
-      `,
+      html: priceDropEmailHtml({
+        nome: params.nome,
+        titulo: params.titulo,
+        tractorUrl: `${appUrl}/anuncios/${params.tractorId}`,
+        oldPrice: formatBRL(params.oldPrice),
+        newPrice: formatBRL(params.newPrice),
+        photoUrl,
+      }),
     });
     return true;
   } catch (error) {

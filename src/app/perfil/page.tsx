@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import ProfileFormClient from "./ProfileFormClient";
 import { PageCard, PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
+import { loginPath } from "@/lib/loginPath";
 
 export default async function ProfilePage({
   searchParams,
@@ -12,7 +13,7 @@ export default async function ProfilePage({
 }) {
   const session = await getSession();
   if (!session) {
-    redirect("/auth/login");
+    redirect(loginPath("/perfil"));
   }
 
   const user = await prisma.user.findUnique({
@@ -29,7 +30,7 @@ export default async function ProfilePage({
   });
 
   if (!user) {
-    redirect("/auth/login");
+    redirect(loginPath("/perfil"));
   }
 
   const params = await searchParams;

@@ -7,7 +7,6 @@ import { AppChrome } from "@/components/AppChrome";
 import { A11yProvider } from "@/components/A11yMenu";
 import { getSession } from "@/lib/auth";
 import { ADMIN_HOME, isAdminPage } from "@/lib/adminGate";
-import { prisma } from "@/lib/prisma";
 import { displayPersonName } from "@/lib/validations";
 import type { SiteSession } from "@/components/SiteHeader";
 
@@ -58,21 +57,20 @@ export default async function RootLayout({
   if (session?.isAdmin && pathname && !isAdminPage(pathname)) {
     redirect(ADMIN_HOME);
   }
-  let chromeSession: SiteSession = null;
-
-  if (session) {
-    const dbUser = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: { foto_perfil: true, nome: true, sobrenome: true },
-    });
-    chromeSession = {
-      userId: session.userId,
-      email: session.email,
-      nome: dbUser ? displayPersonName(dbUser) : session.nome ?? "",
-      isAdmin: session.isAdmin,
-      foto_perfil: dbUser?.foto_perfil ?? null,
-    };
-  }
+  const chromeSession: SiteSession = session
+    ? {
+        userId: session.userId,
+        email: session.email,
+        nome: displayPersonName({
+          nome: typeof session.nome === "string" ? session.nome : "",
+          sobrenome:
+            typeof session.sobrenome === "string" ? session.sobrenome : "",
+        }) || session.nome || "",
+        isAdmin: session.isAdmin,
+        foto_perfil:
+          typeof session.foto_perfil === "string" ? session.foto_perfil : null,
+      }
+    : null;
 
   return (
     <html

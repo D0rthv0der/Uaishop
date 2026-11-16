@@ -53,6 +53,7 @@ export async function cleanupTestData() {
         { user: { email: { endsWith: EMAIL_DOMAIN } } },
         { titulo: { startsWith: "IT " } },
         { model: { nome: { startsWith: "IT " } } },
+        { model: { brand: { nome: { startsWith: "IT " } } } },
       ],
     },
   });
@@ -60,7 +61,12 @@ export async function cleanupTestData() {
     where: { email: { endsWith: EMAIL_DOMAIN } },
   });
   await prisma.model.deleteMany({
-    where: { nome: { startsWith: "IT " } },
+    where: {
+      OR: [
+        { nome: { startsWith: "IT " } },
+        { brand: { nome: { startsWith: "IT " } } },
+      ],
+    },
   });
   await prisma.brand.deleteMany({
     where: { nome: { startsWith: "IT " } },

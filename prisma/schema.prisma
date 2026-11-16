@@ -120,6 +120,8 @@ model Tractor {
   tipo_servico_id      String
   titulo               String
   preco                Float
+  /** Preço imediatamente anterior após uma redução (selo público nos cards). */
+  preco_anterior       Float?
   horas_uso            Int
   ano_fabricacao       Int?
   descricao            String
@@ -135,6 +137,15 @@ model Tractor {
   tipo_servico         TipoServico    @relation(fields: [tipo_servico_id], references: [id])
   images               TractorImage[]
   videos               TractorVideo[]
+
+  @@index([is_active, created_at])
+  @@index([user_id, created_at])
+  @@index([model_id])
+  @@index([cidade_id])
+  @@index([tipo_servico_id])
+  @@index([preco])
+  @@index([horas_uso])
+  @@index([ano_fabricacao])
 }
 
 model TractorImage {
@@ -147,6 +158,7 @@ model TractorImage {
   tractor      Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
 
   @@index([tractor_id, tipo])
+  @@index([image_url])
 }
 
 model TractorVideo {
@@ -158,6 +170,7 @@ model TractorVideo {
   tractor    Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
 
   @@index([tractor_id, tipo])
+  @@index([video_url])
 }
 
 model Favorite {
@@ -170,6 +183,7 @@ model Favorite {
   user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, tractor_id])
+  @@index([tractor_id])
 }
 
 model Notification {
@@ -188,6 +202,7 @@ model Notification {
   tractor        Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
 
   @@index([user_id, lida, created_at])
+  @@index([tractor_id, tipo, created_at])
 }
 
 model PasswordResetToken {
@@ -200,6 +215,8 @@ model PasswordResetToken {
   tentativas  Int      @default(0)
   created_at  DateTime @default(now())
   user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, created_at])
 }
 
 model LoginAttempt {

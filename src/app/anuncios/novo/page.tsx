@@ -6,12 +6,13 @@ import { PageCard, PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { sortHomeBrands } from "@/lib/brandLogo";
 import { sortTipoServicos } from "@/lib/operationTypes";
+import { loginPath } from "@/lib/loginPath";
 
 export default async function NovoAnuncioPage() {
   const session = await getSession();
 
   if (!session) {
-    redirect("/auth/register");
+    redirect(loginPath("/anuncios/novo"));
   }
 
   const [marcas, tiposServico, estados] = await Promise.all([

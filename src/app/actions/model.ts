@@ -3,7 +3,40 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireDbAdmin } from "@/lib/adminAccess";
+import { refreshHomePublicCache } from "@/lib/homeCache";
 import { plainLine } from "@/lib/textGuard";
+
+const TRACOES = new Set(["4x2", "4x4", "Esteira"]);
+
+function refreshModelPages() {
+  refreshHomePublicCache();
+  revalidatePath("/admin/modelos");
+  revalidatePath("/");
+  revalidatePath("/tratores");
+}
+
+function modeloIncompleto(campos: {
+  nome: string;
+  brand_id: string;
+  pais_id: string;
+  ano: number;
+  potencia: number;
+  tracao: string;
+  transmissao: string;
+}) {
+  if (
+    !campos.nome ||
+    !campos.brand_id ||
+    !campos.pais_id ||
+    Number.isNaN(campos.ano) ||
+    Number.isNaN(campos.potencia) ||
+    !TRACOES.has(campos.tracao) ||
+    !campos.transmissao
+  ) {
+    return { error: "Preencha todos os campos obrigatórios corretamente." as const };
+  }
+  return null;
+}
 
 export async function createModel(formData: FormData) {
   const session = await requireDbAdmin();
@@ -18,9 +51,16 @@ export async function createModel(formData: FormData) {
   const pais_id = formData.get("pais_id") as string;
   const combustivel = plainLine(String(formData.get("combustivel") || ""), 40);
 
-  if (!nome || !brand_id || !pais_id || isNaN(ano) || isNaN(potencia)) {
-    return { error: "Preencha todos os campos obrigatórios corretamente." };
-  }
+  const incompleto = modeloIncompleto({
+    nome,
+    brand_id,
+    pais_id,
+    ano,
+    potencia,
+    tracao,
+    transmissao,
+  });
+  if (incompleto) return incompleto;
 
   const existing = await prisma.model.findUnique({
     where: {
@@ -48,7 +88,7 @@ export async function createModel(formData: FormData) {
     },
   });
 
-  revalidatePath("/admin/modelos");
+  refreshModelPages();
   return { success: true };
 }
 
@@ -65,9 +105,16 @@ export async function updateModel(id: string, formData: FormData) {
   const pais_id = formData.get("pais_id") as string;
   const combustivel = plainLine(String(formData.get("combustivel") || ""), 40);
 
-  if (!nome || !brand_id || !pais_id || isNaN(ano) || isNaN(potencia)) {
-    return { error: "Preencha todos os campos obrigatórios corretamente." };
-  }
+  const incompleto = modeloIncompleto({
+    nome,
+    brand_id,
+    pais_id,
+    ano,
+    potencia,
+    tracao,
+    transmissao,
+  });
+  if (incompleto) return incompleto;
 
   const existing = await prisma.model.findUnique({
     where: {
@@ -96,20 +143,26 @@ export async function updateModel(id: string, formData: FormData) {
     },
   });
 
-  revalidatePath("/admin/modelos");
+  refreshModelPages();
   return { success: true };
 }
 
 export async function toggleModelStatus(id: string, currentStatus: boolean) {
   const session = await requireDbAdmin();
-  if (!session) throw new Error("Acesso negado.");
+  if (!session) return { error: "Acesso negado." };
 
-  await prisma.model.update({
-    where: { id },
-    data: { is_active: !currentStatus },
-  });
+  try {
+    await prisma.model.update({
+      where: { id },
+      data: { is_active: !currentStatus },
+    });
+  } catch (error) {
+    console.error("[uaishop] alternar modelo", error);
+    return { error: "Não foi possível alterar o status do modelo." };
+  }
 
-  revalidatePath("/admin/modelos");
+  refreshModelPages();
+  return { success: true };
 }
 
 export async function deleteModel(id: string) {
@@ -120,7 +173,7 @@ export async function deleteModel(id: string) {
     await prisma.model.delete({
       where: { id },
     });
-    revalidatePath("/admin/modelos");
+    refreshModelPages();
     return { success: true };
   } catch {
     return { error: "Não é possível excluir este modelo pois ele possui anúncios vinculados." };
@@ -131,6 +184,16 @@ export async function getModelsByBrand(brand_id: string) {
   return await prisma.model.findMany({
     where: { brand_id, is_active: true },
     orderBy: { nome: "asc" },
+    select: {
+      id: true,
+      nome: true,
+      ano: true,
+      potencia: true,
+      tracao: true,
+      transmissao: true,
+      combustivel: true,
+      brand_id: true,
+      pais_id: true,
+    },
   });
 }
-

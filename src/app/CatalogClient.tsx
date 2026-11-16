@@ -13,6 +13,7 @@ import { plainLine } from "@/lib/textGuard";
 import { ESTADOS_BR } from "@/lib/estados";
 import { parseHourFaixas, HOUR_RANGES } from "@/lib/hourRanges";
 import { parsePriceFaixas, PRICE_RANGES } from "@/lib/priceRanges";
+import { isAuthRequiredMessage, loginPath } from "@/lib/loginPath";
 
 const filterLabelClass =
   "mb-0.5 block text-[11px] font-bold uppercase tracking-wide text-earth-800";
@@ -294,8 +295,9 @@ export default function CatalogClient({
   }
 
   async function handleFavorite(tractorId: string) {
+    const loginHref = loginPath(`/anuncios/${tractorId}`);
     if (!isAuthenticated) {
-      router.push("/auth/login");
+      router.push(loginHref);
       return;
     }
     const result = await toggleFavorite(tractorId);
@@ -305,11 +307,11 @@ export default function CatalogClient({
           ? prev.filter((id) => id !== tractorId)
           : [...prev, tractorId]
       );
-    } else if (
-      result?.error?.includes("Entre na sua conta") ||
-      result?.error?.includes("autenticado")
-    ) {
-      router.push("/auth/login");
+      return;
+    }
+    if (isAuthRequiredMessage(result?.error)) {
+      router.refresh();
+      router.push(loginHref);
     }
   }
 

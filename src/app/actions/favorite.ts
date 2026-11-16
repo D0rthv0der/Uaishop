@@ -50,6 +50,7 @@ export async function toggleFavorite(tractorId: string) {
     }
   }
 
+  // Ranking “Em alta” atualiza no cache de 60s — evita invalidar home a cada coração.
   revalidatePath("/");
   revalidatePath("/favoritos");
   revalidatePath("/comparar");

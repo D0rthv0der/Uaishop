@@ -47,41 +47,65 @@ export default async function TratoresPage({
   const where = buildTractorWhere(params);
   const newSince = newListingCutoff();
 
-  const [tractors, favoriteRows, models, servicos, marcas, priceDrops] = await Promise.all([
-    prisma.tractor.findMany({
-      where,
-      include: tractorCardInclude,
-      orderBy: tractorOrderBy(params.ordem),
-    }),
-    session
-      ? prisma.favorite.findMany({
-          where: { user_id: session.userId },
-          select: { tractor_id: true },
-        })
-      : Promise.resolve([]),
-    prisma.model.findMany({
-      where: { is_active: true },
-      select: { tracao: true, transmissao: true, combustivel: true },
-    }),
-    prisma.tipoServico.findMany({
-      orderBy: { nome: "asc" },
-      select: { nome: true },
-    }),
-    prisma.brand.findMany({
-      where: { is_active: true },
-      orderBy: { nome: "asc" },
-      select: { nome: true, logo_url: true },
-    }),
-    prisma.notification.findMany({
-      where: { tipo: "queda_preco" },
-      orderBy: { created_at: "desc" },
-      select: {
-        tractor_id: true,
-        preco_anterior: true,
-        preco_novo: true,
-      },
-    }),
-  ]);
+  const CATALOG_TAKE = 60;
+
+  const [tractors, favoriteRows, tracoes, transmissoes, combustiveis, servicos, marcas] =
+    await Promise.all([
+      prisma.tractor.findMany({
+        where,
+        include: tractorCardInclude,
+        orderBy: tractorOrderBy(params.ordem),
+        take: CATALOG_TAKE,
+      }),
+      session
+        ? prisma.favorite.findMany({
+            where: { user_id: session.userId },
+            select: { tractor_id: true },
+          })
+        : Promise.resolve([]),
+      prisma.model.findMany({
+        where: { is_active: true },
+        distinct: ["tracao"],
+        select: { tracao: true },
+        orderBy: { tracao: "asc" },
+      }),
+      prisma.model.findMany({
+        where: { is_active: true },
+        distinct: ["transmissao"],
+        select: { transmissao: true },
+        orderBy: { transmissao: "asc" },
+      }),
+      prisma.model.findMany({
+        where: { is_active: true },
+        distinct: ["combustivel"],
+        select: { combustivel: true },
+        orderBy: { combustivel: "asc" },
+      }),
+      prisma.tipoServico.findMany({
+        orderBy: { nome: "asc" },
+        select: { nome: true },
+      }),
+      prisma.brand.findMany({
+        where: { is_active: true },
+        orderBy: { nome: "asc" },
+        select: { nome: true, logo_url: true },
+      }),
+    ]);
+
+  const listingIds = tractors.map((tractor) => tractor.id);
+  const priceDrops =
+    listingIds.length === 0
+      ? []
+      : await prisma.notification.findMany({
+          where: { tipo: "queda_preco", tractor_id: { in: listingIds } },
+          orderBy: { created_at: "desc" },
+          take: Math.max(listingIds.length * 3, 30),
+          select: {
+            tractor_id: true,
+            preco_anterior: true,
+            preco_novo: true,
+          },
+        });
 
   const previousPrice = mapPreviousPrices(priceDrops);
 
@@ -90,9 +114,9 @@ export default async function TratoresPage({
       nome: marca.nome,
       logo_url: marca.logo_url,
     })),
-    tracoes: [...new Set(models.map((model) => model.tracao))].sort(),
-    transmissoes: [...new Set(models.map((model) => model.transmissao))].sort(),
-    combustiveis: [...new Set(models.map((model) => model.combustivel))].sort(),
+    tracoes: tracoes.map((model) => model.tracao).filter(Boolean),
+    transmissoes: transmissoes.map((model) => model.transmissao).filter(Boolean),
+    combustiveis: combustiveis.map((model) => model.combustivel).filter(Boolean),
     servicos: sortTipoServicos(servicos).map((servico) => servico.nome),
   };
 
@@ -106,7 +130,12 @@ export default async function TratoresPage({
           id: tractor.id,
           titulo: tractor.titulo,
           preco: tractor.preco,
-          precoAnterior: highlightPreviousPrice(previousPrice, tractor.id, tractor.preco),
+          precoAnterior: highlightPreviousPrice(
+            previousPrice,
+            tractor.id,
+            tractor.preco,
+            tractor.preco_anterior
+          ),
           chegouAgora: tractor.created_at >= newSince,
           horas_uso: tractor.horas_uso,
           ano_fabricacao: tractor.ano_fabricacao,

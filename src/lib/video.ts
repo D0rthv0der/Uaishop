@@ -1,4 +1,5 @@
-export const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
+/** Limite menor para subir rápido no celular e carregar melhor nas listagens. */
+export const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 export const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 
 export type VideoPlayback =
@@ -53,7 +54,7 @@ export async function validateVideoFile(
     return { error: "O vídeo deve ser MP4, WEBM ou MOV." };
   }
   if (file.size > MAX_VIDEO_BYTES) {
-    return { error: "O vídeo pode ter no máximo 60 MB." };
+    return { error: "O vídeo pode ter no máximo 40 MB. Comprima ou envie um trecho mais curto." };
   }
   const header = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
   const ext = videoKindFromBytes(header);

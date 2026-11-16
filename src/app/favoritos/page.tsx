@@ -6,10 +6,11 @@ import { formatLocalizacao } from "@/lib/estados";
 import { PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { listingCoverImages } from "@/lib/listingMedia";
+import { loginPath } from "@/lib/loginPath";
 
 export default async function FavoritosPage() {
   const session = await getSession();
-  if (!session) redirect("/auth/login");
+  if (!session) redirect(loginPath("/favoritos"));
 
   const favorites = await prisma.favorite.findMany({
     where: { user_id: session.userId },
@@ -24,6 +25,7 @@ export default async function FavoritosPage() {
       },
     },
     orderBy: { created_at: "desc" },
+    take: 100,
   });
 
   const items = favorites.map((f) => {

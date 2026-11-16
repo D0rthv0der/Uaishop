@@ -23,6 +23,7 @@ import {
   loginLockMessage,
   normalizeLoginEmail,
 } from "@/lib/loginThrottle";
+import { safeNextPath } from "@/lib/safeNextPath";
 import { saveUploadBuffer } from "@/lib/storage";
 import { MAX_PROFILE_PHOTO_BYTES, readCheckedImage } from "@/lib/imageFile";
 import { hitLimit } from "@/lib/requestGuard";
@@ -123,7 +124,8 @@ export async function registerAction(formData: FormData) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { error: CONTA_JA_EXISTE };
     }
-    throw error;
+    console.error("[uaishop] cadastro", error);
+    return { error: "Não foi possível criar a conta. Tente novamente." };
   }
 
   const sessionData = {
@@ -135,7 +137,8 @@ export async function registerAction(formData: FormData) {
   const sessionToken = await encrypt(sessionData);
   await setSessionCookie(sessionToken);
   await recordSecurityEvent({ tipo: "cadastro", ip, email: user.email });
-  redirect("/");
+  // Cliente navega com location.assign para limpar cache de prefetch/redirect.
+  return { ok: true as const, next: safeNextPath(formData.get("next")) ?? "/" };
 }
 
 export async function loginAction(formData: FormData) {
@@ -218,7 +221,9 @@ export async function loginAction(formData: FormData) {
   const sessionToken = await encrypt(sessionData);
   await setSessionCookie(sessionToken);
   await recordSecurityEvent({ tipo: "login", ip, email: user.email });
-  redirect(user.is_admin ? ADMIN_HOME : "/");
+  // Cliente navega com location.assign para limpar cache de prefetch/redirect.
+  if (user.is_admin) return { ok: true as const, next: ADMIN_HOME };
+  return { ok: true as const, next: safeNextPath(formData.get("next")) ?? "/" };
 }
 
 async function recordFailedLogin(email: string, ip: string) {

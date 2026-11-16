@@ -6,6 +6,7 @@ import { toggleFavorite, acknowledgePriceDrop } from "@/app/actions/favorite";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatBRL } from "@/lib/money";
+import { ListingPhoto } from "@/components/ListingPhoto";
 
 type Item = {
   id: string;
@@ -85,12 +86,13 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
           className="bg-white rounded-xl border border-earth-200 shadow-sm overflow-hidden flex flex-col md:flex-row"
         >
           {item.tractor.is_active && (
-            <div className="md:w-56 h-44 bg-earth-100 flex-shrink-0">
+            <div className="relative md:w-56 h-44 bg-earth-100 flex-shrink-0">
               {item.tractor.images[0] ? (
-                <img
+                <ListingPhoto
                   src={item.tractor.images[0].image_url}
                   alt={item.tractor.titulo}
-                  className="w-full h-full object-cover"
+                  mode="thumb"
+                  className="h-full w-full object-cover"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-earth-400">

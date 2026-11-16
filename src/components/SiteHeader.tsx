@@ -8,6 +8,7 @@ import { logoutAction } from "@/app/actions/auth";
 import { ADMIN_HOME } from "@/lib/adminGate";
 import { LogoMark } from "@/components/LogoMark";
 import { UserAvatar } from "@/components/UserAvatar";
+import { sessionAwareHref } from "@/lib/loginPath";
 
 export type SiteSession = {
   userId: string;
@@ -77,18 +78,39 @@ export function SiteHeader({ session }: { session: SiteSession }) {
   }, [open]);
 
   const admin = Boolean(session?.isAdmin);
-  const anunciarHref = session ? "/anuncios/novo" : "/auth/register";
+  const loggedIn = Boolean(session);
+  const anunciarHref = sessionAwareHref("/anuncios/novo", loggedIn);
   const toolLinks = admin
     ? [
-        { href: "/admin/marcas", label: "Marcas", active: pathname.startsWith("/admin/marcas") },
-        { href: "/admin/modelos", label: "Modelos", active: pathname.startsWith("/admin/modelos") },
+        { href: "/admin/marcas", label: "Marcas", active: pathname.startsWith("/admin/marcas"), gated: false },
+        { href: "/admin/modelos", label: "Modelos", active: pathname.startsWith("/admin/modelos"), gated: false },
       ]
     : [
-        { href: "/tratores", label: "Tratores", active: pathname.startsWith("/tratores") },
-        { href: "/anuncios", label: "Meus tratores", active: pathname === "/anuncios" },
-        { href: "/favoritos", label: "Favoritos", active: pathname.startsWith("/favoritos") },
-        { href: "/comparar", label: "Comparar", active: pathname.startsWith("/comparar") },
-        { href: "/apoio-decisao", label: "Qual trator comprar", active: pathname.startsWith("/apoio-decisao") },
+        { href: "/tratores", label: "Tratores", active: pathname.startsWith("/tratores"), gated: false },
+        {
+          href: sessionAwareHref("/anuncios", loggedIn),
+          label: "Meus tratores",
+          active: pathname === "/anuncios",
+          gated: true,
+        },
+        {
+          href: sessionAwareHref("/favoritos", loggedIn),
+          label: "Favoritos",
+          active: pathname.startsWith("/favoritos"),
+          gated: true,
+        },
+        {
+          href: sessionAwareHref("/comparar", loggedIn),
+          label: "Comparar",
+          active: pathname.startsWith("/comparar"),
+          gated: true,
+        },
+        {
+          href: sessionAwareHref("/apoio-decisao", loggedIn),
+          label: "Qual trator comprar",
+          active: pathname.startsWith("/apoio-decisao"),
+          gated: true,
+        },
       ];
 
   function navClass(active: boolean) {
@@ -111,14 +133,19 @@ export function SiteHeader({ session }: { session: SiteSession }) {
 
         <nav className="hidden min-w-0 items-center gap-0.5 overflow-x-auto lg:flex">
           {!admin && (
-            <Link href={anunciarHref} className={navClass(pathname.startsWith("/anuncios/novo"))}>
+            <Link
+              href={anunciarHref}
+              prefetch={loggedIn}
+              className={navClass(pathname.startsWith("/anuncios/novo"))}
+            >
               Anunciar
             </Link>
           )}
           {toolLinks.map((link) => (
             <Link
-              key={link.href}
+              key={link.label}
               href={link.href}
+              prefetch={link.gated ? loggedIn : undefined}
               aria-current={link.active ? "page" : undefined}
               className={navClass(link.active)}
             >
@@ -153,7 +180,11 @@ export function SiteHeader({ session }: { session: SiteSession }) {
                   className="absolute right-0 mt-2 w-56 rounded-xl border border-earth-200 bg-white py-2 shadow-lg"
                 >
                   {!admin && (
-                    <Link href="/perfil" className="block px-4 py-2.5 text-sm font-medium text-earth-700 hover:bg-earth-50">
+                    <Link
+                      href="/perfil"
+                      prefetch
+                      className="block px-4 py-2.5 text-sm font-medium text-earth-700 hover:bg-earth-50"
+                    >
                       Perfil
                     </Link>
                   )}
@@ -267,6 +298,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
             {session && !admin && (
               <Link
                 href="/perfil"
+                prefetch
                 className="flex items-center gap-3 border-b border-earth-100 px-4 py-3"
               >
                 <UserAvatar
@@ -282,14 +314,19 @@ export function SiteHeader({ session }: { session: SiteSession }) {
             )}
             <nav className="flex flex-col gap-1 overflow-y-auto p-3">
               {!admin && (
-                <Link href={anunciarHref} className="rounded-lg px-4 py-3 font-bold text-earth-800 hover:bg-earth-50">
+                <Link
+                  href={anunciarHref}
+                  prefetch={loggedIn}
+                  className="rounded-lg px-4 py-3 font-bold text-earth-800 hover:bg-earth-50"
+                >
                   Anunciar
                 </Link>
               )}
               {toolLinks.map((link) => (
                 <Link
-                  key={link.href}
+                  key={link.label}
                   href={link.href}
+                  prefetch={link.gated ? loggedIn : undefined}
                   className="rounded-lg px-4 py-3 font-medium text-earth-700 hover:bg-earth-50"
                 >
                   {link.label}

@@ -114,7 +114,8 @@ export default function ProfileFormClient({ user }: { user: ProfileUser }) {
         }
       }
     } catch (e) {
-      console.error(e);
+      console.error("[uaishop] recorte da foto", e);
+      alert("Não foi possível recortar a foto. Tente outra imagem.");
     }
     setImageSrc(null);
   };

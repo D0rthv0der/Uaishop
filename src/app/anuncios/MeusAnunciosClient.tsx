@@ -6,6 +6,7 @@ import { toggleTractorActive } from "@/app/actions/tractor";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatBRL } from "@/lib/money";
+import { ListingPhoto } from "@/components/ListingPhoto";
 
 type TractorItem = {
   id: string;
@@ -70,12 +71,13 @@ export default function MeusAnunciosClient({
           key={t.id}
           className="bg-white rounded-xl border border-earth-200 shadow-sm p-4 flex flex-col md:flex-row gap-4"
         >
-          <div className="md:w-48 h-36 bg-earth-100 rounded-lg overflow-hidden flex-shrink-0">
+          <div className="relative md:w-48 h-36 bg-earth-100 rounded-lg overflow-hidden flex-shrink-0">
             {t.images[0] ? (
-              <img
+              <ListingPhoto
                 src={t.images[0].image_url}
                 alt={t.titulo}
-                className="w-full h-full object-cover"
+                mode="thumb"
+                className="h-full w-full object-cover"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-earth-400 text-sm">

@@ -135,8 +135,6 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const ip = clientIpFromHeaders(request.headers);
-  const siteLimit = await hitLimit(`site:${ip}`, 180, 60_000);
-  if (siteLimit.limited) return tooMany(siteLimit.retryAfterSec);
   const authPost =
     request.method === "POST" &&
     (pathname.startsWith("/auth/login") ||

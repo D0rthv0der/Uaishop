@@ -14,11 +14,11 @@ export const OPERATION_TYPE_ORDER = [
 ] as const;
 
 const SERVICE_IMAGES: { match: string; image: string }[] = [
-  { match: "preparo", image: "/images/hero-1.png" },
-  { match: "plantio", image: "/images/operacoes/plantio.png" },
-  { match: "transporte", image: "/images/operacoes/transporte.png" },
-  { match: "pecuaria", image: "/images/operacoes/pecuaria.png" },
-  { match: "misto", image: "/images/hero-3.png" },
+  { match: "preparo", image: "/images/hero-1.webp" },
+  { match: "plantio", image: "/images/operacoes/plantio.webp" },
+  { match: "transporte", image: "/images/operacoes/transporte.webp" },
+  { match: "pecuaria", image: "/images/operacoes/pecuaria.webp" },
+  { match: "misto", image: "/images/hero-3.webp" },
 ];
 
 const ORDER_RANK = new Map(
@@ -44,6 +44,6 @@ export function serviceOperationImage(nome: string) {
   const key = normalize(nome);
   return (
     SERVICE_IMAGES.find((item) => key.includes(item.match))?.image ??
-    "/images/home-hero-campo.png"
+    "/images/home-hero-campo.webp"
   );
 }

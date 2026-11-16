@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   Tractor,
   RotateCcw,
 } from "lucide-react";
+import { ListingPhoto } from "@/components/ListingPhoto";
 import { OPERATION_TYPE_ORDER, sortTipoServicos } from "@/lib/operationTypes";
 import { formatBRL } from "@/lib/money";
 import {
@@ -23,6 +24,54 @@ import {
 } from "@/lib/scoreTractor";
 
 type Answers = DecisionAnswers;
+
+const STORAGE_KEY = "uaishop:apoio-decisao";
+
+const EMPTY_ANSWERS: Answers = {
+  tamanho: "",
+  cultura: "",
+  terreno: "",
+  orcamento: "",
+  tipoServico: "",
+};
+
+type StoredDecision = {
+  answers: Answers;
+  step: number;
+  finished: boolean;
+};
+
+function readStoredDecision(): StoredDecision | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Partial<StoredDecision>;
+    if (!data || typeof data !== "object") return null;
+    const answers = { ...EMPTY_ANSWERS, ...(data.answers ?? {}) };
+    const step = typeof data.step === "number" && data.step >= 0 ? data.step : 0;
+    const finished = Boolean(data.finished);
+    return { answers, step, finished };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredDecision(value: StoredDecision) {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+  } catch {
+    // Storage cheio ou bloqueado: o fluxo segue sem persistência.
+  }
+}
+
+function clearStoredDecision() {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 type DecisionTractor = ScoreableTractor & {
   id: string;
@@ -114,14 +163,24 @@ export default function DecisionClient({
   servicos?: string[];
 }) {
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Answers>({
-    tamanho: "",
-    cultura: "",
-    terreno: "",
-    orcamento: "",
-    tipoServico: "",
-  });
+  const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
   const [finished, setFinished] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const stored = readStoredDecision();
+    if (stored) {
+      setAnswers(stored.answers);
+      setStep(Math.min(stored.step, STEPS.length - 1));
+      setFinished(stored.finished);
+    }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    writeStoredDecision({ answers, step, finished });
+  }, [answers, step, finished, ready]);
 
   const steps = useMemo(() => {
     const tipos: StepOption[] = sortTipoServicos(
@@ -173,15 +232,18 @@ export default function DecisionClient({
   }
 
   function restart() {
-    setAnswers({
-      tamanho: "",
-      cultura: "",
-      terreno: "",
-      orcamento: "",
-      tipoServico: "",
-    });
+    clearStoredDecision();
+    setAnswers(EMPTY_ANSWERS);
     setStep(0);
     setFinished(false);
+  }
+
+  if (!ready) {
+    return (
+      <div className="rounded-2xl border border-earth-200 bg-white p-8 text-center text-sm text-earth-500 shadow-sm">
+        Carregando suas respostas...
+      </div>
+    );
   }
 
   if (finished) {
@@ -231,18 +293,14 @@ export default function DecisionClient({
                 key={tractor.id}
                 className="bg-white rounded-2xl shadow-sm border border-earth-200 overflow-hidden flex flex-col"
               >
-                <div className="h-48 bg-earth-100 relative">
-                  {tractor.images.length > 0 ? (
-                    <img
-                      src={tractor.images[0].image_url}
-                      alt={tractor.titulo}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-earth-400">
-                      Sem imagem
-                    </div>
-                  )}
+                <div className="relative h-48 bg-earth-100">
+                  <ListingPhoto
+                    src={tractor.images[0]?.image_url}
+                    alt={tractor.titulo}
+                    mode="thumb"
+                    wrapperClassName="absolute inset-0"
+                    className="h-full w-full object-cover"
+                  />
                   <div className="absolute top-3 left-3 bg-primary-700 text-white px-2.5 py-1 text-xs font-bold rounded-md">
                     {index === 0 ? "Melhor para você" : `#${index + 1}`}
                   </div>

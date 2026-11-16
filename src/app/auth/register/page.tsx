@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { registerAction } from "@/app/actions/auth";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Camera, Pencil, ArrowRight } from "lucide-react";
 import { LegalModal } from "@/components/LegalModal";
@@ -11,6 +11,30 @@ import { PhoneField } from "@/components/PhoneField";
 import { AuthShowcase } from "@/components/AuthShowcase";
 import { MIN_PASSWORD_LENGTH, passwordError, phoneDigits, splitPersonName } from "@/lib/validations";
 import { MAX_PROFILE_PHOTO_BYTES, imageTooLargeMessage } from "@/lib/imageFile";
+import { safeNextPath } from "@/lib/safeNextPath";
+
+function RegisterNextField() {
+  const params = useSearchParams();
+  const next = safeNextPath(params.get("next"));
+  if (!next) return null;
+  return <input type="hidden" name="next" value={next} />;
+}
+
+function LoginLink() {
+  const params = useSearchParams();
+  const next = safeNextPath(params.get("next"));
+  const href = next
+    ? `/auth/login?next=${encodeURIComponent(next)}`
+    : "/auth/login";
+  return (
+    <Link
+      href={href}
+      className="font-bold text-primary-700 underline decoration-primary-300 underline-offset-4 hover:text-primary-600"
+    >
+      Entrar
+    </Link>
+  );
+}
 
 const DRAFT_KEY = "uaishop-register-draft";
 const EMPTY_DRAFT = {
@@ -76,7 +100,6 @@ function clearStoredDraft() {
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -125,15 +148,23 @@ export default function RegisterPage() {
       return;
     }
 
-    const result = await registerAction(formData);
-
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await registerAction(formData);
+      if (result && "error" in result && result.error) {
+        setError(result.error);
+        setLoading(false);
+        return;
+      }
+      if (result && "ok" in result && result.ok) {
+        clearStoredDraft();
+        window.location.assign(result.next);
+        return;
+      }
+      setError("Não foi possível criar a conta agora. Tente de novo.");
       setLoading(false);
-    } else {
-      clearStoredDraft();
-      router.push("/");
-      router.refresh();
+    } catch {
+      setError("Não foi possível criar a conta agora. Tente de novo.");
+      setLoading(false);
     }
   }
 
@@ -175,15 +206,16 @@ export default function RegisterPage() {
                 </h2>
                 <p className="text-sm text-earth-600 sm:text-base">
                   Já tem conta?{" "}
-                  <Link
-                    href="/auth/login"
-                    className="font-bold text-primary-700 underline decoration-primary-300 underline-offset-4 hover:text-primary-600"
-                  >
-                    Entrar
-                  </Link>
+                  <Suspense fallback={<span className="font-bold text-primary-700">Entrar</span>}>
+                    <LoginLink />
+                  </Suspense>
                 </p>
               </div>
             </div>
+
+            <Suspense>
+              <RegisterNextField />
+            </Suspense>
 
             {error && (
               <div className="rounded-md border-l-4 border-red-500 bg-red-50 p-3 text-sm font-medium text-red-700">

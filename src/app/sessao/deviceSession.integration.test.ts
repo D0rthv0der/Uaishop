@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { logoutAction } from "@/app/actions/auth";
 import { POST as registrar } from "@/app/sessao/registrar/route";
 import { POST as renovar } from "@/app/sessao/renovar/route";
-import { getSession } from "@/lib/auth";
+import { encrypt, getSession } from "@/lib/auth";
 import { registrationHeader } from "@/lib/deviceSession";
 import { proxy } from "@/proxy";
 import { prisma } from "@/lib/prisma";
@@ -59,11 +59,28 @@ describe("sessão presa ao aparelho", () => {
     expect(corpo.session_identifier).toEqual(expect.any(String));
     expect(corpo.refresh_url).toBe("/sessao/renovar");
     expect(curta).not.toBe("");
-    expect(registro.headers.get("set-cookie")).toContain("Max-Age=600");
-    expect(await getSession()).toBeNull();
+    const maxAge = Number(
+      (registro.headers.get("set-cookie") || "").match(/Max-Age=(\d+)/)?.[1] || "0"
+    );
+    expect(maxAge).toBeGreaterThan(600);
+    // Cookie longo sem ds continua válido até o navegador trocar pelo vinculado.
+    expect(await getSession()).toMatchObject({ userId: user.id });
 
     setMockCookie("session", curta);
     expect(await getSession()).toMatchObject({ userId: user.id });
+
+    const sv = (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).session_version;
+    setMockCookie(
+      "session",
+      await encrypt({
+        userId: user.id,
+        email: user.email,
+        sv,
+        ds: "aparelho-errado",
+      })
+    );
+    expect(await getSession()).toBeNull();
+    setMockCookie("session", curta);
 
     const deNovo = await registrar(
       new Request("https://localhost/sessao/registrar", {

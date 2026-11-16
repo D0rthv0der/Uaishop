@@ -38,6 +38,32 @@ describe("modelos", () => {
     expect(await createModel(form({ nome: "IT Sem resto" }))).toEqual({
       error: "Preencha todos os campos obrigatórios corretamente.",
     });
+
+    const valtra = await marca("IT Valtra Obrigatorio");
+    const pais = await brasilId();
+    const dados = {
+      brand_id: valtra.id,
+      pais_id: pais,
+      nome: "IT Sem tracao",
+      ano: "2020",
+      potencia: "80",
+      tracao: "4x4",
+      transmissao: "Mecânica",
+      combustivel: "Diesel",
+    };
+    expect(await createModel(form({ ...dados, tracao: "" }))).toEqual({
+      error: "Preencha todos os campos obrigatórios corretamente.",
+    });
+    expect(await createModel(form({ ...dados, transmissao: "   " }))).toEqual({
+      error: "Preencha todos os campos obrigatórios corretamente.",
+    });
+    expect(await createModel(form(dados))).toEqual({ success: true });
+    const modelo = await prisma.model.findUniqueOrThrow({
+      where: { brand_id_nome: { brand_id: valtra.id, nome: "IT Sem tracao" } },
+    });
+    expect(await updateModel(modelo.id, form({ ...dados, tracao: "livre" }))).toEqual({
+      error: "Preencha todos os campos obrigatórios corretamente.",
+    });
   });
 
   it("cadastra, impede repetido na mesma marca e aceita o mesmo nome em outra", async () => {

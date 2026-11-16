@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { tickPriceMonitor } from "@/app/actions/notification";
 
 const TICK_INTERVAL_MS = 5 * 60 * 1000;
+const FIRST_TICK_DELAY_MS = 45_000;
 
 export function PriceMonitorTick({ enabled }: { enabled: boolean }) {
   const router = useRouter();
@@ -26,9 +27,15 @@ export function PriceMonitorTick({ enabled }: { enabled: boolean }) {
       }
     }
 
-    void tick();
+    // Não disputa com o primeiro paint da página.
+    const first = window.setTimeout(() => {
+      void tick();
+    }, FIRST_TICK_DELAY_MS);
     const id = window.setInterval(tick, TICK_INTERVAL_MS);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
   }, [enabled, router]);
 
   return null;

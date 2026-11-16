@@ -2,7 +2,10 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ListingPhoto } from "@/components/ListingPhoto";
+import { listingThumbUrl } from "@/lib/mediaVariants";
 import { getVideoPlayback, getVideoThumbnail } from "@/lib/video";
+import { MediaLightbox, ZoomHint } from "./MediaLightbox";
 
 type Image = {
   id: string;
@@ -107,12 +110,50 @@ export default function ImageGallery({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playVideo, setPlayVideo] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const touchMoved = useRef(false);
+
+  const imageItems = useMemo(
+    () =>
+      items
+        .map((item, index) =>
+          item.kind === "image"
+            ? {
+                id: item.id,
+                src: item.src,
+                alt: `Foto ampliada ${index + 1}`,
+                galleryIndex: index,
+              }
+            : null
+        )
+        .filter(
+          (
+            item
+          ): item is {
+            id: string;
+            src: string;
+            alt: string;
+            galleryIndex: number;
+          } => Boolean(item)
+        ),
+    [items]
+  );
+
+  const lightboxStart = Math.max(
+    0,
+    imageItems.findIndex((item) => item.galleryIndex === currentIndex)
+  );
 
   function select(index: number) {
     const next = (index + items.length) % items.length;
     setCurrentIndex(next);
     setPlayVideo(items[next]?.kind === "video");
+  }
+
+  function openLightbox() {
+    if (items[currentIndex]?.kind !== "image") return;
+    setLightboxOpen(true);
   }
 
   if (items.length === 0) {
@@ -132,22 +173,51 @@ export default function ImageGallery({
       <div
         className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg bg-earth-900 sm:aspect-auto sm:h-80 lg:h-[400px]"
         onTouchStart={(event) => {
+          touchMoved.current = false;
           touchStartX.current = event.changedTouches[0]?.clientX ?? null;
         }}
+        onTouchMove={(event) => {
+          if (touchStartX.current == null) return;
+          const delta = Math.abs(
+            (event.touches[0]?.clientX ?? 0) - touchStartX.current
+          );
+          if (delta > 12) touchMoved.current = true;
+        }}
         onTouchEnd={(event) => {
-          if (touchStartX.current == null || items.length < 2) return;
-          const delta = (event.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+          if (touchStartX.current == null) return;
+          const delta =
+            (event.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
           touchStartX.current = null;
-          if (delta > 40) select(currentIndex - 1);
-          if (delta < -40) select(currentIndex + 1);
+          if (items.length > 1) {
+            if (delta > 40) {
+              select(currentIndex - 1);
+              return;
+            }
+            if (delta < -40) {
+              select(currentIndex + 1);
+              return;
+            }
+          }
+          if (!touchMoved.current && current.kind === "image") {
+            openLightbox();
+          }
         }}
       >
         {current.kind === "image" ? (
-          <img
-            src={current.src}
-            alt={`Foto ${currentIndex + 1}`}
-            className="max-h-full max-w-full object-contain"
-          />
+          <button
+            type="button"
+            onClick={openLightbox}
+            className="absolute inset-0 block cursor-zoom-in"
+            aria-label={`Ampliar foto ${currentIndex + 1}`}
+          >
+            <ListingPhoto
+              src={current.src}
+              alt={`Foto ${currentIndex + 1}`}
+              wrapperClassName="absolute inset-0"
+              className="h-full w-full object-cover"
+            />
+            <ZoomHint />
+          </button>
         ) : (
           <VideoStage key={current.id} src={current.src} autoPlay={playVideo} />
         )}
@@ -156,7 +226,7 @@ export default function ImageGallery({
             <button
               type="button"
               onClick={() => select(currentIndex - 1)}
-              className="absolute top-1/2 left-2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white sm:hidden"
+              className="absolute top-1/2 left-2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white sm:hidden"
               aria-label="Mídia anterior"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -164,7 +234,7 @@ export default function ImageGallery({
             <button
               type="button"
               onClick={() => select(currentIndex + 1)}
-              className="absolute top-1/2 right-2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white sm:hidden"
+              className="absolute top-1/2 right-2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white sm:hidden"
               aria-label="Próxima mídia"
             >
               <ChevronRight className="h-5 w-5" />
@@ -172,6 +242,13 @@ export default function ImageGallery({
           </>
         )}
       </div>
+
+      <MediaLightbox
+        images={imageItems}
+        startIndex={lightboxStart}
+        open={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+      />
 
       {items.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
@@ -191,9 +268,14 @@ export default function ImageGallery({
             >
               {item.kind === "image" ? (
                 <img
-                  src={item.src}
+                  src={listingThumbUrl(item.src) || item.src}
                   alt=""
-                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.src = item.src;
+                  }}
                 />
               ) : (
                 <VideoThumb src={item.src} />

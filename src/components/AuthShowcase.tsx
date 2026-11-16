@@ -6,17 +6,17 @@ import { LogoMark } from "@/components/LogoMark";
 
 const SLIDES = [
   {
-    src: "/images/operacoes/plantio.png",
+    src: "/images/operacoes/plantio.webp",
     lines: ["Anuncie grátis.", "Seu equipamento agrícola visto por quem procura."],
     subtitle: "Compare anúncios, fale direto com o vendedor e anuncie o seu.",
   },
   {
-    src: "/images/hero-1.png",
+    src: "/images/hero-1.webp",
     lines: ["A força do agronegócio,", "na palma da sua mão."],
     subtitle: "Compare anúncios, fale direto com o vendedor e anuncie o seu.",
   },
   {
-    src: "/images/hero-3.png",
+    src: "/images/hero-3.webp",
     lines: ["O trator certo,", "sem sair da fazenda."],
     subtitle: "Compare anúncios, fale direto com o vendedor e anuncie o seu.",
   },
@@ -52,17 +52,22 @@ export function AuthShowcase() {
 
   return (
     <div className="relative hidden h-screen w-1/2 overflow-hidden bg-earth-900 lg:sticky lg:top-0 lg:flex">
-      {SLIDES.map((item, slideIndex) => (
-        <img
-          key={item.src}
-          src={item.src}
-          alt=""
-          aria-hidden="true"
-          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
-            slideIndex === index && visible ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      ))}
+      {SLIDES.map((item, slideIndex) => {
+        const active = slideIndex === index;
+        return (
+          <img
+            key={item.src}
+            src={item.src}
+            alt=""
+            aria-hidden="true"
+            loading={slideIndex === 0 ? "eager" : "lazy"}
+            decoding="async"
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
+              active && visible ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        );
+      })}
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
       <div className="relative z-10 flex h-full w-full flex-col p-12 text-white">
         <Link href="/" className="flex items-center gap-2" title="UaiShop">

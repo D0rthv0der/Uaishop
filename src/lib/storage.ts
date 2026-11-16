@@ -1,8 +1,17 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, readFile, stat, writeFile } from "fs/promises";
 import path from "path";
 
 const SEAL_MAGIC = Buffer.from("UAI1");
+
+/** Cache em memória do plaintext (thumbs/fotos) — evita AES a cada request. */
+const PLAIN_CACHE_MAX = 240;
+const PLAIN_CACHE_TTL_MS = 5 * 60_000;
+const PLAIN_CACHE_MAX_BYTES = 512 * 1024;
+const plainCache = new Map<
+  string,
+  { data: Buffer; until: number; mtimeMs: number }
+>();
 
 function uploadKey() {
   const secret = process.env.UPLOAD_KEY;
@@ -27,6 +36,32 @@ export function openBytes(data: Buffer) {
   const decipher = createDecipheriv("aes-256-gcm", uploadKey(), iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(encrypted), decipher.final()]);
+}
+
+function rememberPlain(filePath: string, data: Buffer, mtimeMs: number) {
+  if (data.length > PLAIN_CACHE_MAX_BYTES) return;
+  if (plainCache.size >= PLAIN_CACHE_MAX) {
+    const oldest = plainCache.keys().next().value;
+    if (oldest) plainCache.delete(oldest);
+  }
+  plainCache.set(filePath, {
+    data,
+    mtimeMs,
+    until: Date.now() + PLAIN_CACHE_TTL_MS,
+  });
+}
+
+/** Lê upload do disco; descriptografa só se selado; cacheia plaintext pequeno. */
+export async function readOpenUploadFile(filePath: string) {
+  const info = await stat(filePath);
+  const hit = plainCache.get(filePath);
+  if (hit && hit.mtimeMs === info.mtimeMs && hit.until > Date.now()) {
+    return hit.data;
+  }
+  const raw = await readFile(filePath);
+  const data = openBytes(raw);
+  rememberPlain(filePath, data, info.mtimeMs);
+  return data;
 }
 
 export function uploadsRoot() {

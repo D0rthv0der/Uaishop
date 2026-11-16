@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { formatLocalizacao } from "@/lib/estados";
@@ -22,8 +23,10 @@ import {
   mapPreviousPrices,
   newListingCutoff,
 } from "@/lib/listingHighlights";
+import { sessionAwareHref } from "@/lib/loginPath";
 
-export const dynamic = "force-dynamic";
+const HOME_HIGHLIGHT_TAKE = 12;
+const HOME_OTHER_TAKE = 12;
 
 const listingInclude = {
   model: { include: { brand: true } },
@@ -31,6 +34,46 @@ const listingInclude = {
   images: listingCoverImages,
   tipo_servico: { select: { nome: true } },
 };
+
+/**
+ * Cache só de ranking/facetas — preços e fotos dos cards vêm frescos a cada request
+ * (senão o selo "Baixou o preço" some com preço antigo em cache).
+ */
+const getHomeShellData = unstable_cache(
+  async () => {
+    const [marcas, servicos, emAltaIds, recentIds] = await Promise.all([
+      prisma.brand.findMany({
+        where: { is_active: true },
+        orderBy: { nome: "asc" },
+        select: { nome: true, logo_url: true },
+      }),
+      prisma.tipoServico.findMany({
+        orderBy: { nome: "asc" },
+        select: { nome: true },
+      }),
+      prisma.tractor.findMany({
+        where: publicListingWhere,
+        select: { id: true },
+        orderBy: [{ favorites: { _count: "desc" } }, { created_at: "desc" }],
+        take: HOME_HIGHLIGHT_TAKE,
+      }),
+      prisma.tractor.findMany({
+        where: publicListingWhere,
+        select: { id: true },
+        orderBy: [{ created_at: "desc" }, { id: "desc" }],
+        take: HOME_HIGHLIGHT_TAKE + HOME_OTHER_TAKE,
+      }),
+    ]);
+    return {
+      marcas,
+      servicos,
+      emAltaIds: emAltaIds.map((row) => row.id),
+      recentIds: recentIds.map((row) => row.id),
+    };
+  },
+  ["home-shell-data"],
+  { revalidate: 60, tags: ["home-public"] }
+);
 
 export default async function Home({
   searchParams,
@@ -44,53 +87,74 @@ export default async function Home({
 
   const session = await getSession();
   const newSince = newListingCutoff();
+  const { marcas, servicos, emAltaIds, recentIds } = await getHomeShellData();
 
-  const [marcas, servicos, emAlta, recentes, favoriteRows, priceDrops] = await Promise.all([
-    prisma.brand.findMany({
-      where: { is_active: true },
-      orderBy: { nome: "asc" },
-      select: { nome: true, logo_url: true },
-    }),
-    prisma.tipoServico.findMany({
-      orderBy: { nome: "asc" },
-      select: { nome: true },
-    }),
-    prisma.tractor.findMany({
-      where: publicListingWhere,
-      include: listingInclude,
-      orderBy: [{ favorites: { _count: "desc" } }, { created_at: "desc" }],
-    }),
-    prisma.tractor.findMany({
-      where: publicListingWhere,
-      include: listingInclude,
-      orderBy: [{ created_at: "desc" }, { id: "desc" }],
-    }),
-    session
+  const orderedIds = [
+    ...emAltaIds,
+    ...recentIds.filter((id) => !emAltaIds.includes(id)),
+  ].slice(0, HOME_HIGHLIGHT_TAKE + HOME_OTHER_TAKE);
+
+  const listings =
+    orderedIds.length === 0
+      ? []
+      : await prisma.tractor.findMany({
+          where: { id: { in: orderedIds }, ...publicListingWhere },
+          include: listingInclude,
+        });
+
+  const byId = new Map(listings.map((tractor) => [tractor.id, tractor]));
+  const destaque = emAltaIds
+    .map((id) => byId.get(id))
+    .filter((tractor): tractor is NonNullable<typeof tractor> => Boolean(tractor));
+  const destaqueIds = new Set(destaque.map((tractor) => tractor.id));
+  const outros = recentIds
+    .map((id) => byId.get(id))
+    .filter(
+      (tractor): tractor is NonNullable<typeof tractor> =>
+        Boolean(tractor) && !destaqueIds.has(tractor!.id)
+    )
+    .slice(0, HOME_OTHER_TAKE);
+
+  const listingIds = [...destaque, ...outros].map((tractor) => tractor.id);
+
+  const [favoriteRows, priceDrops] = await Promise.all([
+    session && listingIds.length > 0
       ? prisma.favorite.findMany({
-          where: { user_id: session.userId },
+          where: {
+            user_id: session.userId,
+            tractor_id: { in: listingIds },
+          },
           select: { tractor_id: true },
         })
       : Promise.resolve([]),
-    prisma.notification.findMany({
-      where: { tipo: "queda_preco" },
-      orderBy: { created_at: "desc" },
-      select: {
-        tractor_id: true,
-        preco_anterior: true,
-        preco_novo: true,
-      },
-    }),
+    listingIds.length === 0
+      ? Promise.resolve([])
+      : prisma.notification.findMany({
+          where: { tipo: "queda_preco", tractor_id: { in: listingIds } },
+          orderBy: { created_at: "desc" },
+          take: listingIds.length * 3,
+          select: {
+            tractor_id: true,
+            preco_anterior: true,
+            preco_novo: true,
+          },
+        }),
   ]);
 
   const previousPrice = mapPreviousPrices(priceDrops);
 
   function toCard(
-    tractor: (typeof emAlta)[number]
+    tractor: (typeof destaque)[number]
   ): HomeListing {
     return {
       id: tractor.id,
       preco: tractor.preco,
-      precoAnterior: highlightPreviousPrice(previousPrice, tractor.id, tractor.preco),
+      precoAnterior: highlightPreviousPrice(
+        previousPrice,
+        tractor.id,
+        tractor.preco,
+        tractor.preco_anterior
+      ),
       chegouAgora: tractor.created_at >= newSince,
       cidade_estado: formatLocalizacao(tractor.cidade),
       tipo_servico: tractor.tipo_servico.nome,
@@ -100,9 +164,6 @@ export default async function Home({
     };
   }
 
-  const destaque = emAlta.slice(0, 12);
-  const destaqueIds = new Set(destaque.map((tractor) => tractor.id));
-  const outros = recentes.filter((tractor) => !destaqueIds.has(tractor.id));
   const favoriteIds = favoriteRows.map((row) => row.tractor_id);
   const isAuthenticated = Boolean(session);
 
@@ -117,7 +178,8 @@ export default async function Home({
           <section className="rounded-xl border border-earth-200 bg-white px-6 py-16 text-center">
             <p className="font-bold text-earth-900">Nenhum trator anunciado ainda.</p>
             <Link
-              href={session ? "/anuncios/novo" : "/auth/register"}
+              href={sessionAwareHref("/anuncios/novo", isAuthenticated)}
+              prefetch={isAuthenticated}
               className="mt-4 inline-block font-bold text-primary-700"
             >
               Anunciar o primeiro

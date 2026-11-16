@@ -51,14 +51,18 @@ function form(fields: Record<string, string>) {
   return data;
 }
 
-function foto(nome: string, marca: number) {
-  const bytes = new Uint8Array(16);
-  bytes[0] = 137;
-  bytes[1] = 80;
-  bytes[2] = 78;
-  bytes[3] = 71;
-  bytes[14] = marca % 256;
-  bytes[15] = Math.floor(marca / 256);
+async function foto(nome: string, marca: number) {
+  const { default: sharp } = await import("sharp");
+  const bytes = await sharp({
+    create: {
+      width: 640,
+      height: 480,
+      channels: 3,
+      background: { r: (marca * 17) % 256, g: (marca * 31) % 256, b: (marca * 47) % 256 },
+    },
+  })
+    .png()
+    .toBuffer();
   return new File([bytes], nome, { type: "image/png" });
 }
 
@@ -103,6 +107,7 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     caixa.mensagens.length = 0;
     caixa.falhar = false;
     clearHttpMocks();
+    await prisma.tractor.deleteMany({ where: { user_id: vendedor.id } });
     await signIn(vendedor);
   });
 
@@ -159,7 +164,7 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
   it("publica o anúncio com fotos e vídeo e mantém as fotos na edição", async () => {
     const titulo = "IT Trator com foto";
     const publicado = await createTractor(
-      comFotos(anuncio({ titulo, preco: "180000" }), [foto("frente.png", 1), foto("lado.png", 2)])
+      comFotos(anuncio({ titulo, preco: "180000" }), await Promise.all([foto("frente.png", 1), foto("lado.png", 2)]))
     );
     expect(publicado).toMatchObject({ success: true });
     if (!("id" in publicado)) throw new Error("publicação sem id");
@@ -237,7 +242,10 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
 
   it("não avisa queda de preço com o anúncio pausado", async () => {
     const publicado = await createTractor(
-      comFotos(anuncio({ titulo: "IT Pausado", preco: "90000" }), [foto("p1.png", 70), foto("p2.png", 71)])
+      comFotos(
+        anuncio({ titulo: "IT Pausado", preco: "90000" }),
+        await Promise.all([foto("p1.png", 70), foto("p2.png", 71)])
+      )
     );
     if (!("id" in publicado)) throw new Error("publicação sem id");
     await prisma.favorite.create({
@@ -261,7 +269,10 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
 
     await signIn(vendedor);
     const publicado = await createTractor(
-      comFotos(anuncio({ titulo: "IT Monitor", preco: "80000" }), [foto("a.png", 50), foto("b.png", 51)])
+      comFotos(
+        anuncio({ titulo: "IT Monitor", preco: "80000" }),
+        await Promise.all([foto("a.png", 50), foto("b.png", 51)])
+      )
     );
     if (!("id" in publicado)) throw new Error("publicação sem id");
     await prisma.favorite.create({
@@ -354,6 +365,9 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     ).rejects.toThrow("REDIRECT:/auth/login?recuperada=1");
 
     clearHttpMocks();
-    await expect(loginAction(form({ email: pessoa.email, senha: "senha987" }))).rejects.toThrow("REDIRECT:/");
+    expect(await loginAction(form({ email: pessoa.email, senha: "senha987" }))).toEqual({
+      ok: true,
+      next: "/",
+    });
   });
 });

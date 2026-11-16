@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader, type SiteSession } from "@/components/SiteHeader";
 import { PriceMonitorTick } from "@/components/PriceMonitorTick";
+import { isSessionGatedPath } from "@/lib/loginPath";
 
 function isAuthPath(pathname: string) {
   return pathname.startsWith("/auth");
@@ -41,22 +42,28 @@ export function AppChrome({
   const router = useRouter();
   const arrived = useRef<(() => void) | null>(null);
   const entered = useRef(false);
-  const nativeMotion = useRef(false);
+  const [pageEnter, setPageEnter] = useState("");
 
   useLayoutEffect(() => {
     arrived.current?.();
     arrived.current = null;
-  }, [pathname]);
-
-  useEffect(() => {
-    nativeMotion.current = canUseViewTransition();
+    // Comparar não usa translate: evita desalinhamento da tabela no mobile.
+    const animate =
+      entered.current && !canUseViewTransition() && pathname !== "/comparar";
     entered.current = true;
+    setPageEnter(animate ? "page-enter" : "");
   }, [pathname]);
 
   useEffect(() => {
     if (!canUseViewTransition()) return;
 
     function go(destination: string) {
+      const path = new URL(destination, location.origin).pathname;
+      // Rotas com redirect de login: navegação completa evita cache de prefetch antigo.
+      if (isSessionGatedPath(path)) {
+        window.location.assign(destination);
+        return;
+      }
       const start = viewTransition();
       if (!start) {
         router.push(destination);
@@ -92,8 +99,6 @@ export function AppChrome({
     return () => document.removeEventListener("click", onClick, true);
   }, [router]);
 
-  const pageEnter = entered.current && !nativeMotion.current ? "page-enter" : "";
-
   if (isAuthPath(pathname)) {
     return (
       <main
@@ -119,7 +124,7 @@ export function AppChrome({
       >
         {children}
       </main>
-      <SiteFooter admin={Boolean(session?.isAdmin)} />
+      <SiteFooter admin={Boolean(session?.isAdmin)} loggedIn={Boolean(session)} />
     </div>
   );
 }

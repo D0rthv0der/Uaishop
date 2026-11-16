@@ -30,7 +30,8 @@
     "next": "^16.4.3",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "react-easy-crop": "^5.5.7"
+    "react-easy-crop": "^5.5.7",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

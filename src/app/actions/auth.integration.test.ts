@@ -23,7 +23,7 @@ const cadastro = {
   confirmacao: "senha123",
 };
 
-describe("cadastro e login", () => {
+describe.sequential("cadastro e login", () => {
   beforeEach(async () => {
     clearHttpMocks();
     await ensureBasics();
@@ -47,7 +47,7 @@ describe("cadastro e login", () => {
   });
 
   it("cria a conta, entra e impede o mesmo e-mail", async () => {
-    await expect(registerAction(form(cadastro))).rejects.toThrow("REDIRECT:/");
+    expect(await registerAction(form(cadastro))).toEqual({ ok: true, next: "/" });
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: "novo@teste.uaishop.local" },
     });
@@ -62,9 +62,10 @@ describe("cadastro e login", () => {
     });
 
     clearHttpMocks();
-    await expect(
-      loginAction(form({ email: "novo@teste.uaishop.local", senha: "senha123" }))
-    ).rejects.toThrow("REDIRECT:/");
+    expect(await loginAction(form({ email: "novo@teste.uaishop.local", senha: "senha123" }))).toEqual({
+      ok: true,
+      next: "/",
+    });
   });
 
   it("manda o administrador para marcas e recusa senha errada ou conta inativa", async () => {
@@ -72,9 +73,10 @@ describe("cadastro e login", () => {
       admin: true,
       email: "admin@teste.uaishop.local",
     });
-    await expect(
-      loginAction(form({ email: admin.email, senha: "senha123" }))
-    ).rejects.toThrow("REDIRECT:/admin/marcas");
+    expect(await loginAction(form({ email: admin.email, senha: "senha123" }))).toEqual({
+      ok: true,
+      next: "/admin/marcas",
+    });
     const adminAtualizado = await prisma.user.findUniqueOrThrow({ where: { id: admin.id } });
     expect(await passwordMatches("senha123", adminAtualizado.senha_hash)).toBe("atual");
 
@@ -93,9 +95,10 @@ describe("cadastro e login", () => {
   });
 
   it("grava o e-mail em minúsculas e encerra a sessão anterior", async () => {
-    await expect(
-      registerAction(form({ ...cadastro, email: "Novo@teste.uaishop.local" }))
-    ).rejects.toThrow("REDIRECT:/");
+    expect(await registerAction(form({ ...cadastro, email: "Novo@teste.uaishop.local" }))).toEqual({
+      ok: true,
+      next: "/",
+    });
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: "novo@teste.uaishop.local" },
     });
@@ -118,9 +121,10 @@ describe("cadastro e login", () => {
 
     const antigo = await encrypt({ userId: user.id, email: user.email, sv: 0 });
     clearHttpMocks();
-    await expect(
-      loginAction(form({ email: "NOVO@teste.uaishop.local", senha: "senha123" }))
-    ).rejects.toThrow("REDIRECT:/");
+    expect(await loginAction(form({ email: "NOVO@teste.uaishop.local", senha: "senha123" }))).toEqual({
+      ok: true,
+      next: "/",
+    });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).session_version).toBe(1);
     expect(await getSession()).toMatchObject({ userId: user.id });
 

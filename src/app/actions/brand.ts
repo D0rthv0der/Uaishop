@@ -3,6 +3,7 @@
 import { unlink } from "fs/promises";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { refreshHomePublicCache } from "@/lib/homeCache";
 import { requireDbAdmin } from "@/lib/adminAccess";
 import { resolveUploadCandidates, saveUploadBuffer } from "@/lib/storage";
 import { plainLine } from "@/lib/textGuard";
@@ -33,6 +34,7 @@ async function removeStoredLogo(url: string | null | undefined) {
 }
 
 function refreshBrandPages() {
+  refreshHomePublicCache();
   revalidatePath("/admin/marcas");
   revalidatePath("/");
   revalidatePath("/tratores");
@@ -91,7 +93,8 @@ export async function createBrand(formData: FormData) {
     });
   } catch (error) {
     await removeStoredLogo(logo.logo_url);
-    throw error;
+    console.error("[uaishop] criar marca", error);
+    return { error: "Não foi possível salvar a marca. Tente novamente." };
   }
 
   refreshBrandPages();
@@ -135,7 +138,8 @@ export async function updateBrand(id: string, formData: FormData) {
     });
   } catch (error) {
     if (logo.logo_url) await removeStoredLogo(logo.logo_url);
-    throw error;
+    console.error("[uaishop] atualizar marca", error);
+    return { error: "Não foi possível atualizar a marca. Tente novamente." };
   }
 
   if (nextLogo !== current.logo_url) {
@@ -148,14 +152,20 @@ export async function updateBrand(id: string, formData: FormData) {
 
 export async function toggleBrandStatus(id: string, currentStatus: boolean) {
   const session = await requireDbAdmin();
-  if (!session) throw new Error("Acesso negado.");
+  if (!session) return { error: "Acesso negado." };
 
-  await prisma.brand.update({
-    where: { id },
-    data: { is_active: !currentStatus },
-  });
+  try {
+    await prisma.brand.update({
+      where: { id },
+      data: { is_active: !currentStatus },
+    });
+  } catch (error) {
+    console.error("[uaishop] alternar marca", error);
+    return { error: "Não foi possível alterar o status da marca." };
+  }
 
   refreshBrandPages();
+  return { success: true };
 }
 
 export async function deleteBrand(id: string) {

@@ -2,6 +2,7 @@ import { createHmac } from "crypto";
 import { jwtVerify, SignJWT, type JWTPayload } from "jose";
 import type { PrismaClient } from "@prisma/client";
 import { cookies, headers } from "next/headers";
+import { cache } from "react";
 import { jwtSecretKey, TOKEN_AUDIENCE, TOKEN_ISSUER } from "@/lib/appSecret";
 
 function signingKey() {
@@ -12,6 +13,7 @@ export type SessionPayload = JWTPayload & {
   userId: string;
   email?: string;
   nome?: string;
+  sobrenome?: string;
   isAdmin?: boolean;
   foto_perfil?: string | null;
   sv?: number;
@@ -83,32 +85,52 @@ export async function readSessionCookie(): Promise<SessionPayload | null> {
   }
 }
 
-export async function getSession() {
+/** Uma consulta de sessão por request RSC (layout + page compartilham o resultado). */
+export const getSession = cache(async () => {
   const payload = await readSessionCookie();
   if (!payload?.userId) return null;
   const bh = typeof payload.bh === "string" ? payload.bh : "";
-  if (!bh || bh !== (await browserStamp())) return null;
+  const stamp = await browserStamp();
+  // Se o User-Agent veio vazio neste request, não invalida a sessão por stamp.
+  const ua = (await headers()).get("user-agent") ?? "";
+  if (ua && (!bh || bh !== stamp)) return null;
   try {
     const { prisma } = await import("@/lib/prisma");
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { is_active: true, is_admin: true, session_version: true },
+      select: {
+        is_active: true,
+        is_admin: true,
+        session_version: true,
+        nome: true,
+        sobrenome: true,
+        foto_perfil: true,
+        email: true,
+      },
     });
     if (!user?.is_active) return null;
     const sv = typeof payload.sv === "number" ? payload.sv : 0;
     if (user.session_version !== sv) return null;
-    const bound = await boundDeviceId(prisma, payload.userId, sv);
     const ds = typeof payload.ds === "string" ? payload.ds : "";
-    if (bound === undefined) {
-      if (ds) return null;
-    } else if (bound && ds !== bound) {
-      return null;
+    // Sem ds no cookie: não consulta deviceSession (evita query extra no boot).
+    // Com ds: valida vínculo do aparelho. Falha transitória do banco não derruba a sessão.
+    if (ds) {
+      const bound = await boundDeviceId(prisma, payload.userId, sv);
+      if (bound && bound !== ds) return null;
     }
-    return { ...payload, isAdmin: user.is_admin, sv: user.session_version };
+    return {
+      ...payload,
+      email: user.email,
+      nome: user.nome,
+      sobrenome: user.sobrenome,
+      foto_perfil: user.foto_perfil,
+      isAdmin: user.is_admin,
+      sv: user.session_version,
+    };
   } catch {
     return null;
   }
-}
+});
 
 async function boundDeviceId(prisma: PrismaClient, userId: string, sv: number) {
   try {

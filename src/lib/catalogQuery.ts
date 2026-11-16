@@ -96,6 +96,9 @@ export const publicListingWhere = {
   model: { is_active: true, brand: { is_active: true } },
 } satisfies Prisma.TractorWhereInput;
 
+/** Teto para comparar / apoio-decisão (evita carregar o inventário inteiro). */
+export const DECISION_TRACTOR_LIMIT = 120;
+
 export function buildTractorWhere(
   params: CatalogSearchParams
 ): Prisma.TractorWhereInput {
@@ -118,11 +121,7 @@ export function buildTractorWhere(
   if (params.tracao) modelWhere.tracao = params.tracao;
   if (params.transmissao) modelWhere.transmissao = params.transmissao;
   if (params.combustivel) modelWhere.combustivel = params.combustivel;
-  if (params.marca?.trim()) {
-    modelWhere.brand = {
-      nome: { contains: params.marca.trim(), mode: "insensitive" },
-    };
-  }
+  const marcaNome = params.marca?.trim();
 
   const potMin = params.potencia_min
     ? parseFloat(params.potencia_min)
@@ -143,8 +142,18 @@ export function buildTractorWhere(
     }
   }
 
-  if (Object.keys(modelWhere).length > 0) {
-    where.model = modelWhere;
+  if (Object.keys(modelWhere).length > 0 || marcaNome) {
+    // Preserva is_active de modelo/marca do publicListingWhere (não sobrescrever).
+    where.model = {
+      is_active: true,
+      ...modelWhere,
+      brand: {
+        is_active: true,
+        ...(marcaNome
+          ? { nome: { contains: marcaNome, mode: "insensitive" as const } }
+          : {}),
+      },
+    };
   }
 
   if (params.tipo_servico) {
@@ -199,15 +208,22 @@ export function buildTractorWhere(
 
   const q = catalogSearchText(params.q);
   if (q) {
-    where.OR = [
+    // Sem `descricao` (texto longo / ILIKE caro). UF de 2 letras usa igualdade.
+    const searchOr: Prisma.TractorWhereInput[] = [
       { titulo: { contains: q, mode: "insensitive" } },
-      { descricao: { contains: q, mode: "insensitive" } },
       { cidade: { nome: { contains: q, mode: "insensitive" } } },
-      { cidade: { estado: { uf: { contains: q, mode: "insensitive" } } } },
       { tipo_servico: { nome: { contains: q, mode: "insensitive" } } },
       { model: { nome: { contains: q, mode: "insensitive" } } },
       { model: { brand: { nome: { contains: q, mode: "insensitive" } } } },
     ];
+    if (/^[a-z]{2}$/i.test(q)) {
+      searchOr.push({ cidade: { estado: { uf: q.toUpperCase() } } });
+    } else {
+      searchOr.push({
+        cidade: { estado: { uf: { contains: q, mode: "insensitive" } } },
+      });
+    }
+    where.OR = searchOr;
   }
 
   return where;

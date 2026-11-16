@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { A11yOpenLink } from "@/components/A11yMenu";
+import { sessionAwareHref } from "@/lib/loginPath";
 
-export function SiteFooter({ admin = false }: { admin?: boolean }) {
+export function SiteFooter({
+  admin = false,
+  loggedIn = false,
+}: {
+  admin?: boolean;
+  loggedIn?: boolean;
+}) {
+  const anunciarHref = sessionAwareHref("/anuncios/novo", loggedIn);
   return (
     <footer className="mt-auto bg-primary-900">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -23,7 +31,7 @@ export function SiteFooter({ admin = false }: { admin?: boolean }) {
               <Link href="/tratores" className="hover:text-white/80">
                 Tratores
               </Link>
-              <Link href="/anuncios/novo" className="hover:text-white/80">
+              <Link href={anunciarHref} prefetch={loggedIn} className="hover:text-white/80">
                 Anunciar
               </Link>
             </>

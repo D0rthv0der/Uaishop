@@ -140,6 +140,6 @@ describe("marcas", () => {
 
     clearHttpMocks();
     await signInAs({ id: "ninguem", email: "x@teste.uaishop.local", nome: "X", isAdmin: false });
-    await expect(toggleBrandStatus(marca.id, true)).rejects.toThrow("Acesso negado.");
+    expect(await toggleBrandStatus(marca.id, true)).toEqual({ error: "Acesso negado." });
   });
 });

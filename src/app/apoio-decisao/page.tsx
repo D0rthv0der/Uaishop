@@ -5,18 +5,30 @@ import { redirect } from "next/navigation";
 import { PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { listingCoverImages } from "@/lib/listingMedia";
-import { publicListingWhere } from "@/lib/catalogQuery";
+import { DECISION_TRACTOR_LIMIT, publicListingWhere } from "@/lib/catalogQuery";
+import { loginPath } from "@/lib/loginPath";
 
 export default async function ApoioDecisaoPage() {
   const session = await getSession();
-  if (!session) redirect("/auth/login");
+  if (!session) redirect(loginPath("/apoio-decisao"));
   const tractors = await prisma.tractor.findMany({
     where: publicListingWhere,
-    include: {
-      model: { include: { brand: true } },
-      tipo_servico: true,
+    select: {
+      id: true,
+      titulo: true,
+      preco: true,
+      tipo_servico: { select: { nome: true } },
       images: listingCoverImages,
+      model: {
+        select: {
+          potencia: true,
+          tracao: true,
+          brand: { select: { nome: true } },
+        },
+      },
     },
+    orderBy: { created_at: "desc" },
+    take: DECISION_TRACTOR_LIMIT,
   });
 
   return (

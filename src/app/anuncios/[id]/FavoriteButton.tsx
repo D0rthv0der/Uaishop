@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toggleFavorite } from "@/app/actions/favorite";
 import { useRouter } from "next/navigation";
+import { isAuthRequiredMessage, loginPath } from "@/lib/loginPath";
 
 export default function FavoriteButton({ tractorId, initialIsFavorite }: { tractorId: string, initialIsFavorite: boolean }) {
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
@@ -16,8 +17,9 @@ export default function FavoriteButton({ tractorId, initialIsFavorite }: { tract
     if (result?.success) {
       setIsFavorite(!isFavorite);
     } else if (result?.error) {
-      if (result.error.includes("Entre na sua conta") || result.error.includes("autenticado")) {
-        router.push("/auth/login");
+      if (isAuthRequiredMessage(result.error)) {
+        router.refresh();
+        router.push(loginPath(`/anuncios/${tractorId}`));
       } else {
         alert(result.error);
       }

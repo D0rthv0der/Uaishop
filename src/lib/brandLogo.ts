@@ -22,7 +22,7 @@ const BRAND_LOGOS: Record<string, string> = {
   mahindra: "/images/marcas/mahindra.svg",
   "case-ih": "/images/marcas/case-ih.png",
   "new-holland": "/images/marcas/new-holland.png",
-  "massey-ferguson": "/images/marcas/massey-ferguson.png",
+  "massey-ferguson": "/images/marcas/massey-ferguson.webp",
   valtra: "/images/marcas/valtra.png",
   kubota: "/images/marcas/kubota.jpg",
   fendt: "/images/marcas/fendt.svg",

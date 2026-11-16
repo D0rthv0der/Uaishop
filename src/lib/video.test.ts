@@ -36,11 +36,11 @@ describe("validateVideoFile", () => {
     });
   });
 
-  it("recusa arquivo acima de 60 MB", async () => {
+  it("recusa arquivo acima do limite", async () => {
     expect(
       await validateVideoFile(video("grande.mp4", "video/mp4", MP4, MAX_VIDEO_BYTES + 1))
     ).toEqual({
-      error: "O vídeo pode ter no máximo 60 MB.",
+      error: "O vídeo pode ter no máximo 40 MB. Comprima ou envie um trecho mais curto.",
     });
   });
 });

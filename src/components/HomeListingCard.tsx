@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Heart } from "lucide-react";
+import { ListingPhoto } from "@/components/ListingPhoto";
 import { listingYear } from "@/lib/listingYear";
 import { priceDropHighlight } from "@/lib/listingHighlights";
 import { formatBRL } from "@/lib/money";
@@ -45,17 +46,13 @@ export function HomeListingCard({
       />
       <div className="pointer-events-none relative z-10">
         <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-earth-100">
-          {photo ? (
-            <img
-              src={photo}
-              alt={title}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center font-medium text-earth-400">
-              Sem imagem
-            </div>
-          )}
+          <ListingPhoto
+            src={photo}
+            alt={title}
+            mode="thumb"
+            wrapperClassName="absolute inset-0"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
           <button
             type="button"
             onClick={(event) => {

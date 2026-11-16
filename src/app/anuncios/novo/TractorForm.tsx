@@ -7,6 +7,7 @@ import { postFormData } from "@/lib/publishClient";
 import { validateVideoFile } from "@/lib/video";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { isAuthRequiredMessage, loginPath } from "@/lib/loginPath";
 import LocationFields from "@/components/LocationFields";
 import { LegalModal } from "@/components/LegalModal";
 import {
@@ -125,6 +126,11 @@ export default function TractorForm({
       );
 
       if (result.error || !result.id) {
+        if (isAuthRequiredMessage(result.error)) {
+          router.refresh();
+          router.push(loginPath("/anuncios/novo"));
+          return;
+        }
         setError(
           result.error ||
             "Não foi possível publicar. Abra Meus anúncios para conferir."
@@ -240,7 +246,7 @@ export default function TractorForm({
           required
           verifyDuplicates
           label="Fotos e vídeo"
-          hint="Envie no mínimo 2 fotos do trator. Se tiver fotos de revisão, nota fiscal ou troca de óleo, anexe neste mesmo campo. O vídeo não é obrigatório, mas também pode ir aqui (MP4, WEBM ou MOV, até 60 MB)."
+          hint="Envie no mínimo 2 fotos nítidas do trator (lado maior com pelo menos 640 pixels). Fotos muito pequenas ou repetidas são recusadas com aviso neste campo. Vídeo opcional: MP4, WEBM ou MOV, até 40 MB."
           onError={setError}
         />
       </div>

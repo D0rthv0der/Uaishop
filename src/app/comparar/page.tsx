@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { listingCoverImages } from "@/lib/listingMedia";
-import { publicListingWhere } from "@/lib/catalogQuery";
+import { DECISION_TRACTOR_LIMIT, publicListingWhere } from "@/lib/catalogQuery";
 import type { CompareTractor } from "@/lib/compareTractors";
+import { loginPath } from "@/lib/loginPath";
 
 export default async function CompararPage({
   searchParams,
@@ -14,24 +15,39 @@ export default async function CompararPage({
   searchParams: Promise<{ ids?: string }>;
 }) {
   const session = await getSession();
-  if (!session) redirect("/auth/login");
+  if (!session) redirect(loginPath("/comparar"));
 
   const params = await searchParams;
 
-  const tractors = await prisma.tractor.findMany({
-    where: publicListingWhere,
-    include: {
-      model: { include: { brand: true } },
-      tipo_servico: true,
-      images: listingCoverImages,
-    },
-    orderBy: { created_at: "desc" },
-  });
-
-  const favorites = await prisma.favorite.findMany({
-    where: { user_id: session.userId },
-    select: { tractor_id: true },
-  });
+  const [tractors, favorites] = await Promise.all([
+    prisma.tractor.findMany({
+      where: publicListingWhere,
+      select: {
+        id: true,
+        titulo: true,
+        preco: true,
+        horas_uso: true,
+        tipo_servico: { select: { nome: true } },
+        images: listingCoverImages,
+        model: {
+          select: {
+            nome: true,
+            potencia: true,
+            tracao: true,
+            transmissao: true,
+            combustivel: true,
+            brand: { select: { nome: true } },
+          },
+        },
+      },
+      orderBy: { created_at: "desc" },
+      take: DECISION_TRACTOR_LIMIT,
+    }),
+    prisma.favorite.findMany({
+      where: { user_id: session.userId },
+      select: { tractor_id: true },
+    }),
+  ]);
   const favoriteIds = favorites.map((f) => f.tractor_id);
 
   const initialIds = (params.ids || "")

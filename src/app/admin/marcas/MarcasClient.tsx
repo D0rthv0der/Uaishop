@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PageCard } from "@/components/PageHeader";
 import { storeFieldClass, storeLabelClass } from "@/components/storefrontUi";
+import { adminLoginPath, isAdminAccessDenied } from "@/lib/adminClient";
 
 type Pais = { id: string; nome: string };
 type Marca = {
@@ -120,6 +121,10 @@ export default function MarcasClient({
       : await createBrand(formData);
 
     if (result?.error) {
+      if (isAdminAccessDenied(result.error)) {
+        router.replace(adminLoginPath());
+        return;
+      }
       setError(result.error);
       setLoading(false);
       return;
@@ -132,9 +137,21 @@ export default function MarcasClient({
 
   async function handleToggle(marca: Marca) {
     setLoadingId(marca.id);
+    setError(null);
     try {
-      await toggleBrandStatus(marca.id, marca.is_active);
+      const result = await toggleBrandStatus(marca.id, marca.is_active);
+      if (result?.error) {
+        if (isAdminAccessDenied(result.error)) {
+          router.replace(adminLoginPath());
+          return;
+        }
+        setError(result.error);
+        return;
+      }
       router.refresh();
+    } catch (error) {
+      console.error("[uaishop] alternar marca", error);
+      setError("Não foi possível alterar o status da marca.");
     } finally {
       setLoadingId(null);
     }
@@ -145,7 +162,13 @@ export default function MarcasClient({
     setLoadingId(marca.id);
     try {
       const result = await deleteBrand(marca.id);
-      if (result?.error) setError(result.error);
+      if (result?.error) {
+        if (isAdminAccessDenied(result.error)) {
+          router.replace(adminLoginPath());
+          return;
+        }
+        setError(result.error);
+      }
       router.refresh();
     } finally {
       setLoadingId(null);

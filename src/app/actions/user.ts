@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { refreshHomePublicCache } from "@/lib/homeCache";
 import { capitalizeName, isValidPhone, joinPersonName, phoneDigits } from "@/lib/validations";
 import { splitDocumento } from "@/lib/documento";
 import { resolveUploadCandidates, saveUploadBuffer } from "@/lib/storage";
@@ -90,7 +91,8 @@ export async function updateProfile(formData: FormData) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { error: "Este CPF ou CNPJ já está cadastrado em outra conta." };
     }
-    throw error;
+    console.error("[uaishop] atualizar perfil", error);
+    return { error: "Não foi possível salvar o perfil. Tente novamente." };
   }
 
   if (foto_perfil !== undefined && foto_perfil !== account.foto_perfil) {
@@ -139,6 +141,7 @@ export async function deactivateAccount(formData: FormData) {
     }),
   ]);
   await removeStoredProfilePhoto(account.foto_perfil);
+  refreshHomePublicCache();
   revalidatePath("/");
   revalidatePath("/tratores");
   revalidatePath("/anuncios");

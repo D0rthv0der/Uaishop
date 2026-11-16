@@ -9,15 +9,15 @@ import { plainLine } from "@/lib/textGuard";
 
 const SLIDES = [
   {
-    src: "/images/hero-1.png",
+    src: "/images/hero-1.webp",
     alt: "Trator verde trabalhando no campo",
   },
   {
-    src: "/images/operacoes/plantio.png",
+    src: "/images/operacoes/plantio.webp",
     alt: "Trator com plantadeira no campo",
   },
   {
-    src: "/images/hero-3.png",
+    src: "/images/hero-3.webp",
     alt: "Trator em campo sob o sol",
   },
 ] as const;
@@ -28,23 +28,21 @@ export function HomeHero() {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduceMotion(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    setReady(true);
   }, []);
 
   useEffect(() => {
-    if (reduceMotion || paused) return;
+    if (!ready || paused) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (media.matches) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % SLIDES.length);
     }, SLIDE_MS);
     return () => window.clearInterval(timer);
-  }, [paused, reduceMotion]);
+  }, [paused, ready]);
 
   function goToSearch(query: string) {
     const value = plainLine(query, 80);
@@ -67,17 +65,23 @@ export function HomeHero() {
       onMouseLeave={() => setPaused(false)}
     >
       <div className="absolute inset-0 overflow-hidden">
-        {SLIDES.map((slide, slideIndex) => (
-          <img
-            key={slide.src}
-            src={slide.src}
-            alt=""
-            aria-hidden="true"
-            className={`absolute inset-0 h-full w-full object-cover ${
-              reduceMotion ? "" : "transition-opacity duration-700"
-            } ${slideIndex === index ? "opacity-100" : "opacity-0"}`}
-          />
-        ))}
+        {SLIDES.map((slide, slideIndex) => {
+          const active = slideIndex === index;
+          return (
+            <img
+              key={slide.src}
+              src={slide.src}
+              alt=""
+              aria-hidden="true"
+              loading={slideIndex === 0 ? "eager" : "lazy"}
+              {...(slideIndex === 0 ? { fetchPriority: "high" as const } : {})}
+              decoding="async"
+              className={`absolute inset-0 h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-700 ${
+                active ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          );
+        })}
         <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/30 to-black/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/20" />
       </div>

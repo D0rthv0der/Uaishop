@@ -28,9 +28,9 @@ describe("sortTipoServicos", () => {
 
 describe("serviceOperationImage", () => {
   it("acha a imagem pelo nome, com ou sem acento", () => {
-    expect(serviceOperationImage("Preparo de solo")).toBe("/images/hero-1.png");
-    expect(serviceOperationImage("Pecuária")).toBe("/images/operacoes/pecuaria.png");
-    expect(serviceOperationImage("Misto")).toBe("/images/hero-3.png");
-    expect(serviceOperationImage("Pulverização")).toBe("/images/home-hero-campo.png");
+    expect(serviceOperationImage("Preparo de solo")).toBe("/images/hero-1.webp");
+    expect(serviceOperationImage("Pecuária")).toBe("/images/operacoes/pecuaria.webp");
+    expect(serviceOperationImage("Misto")).toBe("/images/hero-3.webp");
+    expect(serviceOperationImage("Pulverização")).toBe("/images/home-hero-campo.webp");
   });
 });

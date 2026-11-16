@@ -3,12 +3,16 @@ import { decodeProtectedHeader, importJWK, jwtVerify } from "jose";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { jwtSecretKey } from "@/lib/appSecret";
-import { encrypt, getSession, sessionCookieOptions } from "@/lib/auth";
+import {
+  encrypt,
+  getSession,
+  SESSION_MAX_AGE_SECONDS,
+  sessionCookieOptions,
+} from "@/lib/auth";
 import { clientIpFromHeaders } from "@/lib/loginThrottle";
 import { prisma } from "@/lib/prisma";
 import { hitLimit } from "@/lib/requestGuard";
 
-const SHORT_SECONDS = 10 * 60;
 const CHALLENGE_MS = 5 * 60 * 1000;
 const COOKIE_NAME = "session";
 
@@ -132,7 +136,10 @@ async function sessionResponse(
   expiraEm: Date,
   challenge?: string
 ) {
-  const lifetime = Math.max(1, Math.min(SHORT_SECONDS, Math.floor((expiraEm.getTime() - Date.now()) / 1000)));
+  // Mantém a validade original da sessão (até 8h). Antes o cookie caía para 10 min
+  // e, se o navegador não renovasse o Secure Session, o usuário “logado” perdia a conta.
+  const remaining = Math.floor((expiraEm.getTime() - Date.now()) / 1000);
+  const lifetime = Math.max(60, Math.min(SESSION_MAX_AGE_SECONDS, remaining));
   const secure = requestIsHttps(request);
   const token = await encrypt(
     {

@@ -1,5 +1,7 @@
 export const MAX_PROFILE_PHOTO_BYTES = 2 * 1024 * 1024;
 export const MAX_LISTING_PHOTO_BYTES = 8 * 1024 * 1024;
+/** Lado maior mínimo das fotos de anúncio (evita 250px esticado na galeria). */
+export const MIN_LISTING_PHOTO_EDGE = 640;
 
 export type ImageKind = "jpg" | "png" | "webp" | "gif";
 

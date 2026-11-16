@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { Loader2, UploadCloud, Video, X } from "lucide-react";
+import { AlertTriangle, Loader2, UploadCloud, Video, X } from "lucide-react";
 import { checkTractorPhoto } from "@/app/actions/tractor";
+import { MIN_LISTING_PHOTO_EDGE } from "@/lib/imageFile";
+import { listingPhotoTooSmall } from "@/lib/imageDimensions";
 import { hashImageFile } from "@/lib/imageHash";
 import { validateVideoFile } from "@/lib/video";
 
@@ -49,8 +51,18 @@ export const ListingMediaField = forwardRef<
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [checkingPhotos, setCheckingPhotos] = useState(false);
+  const [rejectNotice, setRejectNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const checkingRef = useRef(false);
+
+  function showReject(message: string) {
+    setRejectNotice(message);
+    onError?.(message);
+    setTimeout(() => {
+      noticeRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 0);
+  }
 
   useImperativeHandle(ref, () => ({
     getSnapshot: () => ({
@@ -67,9 +79,10 @@ export const ListingMediaField = forwardRef<
   async function applyVideo(file: File) {
     const check = await validateVideoFile(file);
     if ("error" in check) {
-      onError?.(check.error);
+      showReject(check.error);
       return false;
     }
+    setRejectNotice(null);
     setVideoPreviewUrl((current) => {
       if (current) URL.revokeObjectURL(current);
       return URL.createObjectURL(file);
@@ -113,6 +126,12 @@ export const ListingMediaField = forwardRef<
 
     try {
       for (const file of newFiles) {
+        const tooSmall = await listingPhotoTooSmall(file);
+        if (tooSmall) {
+          rejectedMessages.push(tooSmall);
+          continue;
+        }
+
         const hash = await hashImageFile(file);
 
         if (selectedHashes.includes(hash) || hashesThisRound.has(hash)) {
@@ -147,10 +166,16 @@ export const ListingMediaField = forwardRef<
       }
 
       if (rejectedMessages.length > 0) {
-        onError?.(rejectedMessages[0]);
+        const extra =
+          rejectedMessages.length > 1
+            ? ` (${rejectedMessages.length} arquivos recusados.)`
+            : "";
+        showReject(`${rejectedMessages[0]}${extra}`);
+      } else if (accepted.length > 0) {
+        setRejectNotice(null);
       }
     } catch {
-      onError?.("Não foi possível anexar os arquivos. Tente novamente.");
+      showReject("Não foi possível anexar os arquivos. Tente novamente.");
     } finally {
       checkingRef.current = false;
       setCheckingPhotos(false);
@@ -218,7 +243,7 @@ export const ListingMediaField = forwardRef<
         <p className="mt-1 text-sm text-earth-500">
           {checkingPhotos
             ? "Aguarde a verificação. Não atualize a página."
-            : "Fotos: JPG, PNG, WEBP ou GIF, até 8 MB. Vídeo: um arquivo, se quiser anexar."}
+            : `Fotos: JPG, PNG, WEBP ou GIF, até 8 MB, com pelo menos ${MIN_LISTING_PHOTO_EDGE} px no lado maior. Vídeo opcional.`}
         </p>
         <input
           type="file"
@@ -232,6 +257,28 @@ export const ListingMediaField = forwardRef<
           }}
         />
       </div>
+
+      {rejectNotice && (
+        <div
+          ref={noticeRef}
+          role="alert"
+          className="mt-3 flex items-start gap-3 rounded-lg border border-accent-500 bg-amber-50 p-3 text-sm font-medium text-earth-800"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-accent-500" aria-hidden />
+          <div>
+            <p className="font-bold text-earth-900">Arquivo não anexado</p>
+            <p className="mt-1 leading-relaxed">{rejectNotice}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRejectNotice(null)}
+            className="ml-auto rounded-md p-1 text-earth-500 hover:bg-amber-100 hover:text-earth-800"
+            aria-label="Fechar aviso"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {hasPreview && (
         <div

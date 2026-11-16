@@ -12,6 +12,7 @@ import {
   type CompareTractor,
 } from "@/lib/compareTractors";
 import { formatBRL } from "@/lib/money";
+import { ListingPhoto } from "@/components/ListingPhoto";
 
 export default function ComparatorClient({
   tractors,
@@ -93,133 +94,205 @@ export default function ComparatorClient({
     },
   ];
 
-  const stickyLabel =
-    "sticky left-0 z-20 bg-white text-left text-xs font-medium text-earth-500 shadow-[8px_0_12px_-10px_rgba(28,25,23,0.35)] sm:text-sm";
-  const tractorCol =
-    "min-w-[8.75rem] align-top sm:min-w-[15rem] lg:min-w-[18rem]";
+  const columns = [
+    ...selectedTractors.map((tractor) => ({ type: "tractor" as const, tractor })),
+    ...(showPlaceholder ? [{ type: "placeholder" as const }] : []),
+  ];
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8 sm:space-y-12">
       {selectedTractors.length > 0 && (
-        <div>
-          <p className="mb-3 text-sm text-earth-500 md:hidden">
-            Deslize para o lado para ver os tratores lado a lado.
-          </p>
-          <div className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 touch-pan-x md:mx-0 md:px-0">
-            <table className="w-full min-w-max border-separate border-spacing-0 rounded-xl border border-earth-200 bg-white">
-              <thead>
-                <tr>
-                  <th
-                    scope="col"
-                    className={`${stickyLabel} min-w-[5.5rem] w-[5.5rem] border-b border-earth-100 px-2 py-3 sm:min-w-40 sm:w-40 sm:px-4`}
+        <>
+          {/* Mobile: um card por trator, leitura vertical sem scroll lateral */}
+          <div className="space-y-4 md:hidden">
+            <p className="text-sm text-earth-500">
+              {selectedTractors.length} de {COMPARE_MAX} selecionados. Compare os dados abaixo.
+            </p>
+            {selectedTractors.map((tractor) => (
+              <article
+                key={tractor.id}
+                className="overflow-hidden rounded-xl border border-earth-200 bg-white shadow-sm"
+              >
+                <div className="relative h-44 bg-earth-100">
+                  <ListingPhoto
+                    src={tractor.images?.[0]?.image_url}
+                    alt={tractor.titulo}
+                    mode="thumb"
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleSelection(tractor.id)}
+                    className="absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-earth-600 shadow-md hover:bg-red-50 hover:text-red-500"
+                    title="Remover da comparação"
+                    aria-label={`Remover ${tractor.model.brand.nome} ${tractor.model.nome}`}
                   >
-                    <span className="sr-only">Critério</span>
-                  </th>
-                  {selectedTractors.map((tractor) => (
-                    <th
-                      key={tractor.id}
-                      scope="col"
-                      className={`${tractorCol} border-b border-l border-earth-100 p-0`}
-                    >
-                      <div className="relative">
-                        <button
-                          type="button"
-                          onClick={() => toggleSelection(tractor.id)}
-                          className="absolute top-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-earth-500 shadow-md hover:bg-red-50 hover:text-red-500"
-                          title="Remover da comparação"
-                          aria-label={`Remover ${tractor.model.brand.nome} ${tractor.model.nome}`}
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="border-b border-earth-100 px-4 py-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-earth-400">
+                    {tractor.model.brand.nome}
+                  </p>
+                  <h3 className="mt-0.5 text-lg font-bold text-earth-900">{tractor.model.nome}</h3>
+                  <p className="mt-1 truncate text-sm text-earth-500">{tractor.titulo}</p>
+                </div>
+                <dl className="divide-y divide-earth-100">
+                  {specRows.map((row) => {
+                    const rank = row.rank?.(tractor) ?? "neutral";
+                    return (
+                      <div
+                        key={row.label}
+                        className="flex items-start justify-between gap-4 px-4 py-3"
+                      >
+                        <dt className="shrink-0 text-sm text-earth-500">{row.label}</dt>
+                        <dd
+                          className={`min-w-0 text-right text-sm break-words ${
+                            row.emphasize ? "text-base" : ""
+                          } ${compareClass(rank)}`}
                         >
-                          <X className="h-4 w-4" />
-                        </button>
-                        <div className="h-28 bg-earth-100 sm:h-40">
-                          {tractor.images?.[0] ? (
-                            <img
-                              src={tractor.images[0].image_url}
+                          {row.value(tractor)}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </article>
+            ))}
+            {showPlaceholder ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-earth-300 bg-earth-50 px-4 py-8 text-center">
+                <ArrowLeftRight className="mb-2 h-8 w-8 text-earth-300" />
+                <p className="text-sm font-bold text-earth-700">Selecione outro trator</p>
+                <p className="mt-1 text-xs text-earth-500">Use a lista abaixo para completar a comparação.</p>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Desktop/tablet: tabela lado a lado */}
+          <div className="hidden md:block">
+            <div className="flex overflow-hidden rounded-xl border border-earth-200 bg-white">
+              <div className="relative z-10 w-40 shrink-0 border-r border-earth-100 bg-white lg:w-44">
+                <div className="border-b border-earth-100">
+                  <div className="h-40" aria-hidden />
+                  <div className="flex h-16 flex-col justify-center px-4">
+                    <p className="truncate text-[11px] font-bold uppercase tracking-wide text-transparent">
+                      .
+                    </p>
+                    <p className="mt-0.5 truncate text-base font-bold text-transparent">.</p>
+                  </div>
+                </div>
+                {specRows.map((row, index) => (
+                  <div
+                    key={row.label}
+                    title={row.label}
+                    className={`flex h-14 items-center px-4 text-sm font-medium text-earth-500 ${
+                      index < specRows.length - 1 ? "border-b border-earth-100" : ""
+                    }`}
+                  >
+                    <span className="line-clamp-2">{row.label}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
+                <div className="flex w-max min-w-full">
+                  {columns.map((column, columnIndex) => {
+                    if (column.type === "placeholder") {
+                      return (
+                        <div
+                          key="placeholder"
+                          className="w-60 shrink-0 border-l border-dashed border-earth-200 bg-earth-50 lg:w-72"
+                        >
+                          <div className="border-b border-earth-100">
+                            <div className="flex h-40 flex-col items-center justify-center px-4 text-center">
+                              <ArrowLeftRight className="mb-2 h-8 w-8 text-earth-300" />
+                              <p className="text-sm font-bold text-earth-700">Selecione outro</p>
+                              <p className="mt-1 text-xs text-earth-500">Use a lista abaixo.</p>
+                            </div>
+                            <div className="h-16" aria-hidden />
+                          </div>
+                          {specRows.map((row, index) => (
+                            <div
+                              key={row.label}
+                              className={`h-14 ${
+                                index < specRows.length - 1 ? "border-b border-earth-100" : ""
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      );
+                    }
+
+                    const tractor = column.tractor;
+                    return (
+                      <div
+                        key={tractor.id}
+                        className={`w-60 shrink-0 bg-white lg:w-72 ${
+                          columnIndex >= 0 ? "border-l border-earth-100" : ""
+                        }`}
+                      >
+                        <div className="relative border-b border-earth-100">
+                          <button
+                            type="button"
+                            onClick={() => toggleSelection(tractor.id)}
+                            className="absolute top-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-earth-500 shadow-md hover:bg-red-50 hover:text-red-500"
+                            title="Remover da comparação"
+                            aria-label={`Remover ${tractor.model.brand.nome} ${tractor.model.nome}`}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                          <div className="relative h-40 bg-earth-100">
+                            <ListingPhoto
+                              src={tractor.images?.[0]?.image_url}
                               alt={tractor.titulo}
+                              mode="thumb"
                               className="h-full w-full object-cover"
                             />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-xs text-earth-400">
-                              Sem imagem
+                          </div>
+                          <div className="flex h-16 flex-col justify-center px-4 text-left">
+                            <p className="truncate text-[11px] font-bold uppercase tracking-wide text-earth-400">
+                              {tractor.model.brand.nome}
+                            </p>
+                            <p className="mt-0.5 truncate text-base font-bold text-earth-900">
+                              {tractor.model.nome}
+                            </p>
+                          </div>
+                        </div>
+                        {specRows.map((row, index) => {
+                          const rank = row.rank?.(tractor) ?? "neutral";
+                          return (
+                            <div
+                              key={row.label}
+                              className={`flex h-14 items-center justify-center px-4 text-center text-sm ${
+                                row.emphasize ? "text-base" : ""
+                              } ${index < specRows.length - 1 ? "border-b border-earth-100" : ""}`}
+                            >
+                              <span className={`truncate ${compareClass(rank)}`}>
+                                {row.value(tractor)}
+                              </span>
                             </div>
-                          )}
-                        </div>
-                        <div className="px-3 py-3 text-left sm:px-4">
-                          <p className="text-[11px] font-bold uppercase tracking-wide text-earth-400">
-                            {tractor.model.brand.nome}
-                          </p>
-                          <p className="mt-0.5 text-sm font-bold leading-snug text-earth-900 sm:text-base">
-                            {tractor.model.nome}
-                          </p>
-                        </div>
+                          );
+                        })}
                       </div>
-                    </th>
-                  ))}
-                  {showPlaceholder ? (
-                    <th
-                      scope="col"
-                      className={`${tractorCol} border-b border-l border-dashed border-earth-200 bg-earth-50 p-4 text-center font-normal`}
-                    >
-                      <ArrowLeftRight className="mx-auto mb-2 h-8 w-8 text-earth-300" />
-                      <p className="text-sm font-bold text-earth-700">
-                        Selecione outro
-                      </p>
-                      <p className="mt-1 text-xs text-earth-500">
-                        Use a lista abaixo para comparar lado a lado.
-                      </p>
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {specRows.map((row, index) => {
-                  const last = index === specRows.length - 1;
-                  return (
-                    <tr key={row.label}>
-                      <th
-                        scope="row"
-                        className={`${stickyLabel} ${last ? "" : "border-b border-earth-100"} min-w-[5.5rem] w-[5.5rem] px-2 py-3 sm:min-w-40 sm:w-40 sm:px-4`}
-                      >
-                        {row.label}
-                      </th>
-                      {selectedTractors.map((tractor) => {
-                        const rank = row.rank?.(tractor) ?? "neutral";
-                        return (
-                          <td
-                            key={`${tractor.id}-${row.label}`}
-                            className={`${tractorCol} ${last ? "" : "border-b border-earth-100"} border-l border-earth-100 px-3 py-3 text-center text-sm sm:px-4 ${
-                              row.emphasize ? "text-base" : ""
-                            }`}
-                          >
-                            <span className={compareClass(rank)}>
-                              {row.value(tractor)}
-                            </span>
-                          </td>
-                        );
-                      })}
-                      {showPlaceholder ? (
-                        <td
-                          className={`${tractorCol} ${last ? "" : "border-b border-earth-100"} border-l border-dashed border-earth-200 bg-earth-50`}
-                        />
-                      ) : null}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
-      {/* Barra de Busca */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-earth-200 max-w-3xl mx-auto">
-        <label className="block text-sm font-bold text-earth-900 mb-2">Buscar trator para comparar</label>
+      <div className="mx-auto max-w-3xl rounded-xl border border-earth-200 bg-white p-4 shadow-sm sm:p-6">
+        <label className="mb-2 block text-sm font-bold text-earth-900">
+          Buscar trator para comparar
+        </label>
         <div className="relative">
-          <Search className="absolute left-3 top-3.5 w-5 h-5 text-earth-400" />
+          <Search className="absolute top-3.5 left-3 h-5 w-5 text-earth-400" />
           <input
             type="search"
             placeholder="Ex: John Deere 8R, Case IH Magnum..."
-            className="w-full pl-10 pr-4 py-3 border border-earth-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
+            className="w-full rounded-lg border border-earth-300 py-3 pr-4 pl-10 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -231,11 +304,10 @@ export default function ComparatorClient({
         ) : null}
       </div>
 
-      {/* Lista de Tratores para Seleção (Favoritos ou Busca) */}
       <div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2 text-primary-600">
-            <Heart className="w-5 h-5" />
+            <Heart className="h-5 w-5 shrink-0" />
             <h2 className="text-lg font-bold text-earth-700">
               {showOnlyFavorites ? "Seus salvos" : "Tratores à venda"}
             </h2>
@@ -243,57 +315,67 @@ export default function ComparatorClient({
           <button
             type="button"
             onClick={() => setShowOnlyFavorites((v) => !v)}
-            className="text-sm font-semibold text-primary-700 hover:text-primary-800"
+            className="self-start text-sm font-semibold text-primary-700 hover:text-primary-800 sm:self-auto"
           >
             {showOnlyFavorites ? "Ver todos os tratores" : "Ver só os salvos"}
           </button>
         </div>
-        <p className="text-sm text-earth-500 mb-6">Escolha até 3 tratores para comparar</p>
-        
-        <div className="flex snap-x gap-4 overflow-x-auto overscroll-x-contain pb-6 scrollbar-none sm:gap-6">
+        <p className="mb-4 text-sm text-earth-500 sm:mb-6">
+          Escolha até {COMPARE_MAX} tratores para comparar
+        </p>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {availableTractors.map((tractor) => (
-            <div key={tractor.id} className="w-64 flex-shrink-0 bg-white rounded-xl shadow-sm border border-earth-200 overflow-hidden snap-start group relative">
+            <div
+              key={tractor.id}
+              className="group relative overflow-hidden rounded-xl border border-earth-200 bg-white"
+            >
               <button
                 type="button"
                 onClick={() => toggleSelection(tractor.id)}
-                className="absolute inset-0 z-10 w-full h-full md:opacity-0 md:group-hover:opacity-100 flex items-end justify-center pb-4 bg-gradient-to-t from-primary-900/70 via-transparent to-transparent md:bg-primary-900/40 md:items-center md:pb-0 transition-opacity"
+                className="absolute inset-0 z-10 flex items-end justify-center bg-gradient-to-t from-primary-900/70 via-transparent to-transparent pb-4 transition-opacity sm:items-center sm:bg-primary-900/40 sm:pb-0 sm:opacity-0 sm:group-hover:opacity-100"
               >
-                <span className="bg-white text-primary-800 font-bold px-4 py-2.5 rounded-full shadow-lg">
+                <span className="rounded-full bg-white px-4 py-2.5 font-bold text-primary-800 shadow-lg">
                   Comparar +
                 </span>
               </button>
-              
-              <div className="h-40 bg-earth-200 relative">
-                {tractor.images && tractor.images.length > 0 ? (
-                  <img src={tractor.images[0].image_url} alt={tractor.titulo} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-earth-400 text-sm">Sem imagem</div>
-                )}
+
+              <div className="relative h-40 bg-earth-200 sm:h-44">
+                <ListingPhoto
+                  src={tractor.images?.[0]?.image_url}
+                  alt={tractor.titulo}
+                  mode="thumb"
+                  className="h-full w-full object-cover"
+                />
               </div>
               <div className="p-4">
-                <div className="text-xs text-earth-400 font-bold uppercase tracking-wider mb-1">{tractor.model.brand.nome}</div>
-                <div className="font-bold text-earth-900 text-lg mb-2 truncate">{tractor.titulo}</div>
-                <div className="text-primary-700 font-black">
-                  {formatBRL(tractor.preco)}
+                <div className="mb-1 text-xs font-bold tracking-wider text-earth-400 uppercase">
+                  {tractor.model.brand.nome}
                 </div>
+                <div className="mb-2 line-clamp-2 text-base font-bold text-earth-900 sm:text-lg">
+                  {tractor.titulo}
+                </div>
+                <div className="font-black text-primary-700">{formatBRL(tractor.preco)}</div>
               </div>
             </div>
           ))}
-          
+
           {availableTractors.length === 0 && (
-            <div className="w-full text-center py-12 text-earth-500 bg-white rounded-xl border border-earth-200">
+            <div className="col-span-full rounded-xl border border-earth-200 bg-white py-12 text-center text-earth-500">
               Nenhum trator encontrado com esse nome.
             </div>
           )}
         </div>
       </div>
-      
-      <div className="flex justify-center pt-8">
-        <Link href="/tratores" className="bg-white border border-primary-700 text-primary-800 hover:bg-primary-50 px-8 py-3 rounded-full font-bold transition-colors flex items-center gap-2 shadow-sm">
-          <ArrowLeft className="w-4 h-4" /> Voltar
+
+      <div className="flex justify-center pt-4 sm:pt-8">
+        <Link
+          href="/tratores"
+          className="flex min-h-11 items-center gap-2 rounded-full border border-primary-700 bg-white px-8 py-3 font-bold text-primary-800 shadow-sm transition-colors hover:bg-primary-50"
+        >
+          <ArrowLeft className="h-4 w-4" /> Voltar
         </Link>
       </div>
-
     </div>
   );
 }

@@ -1,0 +1,13 @@
+[Unit]
+Description=Limita as portas do site ao Cloudflare e a rede de casa
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/pedro/Uaishop/scripts/firewall-docker.sh
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

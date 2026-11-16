@@ -26,7 +26,10 @@ export async function postFormData<T extends { error?: string }>(
           "O envio demorou demais. Abra Meus anúncios para conferir se o cadastro foi criado.",
       } as T;
     }
-    throw error;
+    console.error("[uaishop] falha no envio", error);
+    return {
+      error: "Não foi possível concluir o envio. Tente novamente.",
+    } as T;
   } finally {
     window.clearTimeout(timer);
   }

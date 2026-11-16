@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Clock, Heart, MapPin } from "lucide-react";
+import { ListingPhoto } from "@/components/ListingPhoto";
 import { listingYear } from "@/lib/listingYear";
 import { priceDropHighlight } from "@/lib/listingHighlights";
 import { formatBRL } from "@/lib/money";
@@ -45,17 +46,12 @@ export function TractorListingCard({
       />
       <div className="pointer-events-none relative z-10 flex min-w-0 flex-grow flex-row sm:flex-col">
         <div className="relative min-h-[8.75rem] w-[38%] shrink-0 self-stretch overflow-hidden bg-earth-100 sm:h-52 sm:min-h-0 sm:w-full">
-          {tractor.images[0] ? (
-            <img
-              src={tractor.images[0].image_url}
-              alt={title}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-earth-100 font-medium text-earth-400">
-              Sem imagem
-            </div>
-          )}
+          <ListingPhoto
+            src={tractor.images[0]?.image_url}
+            alt={title}
+            mode="thumb"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
           {onFavorite && (
             <button
               type="button"

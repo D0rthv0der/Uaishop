@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { toggleFavorite, acknowledgePriceDrop } from "@/app/actions/favorite";
-import { toggleTractorActive } from "@/app/actions/tractor";
+import { createTractor, toggleTractorActive } from "@/app/actions/tractor";
 import { publicListingWhere } from "@/lib/catalogQuery";
 import { prisma } from "@/lib/prisma";
 import { clearHttpMocks } from "@/test/next-mocks";
@@ -160,5 +160,71 @@ describe("anúncio e favorito", () => {
     expect((await prisma.tractor.findUniqueOrThrow({ where: { id: tractor.id } })).is_active).toBe(
       false
     );
+  });
+
+  it("não deixa a mesma pessoa publicar o mesmo modelo duas vezes", async () => {
+    const dono = await createUser();
+    const ativo = await anuncioDo(dono.id);
+    const pausado = await prisma.tractor.create({
+      data: {
+        user_id: dono.id,
+        model_id: ativo.model_id,
+        cidade_id: ativo.cidade_id,
+        tipo_servico_id: ativo.tipo_servico_id,
+        titulo: "Segundo do mesmo modelo",
+        preco: 90000,
+        horas_uso: 100,
+        descricao: "Pausado",
+        is_active: false,
+      },
+    });
+    const outro = await createUser();
+    const doOutro = await prisma.tractor.create({
+      data: {
+        user_id: outro.id,
+        model_id: ativo.model_id,
+        cidade_id: ativo.cidade_id,
+        tipo_servico_id: ativo.tipo_servico_id,
+        titulo: "Mesmo modelo, outra pessoa",
+        preco: 90000,
+        horas_uso: 100,
+        descricao: "Outro dono",
+      },
+    });
+
+    await signIn(dono);
+    expect(await toggleTractorActive(pausado.id)).toEqual({
+      error: "Você já tem um anúncio ativo deste modelo. Pause o outro para publicar este.",
+    });
+    expect((await prisma.tractor.findUniqueOrThrow({ where: { id: pausado.id } })).is_active).toBe(
+      false
+    );
+    expect((await prisma.tractor.findUniqueOrThrow({ where: { id: doOutro.id } })).is_active).toBe(
+      true
+    );
+
+    expect(await toggleTractorActive(ativo.id)).toEqual({ success: true, is_active: false });
+    expect(await toggleTractorActive(pausado.id)).toEqual({ success: true, is_active: true });
+  });
+
+  it("recusa publicar de novo um modelo que já está ativo", async () => {
+    const dono = await createUser();
+    const ativo = await anuncioDo(dono.id);
+    await signIn(dono);
+    const data = new FormData();
+    data.set("titulo", "Outro anúncio");
+    data.set("preco", "100000");
+    data.set("model_id", ativo.model_id);
+    data.set("horas_uso", "10");
+    data.set("ano_fabricacao", "2019");
+    data.set("descricao", "Segundo anúncio do mesmo modelo");
+    data.set("tipo_servico_id", ativo.tipo_servico_id);
+    data.set("cidade", "Rio Verde");
+    data.set("estado_uf", "GO");
+    data.set("aceite_termos", "on");
+
+    expect(await createTractor(data)).toEqual({
+      error: "Você já tem um anúncio ativo deste modelo. Pause o outro para publicar este.",
+    });
   });
 });

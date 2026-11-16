@@ -20,10 +20,16 @@ export function mapPreviousPrices(
 export function highlightPreviousPrice(
   previousPrice: Map<string, number>,
   tractorId: string,
-  currentPrice: number
+  currentPrice: number,
+  storedPrevious?: number | null
 ) {
+  if (typeof storedPrevious === "number" && storedPrevious > currentPrice) {
+    return storedPrevious;
+  }
   const oldPrice = previousPrice.get(tractorId);
-  return oldPrice && oldPrice > currentPrice ? oldPrice : null;
+  // Fallback: notificações de queda (favoritos) se o anúncio ainda não tiver preco_anterior.
+  if (typeof oldPrice === "number" && oldPrice > currentPrice) return oldPrice;
+  return null;
 }
 
 export function priceDropHighlight(preco: number, precoAnterior?: number | null) {

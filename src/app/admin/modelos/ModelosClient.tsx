@@ -11,6 +11,7 @@ import { Layers, Pencil, Power, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PageCard } from "@/components/PageHeader";
 import { storeFieldClass, storeLabelClass } from "@/components/storefrontUi";
+import { adminLoginPath, isAdminAccessDenied } from "@/lib/adminClient";
 
 type Pais = { id: string; nome: string };
 type Marca = { id: string; nome: string };
@@ -106,6 +107,10 @@ export default function ModelosClient({
       : await createModel(data);
 
     if (result?.error) {
+      if (isAdminAccessDenied(result.error)) {
+        router.replace(adminLoginPath());
+        return;
+      }
       setError(result.error);
       setLoading(false);
       return;
@@ -118,9 +123,21 @@ export default function ModelosClient({
 
   async function handleToggle(modelo: Modelo) {
     setLoadingId(modelo.id);
+    setError(null);
     try {
-      await toggleModelStatus(modelo.id, modelo.is_active);
+      const result = await toggleModelStatus(modelo.id, modelo.is_active);
+      if (result?.error) {
+        if (isAdminAccessDenied(result.error)) {
+          router.replace(adminLoginPath());
+          return;
+        }
+        setError(result.error);
+        return;
+      }
       router.refresh();
+    } catch (error) {
+      console.error("[uaishop] alternar modelo", error);
+      setError("Não foi possível alterar o status do modelo.");
     } finally {
       setLoadingId(null);
     }
@@ -131,7 +148,13 @@ export default function ModelosClient({
     setLoadingId(modelo.id);
     try {
       const result = await deleteModel(modelo.id);
-      if (result?.error) setError(result.error);
+      if (result?.error) {
+        if (isAdminAccessDenied(result.error)) {
+          router.replace(adminLoginPath());
+          return;
+        }
+        setError(result.error);
+      }
       router.refresh();
     } finally {
       setLoadingId(null);

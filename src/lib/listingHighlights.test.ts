@@ -56,6 +56,8 @@ describe("queda de preço", () => {
     expect(highlightPreviousPrice(mapa, "a", 100)).toBe(120);
     expect(highlightPreviousPrice(mapa, "a", 120)).toBeNull();
     expect(highlightPreviousPrice(mapa, "z", 10)).toBeNull();
+    expect(highlightPreviousPrice(mapa, "z", 10, 15)).toBe(15);
+    expect(highlightPreviousPrice(mapa, "a", 130, 140)).toBe(140);
   });
 
   it("calcula o desconto percentual", () => {

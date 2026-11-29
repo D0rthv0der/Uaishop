@@ -201,6 +201,7 @@ model Notification {
   user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   tractor        Tractor  @relation(fields: [tractor_id], references: [id], onDelete: Cascade)
 
+  @@unique([user_id, tractor_id, tipo, preco_novo, lida])
   @@index([user_id, lida, created_at])
   @@index([tractor_id, tipo, created_at])
 }

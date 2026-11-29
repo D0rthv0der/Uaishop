@@ -2,29 +2,42 @@
 
 import { useState } from "react";
 import { toggleFavorite } from "@/app/actions/favorite";
-import { useRouter } from "next/navigation";
 import { isAuthRequiredMessage, loginPath } from "@/lib/loginPath";
 
-export default function FavoriteButton({ tractorId, initialIsFavorite }: { tractorId: string, initialIsFavorite: boolean }) {
+export default function FavoriteButton({
+  tractorId,
+  initialIsFavorite,
+  isAuthenticated,
+}: {
+  tractorId: string;
+  initialIsFavorite: boolean;
+  isAuthenticated: boolean;
+}) {
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite);
   const [loading, setLoading] = useState(false);
 
-  const router = useRouter();
-
   async function handleToggle() {
-    setLoading(true);
-    const result = await toggleFavorite(tractorId);
-    if (result?.success) {
-      setIsFavorite(!isFavorite);
-    } else if (result?.error) {
-      if (isAuthRequiredMessage(result.error)) {
-        router.refresh();
-        router.push(loginPath(`/anuncios/${tractorId}`));
-      } else {
-        alert(result.error);
-      }
+    if (!isAuthenticated) {
+      window.location.assign(loginPath(`/anuncios/${tractorId}`));
+      return;
     }
-    setLoading(false);
+    setLoading(true);
+    try {
+      const result = await toggleFavorite(tractorId);
+      if (result?.success) {
+        setIsFavorite(!isFavorite);
+      } else if (result?.error) {
+        if (isAuthRequiredMessage(result.error)) {
+          window.location.reload();
+        } else {
+          alert(result.error);
+        }
+      }
+    } catch {
+      alert("Não foi possível salvar este anúncio.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

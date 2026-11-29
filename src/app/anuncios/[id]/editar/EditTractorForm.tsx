@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getModelsByBrand } from "@/app/actions/model";
 import { updateTractor } from "@/app/actions/tractor";
+import { compressImage } from "@/lib/compressImage";
 import { postFormData } from "@/lib/publishClient";
 import { validateVideoFile } from "@/lib/video";
 import { useRouter } from "next/navigation";
 import LocationFields from "@/components/LocationFields";
+import {
+  ListingMediaField,
+  type ListingMediaFieldHandle,
+} from "@/components/ListingMediaField";
 import VideoFields from "@/components/VideoFields";
 import { listingDescription } from "@/lib/listingDescription";
 import { listingYear } from "@/lib/listingYear";
@@ -18,9 +23,10 @@ import {
 interface Marca {
   id: string;
   nome: string;
+  is_active?: boolean;
 }
 
-type Modelo = ListingModelSpecs;
+type Modelo = ListingModelSpecs & { is_active?: boolean };
 
 interface TipoServico {
   id: string;
@@ -36,7 +42,9 @@ export default function EditTractorForm({
   tractor,
   marcas,
   modelosIniciais,
+  modeloAtual,
   brandIdInicial,
+  marcaAtualInativa = false,
   tiposServico,
   estados,
 }: {
@@ -55,27 +63,45 @@ export default function EditTractorForm({
   };
   marcas: Marca[];
   modelosIniciais: Modelo[];
+  modeloAtual: Modelo;
   brandIdInicial: string;
+  marcaAtualInativa?: boolean;
   tiposServico: TipoServico[];
   estados: EstadoOption[];
 }) {
   const router = useRouter();
+  const photosRef = useRef<ListingMediaFieldHandle>(null);
+  const [brandId, setBrandId] = useState(brandIdInicial);
   const [modelos, setModelos] = useState<Modelo[]>(modelosIniciais);
+  const [modelId, setModelId] = useState(tractor.model_id);
   const [modeloSelecionado, setModeloSelecionado] = useState<Modelo | null>(
     modelosIniciais.find((m) => m.id === tractor.model_id) ?? null
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  function modelsForBrand(nextBrandId: string, fetched: Modelo[]) {
+    if (nextBrandId !== brandIdInicial) return fetched;
+    if (fetched.some((item) => item.id === modeloAtual.id)) return fetched;
+    return [modeloAtual, ...fetched];
+  }
+
   async function handleBrandChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const brandId = e.target.value;
-    if (brandId) {
-      const fetched = await getModelsByBrand(brandId);
-      setModelos(fetched);
-      setModeloSelecionado(null);
-    } else {
+    const nextBrandId = e.target.value;
+    setBrandId(nextBrandId);
+    setModelId("");
+    setModeloSelecionado(null);
+    setError("");
+    if (!nextBrandId) {
       setModelos([]);
-      setModeloSelecionado(null);
+      return;
+    }
+    try {
+      const fetched = await getModelsByBrand(nextBrandId);
+      setModelos(modelsForBrand(nextBrandId, fetched));
+    } catch {
+      setModelos(modelsForBrand(nextBrandId, []));
+      setError("Não foi possível carregar os modelos desta marca.");
     }
   }
 
@@ -86,6 +112,21 @@ export default function EditTractorForm({
 
     const formData = new FormData(e.currentTarget);
     formData.set("id", tractor.id);
+    const media = photosRef.current?.getSnapshot();
+    if (media?.checking) {
+      setError("Aguarde a verificação dos arquivos antes de salvar.");
+      setLoading(false);
+      return;
+    }
+    if (media && media.photos.length === 1) {
+      setError("Envie no mínimo 2 fotos para substituir as atuais.");
+      setLoading(false);
+      return;
+    }
+    if (media && media.photos.length >= 2) {
+      const compressed = await Promise.all(media.photos.map(compressImage));
+      compressed.forEach((file) => formData.append("fotos", file));
+    }
     const videoFile = formData.get("video");
     formData.delete("video");
 
@@ -156,13 +197,13 @@ export default function EditTractorForm({
           </label>
           <select
             required
-            defaultValue={brandIdInicial}
+            value={brandId}
             onChange={handleBrandChange}
             className="w-full px-4 py-3 border border-earth-300 rounded-lg"
           >
             {marcas.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.nome}
+                {m.is_active === false ? `${m.nome} (desativada)` : m.nome}
               </option>
             ))}
           </select>
@@ -175,29 +216,40 @@ export default function EditTractorForm({
           <select
             name="model_id"
             required
-            defaultValue={tractor.model_id}
+            value={modelId}
             onChange={(e) => {
+              setModelId(e.target.value);
               setModeloSelecionado(modelos.find((m) => m.id === e.target.value) ?? null);
             }}
             className="w-full px-4 py-3 border border-earth-300 rounded-lg"
           >
+            <option value="">Selecione o modelo</option>
             {modelos.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.nome} ({m.ano} - {m.potencia}cv)
+                {m.is_active === false ? " — desativado" : ""}
               </option>
             ))}
           </select>
+          {((brandId === brandIdInicial && marcaAtualInativa) ||
+            modelos.find((item) => item.id === modelId)?.is_active === false) && (
+            <p className="mt-2 text-sm text-earth-600">
+              A marca ou o modelo está desativado. Você pode atualizar o anúncio. Ele só volta ao catálogo com uma marca e um modelo ativos.
+            </p>
+          )}
         </div>
 
         <ListingSpecFields
           specs={modeloSelecionado}
           defaultAno={
-            modeloSelecionado?.id === tractor.model_id
-              ? listingYear({
-                  ano_fabricacao: tractor.ano_fabricacao,
-                  model: { ano: modeloSelecionado.ano },
-                })
-              : modeloSelecionado?.ano
+            modeloSelecionado
+              ? modeloSelecionado.id === tractor.model_id
+                ? listingYear({
+                    ano_fabricacao: tractor.ano_fabricacao,
+                    model: { ano: modeloSelecionado.ano },
+                  })
+                : modeloSelecionado.ano
+              : (tractor.ano_fabricacao ?? undefined)
           }
         />
 
@@ -271,6 +323,16 @@ export default function EditTractorForm({
             placeholder="Ex.: Trator em bom estado, pneus dianteiros novos. Acompanha lâmina e conjunto de pesos."
           />
         </div>
+
+        <ListingMediaField
+          ref={photosRef}
+          photosOnly
+          verifyDuplicates
+          exceptTractorId={tractor.id}
+          label="Substituir fotos"
+          hint="Opcional. Envie no mínimo 2 fotos novas para trocar as que já estão no anúncio. Se deixar vazio, as fotos atuais permanecem."
+          onError={setError}
+        />
 
         <VideoFields existing={tractor.videos} />
       </div>

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { publicListingWhere } from "@/lib/catalogQuery";
 import { LISTING_MEDIA_ANUNCIO } from "@/lib/listingMedia";
 import { prisma } from "@/lib/prisma";
@@ -169,18 +170,25 @@ async function processPriceDrops(targets: DropTarget[]): Promise<number> {
       photoUrl,
     });
 
-    await prisma.notification.create({
-      data: {
-        user_id: target.userId,
-        tractor_id: target.tractorId,
-        tipo: "queda_preco",
-        titulo: `Queda de preço: ${target.titulo}`,
-        mensagem: `O trator ${target.titulo} saiu de ${formatBRL(target.oldPrice)} para ${formatBRL(target.newPrice)}.`,
-        preco_anterior: target.oldPrice,
-        preco_novo: target.newPrice,
-        email_enviado: emailEnviado,
-      },
-    });
+    try {
+      await prisma.notification.create({
+        data: {
+          user_id: target.userId,
+          tractor_id: target.tractorId,
+          tipo: "queda_preco",
+          titulo: `Queda de preço: ${target.titulo}`,
+          mensagem: `O trator ${target.titulo} saiu de ${formatBRL(target.oldPrice)} para ${formatBRL(target.newPrice)}.`,
+          preco_anterior: target.oldPrice,
+          preco_novo: target.newPrice,
+          email_enviado: emailEnviado,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return 0;
+      }
+      throw error;
+    }
     return 1;
   });
 
@@ -201,9 +209,13 @@ export async function notifyPriceDropForTractor(
   if (!aberto) return { created: 0 };
 
   const favorites = await prisma.favorite.findMany({
-    where: { tractor_id: tractorId },
+    where: {
+      tractor_id: tractorId,
+      preco_no_momento: { gt: newPrice },
+      user: { is_active: true },
+    },
     include: {
-      user: { select: { id: true, email: true, nome: true, sobrenome: true } },
+      user: { select: { email: true, nome: true, sobrenome: true } },
     },
   });
 
@@ -214,7 +226,7 @@ export async function notifyPriceDropForTractor(
       userEmail: fav.user.email,
       tractorId,
       titulo,
-      oldPrice,
+      oldPrice: fav.preco_no_momento,
       newPrice,
     }))
   );
@@ -274,22 +286,41 @@ export async function scanFavoritePriceDrops() {
 }
 
 export async function runPeriodicPriceMonitor(force = false) {
-  const state = await prisma.monitoramentoPreco.upsert({
+  const now = new Date();
+  await prisma.monitoramentoPreco.upsert({
     where: { id: "unico" },
     create: { id: "unico", last_run_at: new Date(0) },
     update: {},
   });
 
-  const elapsed = Date.now() - state.last_run_at.getTime();
-  if (!force && elapsed < PRICE_MONITOR_INTERVAL_MS) {
-    return { skipped: true, created: 0 };
+  if (!force) {
+    const claimed = await prisma.monitoramentoPreco.updateMany({
+      where: {
+        id: "unico",
+        last_run_at: { lt: new Date(now.getTime() - PRICE_MONITOR_INTERVAL_MS) },
+      },
+      data: { last_run_at: now },
+    });
+    if (claimed.count !== 1) {
+      return { skipped: true, created: 0 };
+    }
+  } else {
+    await prisma.monitoramentoPreco.update({
+      where: { id: "unico" },
+      data: { last_run_at: now },
+    });
   }
 
-  const created = await scanFavoritePriceDrops();
-  await prisma.monitoramentoPreco.update({
-    where: { id: "unico" },
-    data: { last_run_at: new Date() },
-  });
-
-  return { skipped: false, created };
+  try {
+    const created = await scanFavoritePriceDrops();
+    return { skipped: false, created };
+  } catch (error) {
+    await prisma.monitoramentoPreco
+      .update({
+        where: { id: "unico" },
+        data: { last_run_at: new Date(0) },
+      })
+      .catch(() => undefined);
+    throw error;
+  }
 }

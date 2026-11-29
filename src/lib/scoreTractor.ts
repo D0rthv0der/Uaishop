@@ -44,6 +44,13 @@ export function scoreTractor(tractor: ScoreableTractor, answers: DecisionAnswers
     minPotencia = Math.max(minPotencia, 70);
   }
 
+  // Área e cultura podem puxar a faixa para lados opostos. Sem isso o intervalo fica vazio.
+  if (minPotencia > maxPotencia) {
+    const baixo = maxPotencia;
+    maxPotencia = minPotencia;
+    minPotencia = baixo;
+  }
+
   const pot = tractor.model.potencia;
   if (pot >= minPotencia && pot <= maxPotencia) score += 30;
   else if (pot >= minPotencia - 20 && pot <= maxPotencia + 30) score += 10;

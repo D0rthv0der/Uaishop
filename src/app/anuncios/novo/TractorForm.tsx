@@ -7,7 +7,7 @@ import { postFormData } from "@/lib/publishClient";
 import { validateVideoFile } from "@/lib/video";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { isAuthRequiredMessage, loginPath } from "@/lib/loginPath";
+import { isAuthRequiredMessage } from "@/lib/loginPath";
 import LocationFields from "@/components/LocationFields";
 import { LegalModal } from "@/components/LegalModal";
 import {
@@ -71,13 +71,18 @@ export default function TractorForm({
 
   async function handleBrandChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const brandId = e.target.value;
-    if (brandId) {
+    setModeloSelecionado(null);
+    setError("");
+    if (!brandId) {
+      setModelos([]);
+      return;
+    }
+    try {
       const fetchedModels = await getModelsByBrand(brandId);
       setModelos(fetchedModels);
-      setModeloSelecionado(null);
-    } else {
+    } catch {
       setModelos([]);
-      setModeloSelecionado(null);
+      setError("Não foi possível carregar os modelos desta marca.");
     }
   }
 
@@ -127,8 +132,7 @@ export default function TractorForm({
 
       if (result.error || !result.id) {
         if (isAuthRequiredMessage(result.error)) {
-          router.refresh();
-          router.push(loginPath("/anuncios/novo"));
+          window.location.assign("/anuncios/novo");
           return;
         }
         setError(
@@ -144,7 +148,7 @@ export default function TractorForm({
         setStatus("Enviando vídeo...");
         const demoVideo = await uploadOptionalVideo(result.id, tractorMedia.video);
         if ("error" in demoVideo) {
-          router.push(`/anuncios/${result.id}`);
+          router.push(`/anuncios/${result.id}?aviso=video`);
           router.refresh();
           return;
         }

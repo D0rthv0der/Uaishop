@@ -47,13 +47,14 @@ describe("queda de preço", () => {
       { tractor_id: "a", preco_anterior: 150, preco_novo: 120 },
       { tractor_id: "b", preco_anterior: 80, preco_novo: 90 },
     ]);
-    expect(mapa.get("a")).toBe(120);
+    expect(mapa.get("a")).toEqual({ anterior: 120, novo: 100 });
     expect(mapa.has("b")).toBe(false);
   });
 
   it("só destaca o preço antigo quando ele ainda é maior", () => {
-    const mapa = new Map([["a", 120]]);
+    const mapa = new Map([["a", { anterior: 120, novo: 100 }]]);
     expect(highlightPreviousPrice(mapa, "a", 100)).toBe(120);
+    expect(highlightPreviousPrice(mapa, "a", 110)).toBeNull();
     expect(highlightPreviousPrice(mapa, "a", 120)).toBeNull();
     expect(highlightPreviousPrice(mapa, "z", 10)).toBeNull();
     expect(highlightPreviousPrice(mapa, "z", 10, 15)).toBe(15);

@@ -12,6 +12,8 @@ describe("safeNextPath", () => {
     expect(safeNextPath("//evil.test")).toBeNull();
     expect(safeNextPath("apoio-decisao")).toBeNull();
     expect(safeNextPath("\\apoio")).toBeNull();
+    expect(safeNextPath("/auth/login")).toBeNull();
+    expect(safeNextPath("/auth/login?next=%2Ffavoritos")).toBeNull();
     expect(safeNextPath(null)).toBeNull();
   });
 });

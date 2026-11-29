@@ -158,9 +158,11 @@ const STEPS: {
 export default function DecisionClient({
   tractors,
   servicos,
+  catalogLimited = false,
 }: {
   tractors: DecisionTractor[];
   servicos?: string[];
+  catalogLimited?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
@@ -168,13 +170,16 @@ export default function DecisionClient({
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const stored = readStoredDecision();
-    if (stored) {
-      setAnswers(stored.answers);
-      setStep(Math.min(stored.step, STEPS.length - 1));
-      setFinished(stored.finished);
-    }
-    setReady(true);
+    const timer = window.setTimeout(() => {
+      const stored = readStoredDecision();
+      if (stored) {
+        setAnswers(stored.answers);
+        setStep(Math.min(stored.step, STEPS.length - 1));
+        setFinished(stored.finished);
+      }
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -197,7 +202,7 @@ export default function DecisionClient({
   const current = steps[step];
   const progress = finished
     ? 100
-    : Math.round((step / steps.length) * 100);
+    : Math.round(((step + 1) / steps.length) * 100);
 
   const recommended = useMemo(() => {
     if (!finished) return [];
@@ -257,6 +262,9 @@ export default function DecisionClient({
               </h2>
               <p className="text-earth-500 mt-1">
                 Os que mais combinam com o que você respondeu.
+                {catalogLimited
+                  ? " A lista usa os anúncios mais recentes; os mais antigos não entram nesta conta."
+                  : ""}
               </p>
             </div>
             <button
@@ -374,7 +382,7 @@ export default function DecisionClient({
         <div className="h-2 rounded-full bg-earth-200 overflow-hidden">
           <div
             className="h-full bg-primary-600 transition-all duration-300"
-            style={{ width: `${((step + 1) / steps.length) * 100}%` }}
+            style={{ width: `${progress}%` }}
           />
         </div>
       </div>

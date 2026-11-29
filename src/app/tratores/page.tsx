@@ -49,7 +49,7 @@ export default async function TratoresPage({
 
   const CATALOG_TAKE = 60;
 
-  const [tractors, favoriteRows, tracoes, transmissoes, combustiveis, servicos, marcas] =
+  const [tractors, total, favoriteRows, tracoes, transmissoes, combustiveis, servicos, marcas] =
     await Promise.all([
       prisma.tractor.findMany({
         where,
@@ -57,6 +57,7 @@ export default async function TratoresPage({
         orderBy: tractorOrderBy(params.ordem),
         take: CATALOG_TAKE,
       }),
+      prisma.tractor.count({ where }),
       session
         ? prisma.favorite.findMany({
             where: { user_id: session.userId },
@@ -152,6 +153,7 @@ export default async function TratoresPage({
         isAuthenticated={Boolean(session)}
         filterOptions={filterOptions}
         filtersOpenInitially={params.filters === "open"}
+        hiddenCount={Math.max(0, total - tractors.length)}
       />
     </Suspense>
   );

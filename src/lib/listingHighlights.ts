@@ -7,18 +7,25 @@ export function newListingCutoff(now = Date.now()) {
 export function mapPreviousPrices(
   drops: { tractor_id: string; preco_anterior: number; preco_novo: number }[]
 ) {
-  const previousPrice = new Map<string, number>();
+  const previousPrice = new Map<string, { anterior: number; novo: number }>();
   for (const drop of drops) {
     if (previousPrice.has(drop.tractor_id)) continue;
     if (drop.preco_anterior > drop.preco_novo) {
-      previousPrice.set(drop.tractor_id, drop.preco_anterior);
+      previousPrice.set(drop.tractor_id, {
+        anterior: drop.preco_anterior,
+        novo: drop.preco_novo,
+      });
     }
   }
   return previousPrice;
 }
 
+function sameMoney(a: number, b: number) {
+  return Math.abs(a - b) < 0.01;
+}
+
 export function highlightPreviousPrice(
-  previousPrice: Map<string, number>,
+  previousPrice: Map<string, { anterior: number; novo: number }>,
   tractorId: string,
   currentPrice: number,
   storedPrevious?: number | null
@@ -26,10 +33,12 @@ export function highlightPreviousPrice(
   if (typeof storedPrevious === "number" && storedPrevious > currentPrice) {
     return storedPrevious;
   }
-  const oldPrice = previousPrice.get(tractorId);
-  // Fallback: notificações de queda (favoritos) se o anúncio ainda não tiver preco_anterior.
-  if (typeof oldPrice === "number" && oldPrice > currentPrice) return oldPrice;
-  return null;
+  const drop = previousPrice.get(tractorId);
+  // Só usa o aviso se o preço da queda ainda for o preço atual.
+  if (!drop || !sameMoney(drop.novo, currentPrice) || drop.anterior <= currentPrice) {
+    return null;
+  }
+  return drop.anterior;
 }
 
 export function priceDropHighlight(preco: number, precoAnterior?: number | null) {

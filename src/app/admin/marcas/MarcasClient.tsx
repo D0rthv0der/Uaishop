@@ -116,23 +116,28 @@ export default function MarcasClient({
     if (logoFile) formData.append("logo", logoFile);
     if (removeLogo) formData.append("remove_logo", "true");
 
-    const result = editingId
-      ? await updateBrand(editingId, formData)
-      : await createBrand(formData);
+    try {
+      const result = editingId
+        ? await updateBrand(editingId, formData)
+        : await createBrand(formData);
 
-    if (result?.error) {
-      if (isAdminAccessDenied(result.error)) {
-        router.replace(adminLoginPath());
+      if (result?.error) {
+        if (isAdminAccessDenied(result.error)) {
+          window.location.assign(adminLoginPath());
+          return;
+        }
+        setError(result.error);
         return;
       }
-      setError(result.error);
-      setLoading(false);
-      return;
-    }
 
-    handleCancel();
-    setLoading(false);
-    router.refresh();
+      handleCancel();
+      router.refresh();
+    } catch (error) {
+      console.error("[uaishop] salvar marca", error);
+      setError("Não foi possível salvar a marca.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleToggle(marca: Marca) {
@@ -142,7 +147,7 @@ export default function MarcasClient({
       const result = await toggleBrandStatus(marca.id, marca.is_active);
       if (result?.error) {
         if (isAdminAccessDenied(result.error)) {
-          router.replace(adminLoginPath());
+          window.location.assign(adminLoginPath());
           return;
         }
         setError(result.error);
@@ -164,12 +169,15 @@ export default function MarcasClient({
       const result = await deleteBrand(marca.id);
       if (result?.error) {
         if (isAdminAccessDenied(result.error)) {
-          router.replace(adminLoginPath());
+          window.location.assign(adminLoginPath());
           return;
         }
         setError(result.error);
       }
       router.refresh();
+    } catch (error) {
+      console.error("[uaishop] excluir marca", error);
+      setError("Não foi possível excluir a marca.");
     } finally {
       setLoadingId(null);
     }

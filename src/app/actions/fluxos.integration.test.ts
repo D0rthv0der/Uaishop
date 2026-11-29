@@ -195,8 +195,14 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     );
 
     await signIn(leitor);
-    await prisma.favorite.create({
-      data: { user_id: leitor.id, tractor_id: publicado.id, preco_no_momento: 180000 },
+    const guardouAntes = await createUser({ email: "queda-antes@teste.uaishop.local" });
+    const guardouDepois = await createUser({ email: "queda-depois@teste.uaishop.local" });
+    await prisma.favorite.createMany({
+      data: [
+        { user_id: leitor.id, tractor_id: publicado.id, preco_no_momento: 180000 },
+        { user_id: guardouAntes.id, tractor_id: publicado.id, preco_no_momento: 200000 },
+        { user_id: guardouDepois.id, tractor_id: publicado.id, preco_no_momento: 140000 },
+      ],
     });
     await signIn(vendedor);
     expect(
@@ -223,6 +229,16 @@ describe.sequential("publicar, editar, senha e queda de preço", () => {
     });
     expect(aviso.preco_anterior).toBe(180000);
     expect(aviso.preco_novo).toBe(150000);
+    const avisoAnterior = await prisma.notification.findFirstOrThrow({
+      where: { user_id: guardouAntes.id, tractor_id: publicado.id, tipo: "queda_preco" },
+    });
+    expect(avisoAnterior.preco_anterior).toBe(200000);
+    expect(avisoAnterior.preco_novo).toBe(150000);
+    expect(
+      await prisma.notification.count({
+        where: { user_id: guardouDepois.id, tractor_id: publicado.id, tipo: "queda_preco" },
+      })
+    ).toBe(0);
     expect(aviso.lida).toBe(false);
     expect(aviso.email_enviado).toBe(true);
     const avisoEmail = caixa.mensagens.find(

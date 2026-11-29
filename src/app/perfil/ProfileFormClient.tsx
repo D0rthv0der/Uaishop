@@ -138,15 +138,20 @@ export default function ProfileFormClient({ user }: { user: ProfileUser }) {
     if (croppedFile) formData.append("foto_perfil", croppedFile);
     if (removePhoto) formData.append("remove_foto", "true");
 
-    const result = await updateProfile(formData);
-    if ("error" in result && result.error) {
-      alert(result.error);
-    } else {
-      setSuccess("Alterações salvas com sucesso.");
-      setEditing(false);
-      router.refresh();
+    try {
+      const result = await updateProfile(formData);
+      if ("error" in result && result.error) {
+        alert(result.error);
+      } else {
+        setSuccess("Alterações salvas com sucesso.");
+        setEditing(false);
+        router.refresh();
+      }
+    } catch {
+      alert("Não foi possível salvar o perfil.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   const fullName = displayPersonName(user);
@@ -284,13 +289,16 @@ export default function ProfileFormClient({ user }: { user: ProfileUser }) {
                     onClick={async () => {
                       const data = new FormData();
                       data.set("senha_atual", closePassword);
-                      const result = await deactivateAccount(data);
-                      if (result?.error) {
-                        alert(result.error);
-                        return;
+                      try {
+                        const result = await deactivateAccount(data);
+                        if (result?.error) {
+                          alert(result.error);
+                          return;
+                        }
+                        window.location.assign("/auth/login");
+                      } catch {
+                        alert("Não foi possível desativar a conta.");
                       }
-                      router.push("/auth/login");
-                      router.refresh();
                     }}
                     className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700"
                   >
@@ -370,14 +378,19 @@ function PasswordChangeForm({ email }: { email: string }) {
   async function sendCode() {
     setLoading(true);
     setError("");
-    const result = await requestPasswordChangeFromProfile();
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await requestPasswordChangeFromProfile();
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      router.push("/auth/esqueci-senha/codigo");
+      router.refresh();
+    } catch {
+      setError("Não foi possível enviar o código.");
+    } finally {
       setLoading(false);
-      return;
     }
-    router.push("/auth/esqueci-senha/codigo");
-    router.refresh();
   }
 
   return (

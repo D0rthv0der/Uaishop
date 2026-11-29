@@ -113,10 +113,10 @@ export const getSession = cache(async () => {
     if (user.session_version !== sv) return null;
     const ds = typeof payload.ds === "string" ? payload.ds : "";
     // Sem ds no cookie: não consulta deviceSession (evita query extra no boot).
-    // Com ds: valida vínculo do aparelho. Falha transitória do banco não derruba a sessão.
+    // Com ds: o aparelho precisa continuar registrado. Falha transitória do banco não derruba a sessão.
     if (ds) {
-      const bound = await boundDeviceId(prisma, payload.userId, sv);
-      if (bound && bound !== ds) return null;
+      const bound = await boundDeviceId(prisma, payload.userId, sv, ds);
+      if (bound !== undefined && bound !== ds) return null;
     }
     return {
       ...payload,
@@ -128,14 +128,28 @@ export const getSession = cache(async () => {
       sv: user.session_version,
     };
   } catch {
-    return null;
+    // Queda momentânea do banco não pode parecer logout: a página mandaria para o login.
+    return {
+      ...payload,
+      email: typeof payload.email === "string" ? payload.email : undefined,
+      nome: typeof payload.nome === "string" ? payload.nome : "",
+      sobrenome: typeof payload.sobrenome === "string" ? payload.sobrenome : "",
+      foto_perfil: typeof payload.foto_perfil === "string" ? payload.foto_perfil : null,
+      isAdmin: payload.isAdmin === true,
+      sv: typeof payload.sv === "number" ? payload.sv : 0,
+    };
   }
 });
 
-async function boundDeviceId(prisma: PrismaClient, userId: string, sv: number) {
+async function boundDeviceId(prisma: PrismaClient, userId: string, sv: number, ds: string) {
   try {
     const device = await prisma.deviceSession.findFirst({
-      where: { user_id: userId, session_version: sv, expira_em: { gt: new Date() } },
+      where: {
+        id: ds,
+        user_id: userId,
+        session_version: sv,
+        expira_em: { gt: new Date() },
+      },
       select: { id: true },
     });
     return device?.id ?? "";

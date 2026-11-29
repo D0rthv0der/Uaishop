@@ -34,14 +34,19 @@ export function CodeForm({
     e.preventDefault();
     setLoading(true);
     setError("");
-    const result = await verifyResetCode(new FormData(e.currentTarget));
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await verifyResetCode(new FormData(e.currentTarget));
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      router.push("/auth/esqueci-senha/nova-senha");
+      router.refresh();
+    } catch {
+      setError("Não foi possível verificar o código.");
+    } finally {
       setLoading(false);
-      return;
     }
-    router.push("/auth/esqueci-senha/nova-senha");
-    router.refresh();
   }
 
   return (
@@ -98,16 +103,21 @@ export function CodeForm({
           onClick={async () => {
             setLoading(true);
             setError("");
-            const result = await resendResetCode();
-            if (result?.error) {
-              setError(result.error);
-              if ("retryAfter" in result && typeof result.retryAfter === "number") {
-                setCooldown(result.retryAfter);
+            try {
+              const result = await resendResetCode();
+              if (result?.error) {
+                setError(result.error);
+                if ("retryAfter" in result && typeof result.retryAfter === "number") {
+                  setCooldown(result.retryAfter);
+                }
+              } else {
+                setCooldown(60);
               }
-            } else {
-              setCooldown(60);
+            } catch {
+              setError("Não foi possível reenviar o código.");
+            } finally {
+              setLoading(false);
             }
-            setLoading(false);
           }}
           className="w-full text-sm font-bold text-primary-700 hover:text-primary-900 disabled:text-earth-400 disabled:cursor-not-allowed"
         >

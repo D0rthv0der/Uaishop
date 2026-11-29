@@ -23,16 +23,16 @@ export function ListingPhoto({
   const [fullSrc, setFullSrc] = useState<string | null>(
     mode === "thumb" ? null : thumb ? null : src || null
   );
-
-  useEffect(() => {
+  const [tracked, setTracked] = useState({ src, mode, thumb });
+  if (tracked.src !== src || tracked.mode !== mode || tracked.thumb !== thumb) {
+    setTracked({ src, mode, thumb });
     setFailed(false);
     setThumbFailed(false);
-    if (mode === "thumb") {
-      setFullSrc(null);
-      return;
-    }
-    setFullSrc(thumb ? null : src || null);
-    if (!src || !thumb) return;
+    setFullSrc(mode === "thumb" ? null : thumb ? null : src || null);
+  }
+
+  useEffect(() => {
+    if (mode === "thumb" || !src || !thumb) return;
 
     let cancelled = false;
     const img = new Image();

@@ -6,40 +6,42 @@ import { PageHeader, PageShell } from "@/components/PageHeader";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { listingCoverImages } from "@/lib/listingMedia";
 import { DECISION_TRACTOR_LIMIT, publicListingWhere } from "@/lib/catalogQuery";
-import type { CompareTractor } from "@/lib/compareTractors";
+import { compareReturnPath, parseCompareIds, type CompareTractor } from "@/lib/compareTractors";
 import { loginPath } from "@/lib/loginPath";
+
+const compareSelect = {
+  id: true,
+  titulo: true,
+  preco: true,
+  horas_uso: true,
+  tipo_servico: { select: { nome: true } },
+  images: listingCoverImages,
+  model: {
+    select: {
+      nome: true,
+      potencia: true,
+      tracao: true,
+      transmissao: true,
+      combustivel: true,
+      brand: { select: { nome: true } },
+    },
+  },
+} as const;
 
 export default async function CompararPage({
   searchParams,
 }: {
   searchParams: Promise<{ ids?: string }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect(loginPath("/comparar"));
-
   const params = await searchParams;
+  const requestedIds = parseCompareIds(params.ids);
+  const session = await getSession();
+  if (!session) redirect(loginPath(compareReturnPath(params.ids)));
 
-  const [tractors, favorites] = await Promise.all([
+  const [recent, favorites] = await Promise.all([
     prisma.tractor.findMany({
       where: publicListingWhere,
-      select: {
-        id: true,
-        titulo: true,
-        preco: true,
-        horas_uso: true,
-        tipo_servico: { select: { nome: true } },
-        images: listingCoverImages,
-        model: {
-          select: {
-            nome: true,
-            potencia: true,
-            tracao: true,
-            transmissao: true,
-            combustivel: true,
-            brand: { select: { nome: true } },
-          },
-        },
-      },
+      select: compareSelect,
       orderBy: { created_at: "desc" },
       take: DECISION_TRACTOR_LIMIT,
     }),
@@ -48,13 +50,20 @@ export default async function CompararPage({
       select: { tractor_id: true },
     }),
   ]);
+  const recentIds = new Set(recent.map((tractor) => tractor.id));
+  const outsideWindow = requestedIds.filter((id) => !recentIds.has(id));
+  const pinned =
+    outsideWindow.length === 0
+      ? []
+      : await prisma.tractor.findMany({
+          where: { id: { in: outsideWindow }, ...publicListingWhere },
+          select: compareSelect,
+        });
+  const tractors = [...pinned, ...recent];
+  const loadedIds = new Set(tractors.map((tractor) => tractor.id));
+  const unavailableCount = requestedIds.filter((id) => !loadedIds.has(id)).length;
   const favoriteIds = favorites.map((f) => f.tractor_id);
-
-  const initialIds = (params.ids || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean)
-    .slice(0, 3);
+  const initialIds = requestedIds.filter((id) => loadedIds.has(id));
 
   return (
     <PageShell>
@@ -63,6 +72,11 @@ export default async function CompararPage({
         title="Comparar tratores"
         description="Escolha até 3 tratores e veja lado a lado qual serve melhor na sua fazenda."
       />
+      {unavailableCount > 0 && (
+        <p className="mb-4 rounded-lg border border-accent-200 bg-accent-50 px-4 py-3 text-sm font-semibold text-accent-800">
+          Alguns tratores escolhidos não estão mais disponíveis para comparar.
+        </p>
+      )}
       <ComparatorClient
         tractors={tractors.map(
           (t): CompareTractor => ({

@@ -25,7 +25,9 @@ export default function ComparatorClient({
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelectedIds);
   const [searchTerm, setSearchTerm] = useState("");
-  const [showOnlyFavorites, setShowOnlyFavorites] = useState(favoriteIds.length > 0);
+  const [showOnlyFavorites, setShowOnlyFavorites] = useState(() =>
+    favoriteIds.some((id) => tractors.some((tractor) => tractor.id === id))
+  );
   const [limitMessage, setLimitMessage] = useState("");
 
   const selectedTractors = selectedIds
@@ -362,7 +364,11 @@ export default function ComparatorClient({
 
           {availableTractors.length === 0 && (
             <div className="col-span-full rounded-xl border border-earth-200 bg-white py-12 text-center text-earth-500">
-              Nenhum trator encontrado com esse nome.
+              {searchTerm.trim()
+                ? "Nenhum trator encontrado com esse nome."
+                : showOnlyFavorites
+                  ? "Nenhum outro salvo nesta lista."
+                  : "Nenhum trator à venda para comparar."}
             </div>
           )}
         </div>

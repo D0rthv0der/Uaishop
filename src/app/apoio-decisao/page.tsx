@@ -11,7 +11,8 @@ import { loginPath } from "@/lib/loginPath";
 export default async function ApoioDecisaoPage() {
   const session = await getSession();
   if (!session) redirect(loginPath("/apoio-decisao"));
-  const tractors = await prisma.tractor.findMany({
+  const [tractors, total] = await Promise.all([
+    prisma.tractor.findMany({
     where: publicListingWhere,
     select: {
       id: true,
@@ -29,7 +30,10 @@ export default async function ApoioDecisaoPage() {
     },
     orderBy: { created_at: "desc" },
     take: DECISION_TRACTOR_LIMIT,
-  });
+  }),
+    prisma.tractor.count({ where: publicListingWhere }),
+  ]);
+  const catalogLimited = total > tractors.length;
 
   return (
     <PageShell>
@@ -51,6 +55,7 @@ export default async function ApoioDecisaoPage() {
             brand: { nome: t.model.brand.nome },
           },
         }))}
+        catalogLimited={catalogLimited}
       />
     </PageShell>
   );

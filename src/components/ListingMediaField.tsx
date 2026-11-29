@@ -28,6 +28,8 @@ type ListingMediaFieldProps = {
   hint: string;
   required?: boolean;
   verifyDuplicates?: boolean;
+  photosOnly?: boolean;
+  exceptTractorId?: string;
   onError?: (message: string) => void;
 };
 
@@ -40,6 +42,8 @@ export const ListingMediaField = forwardRef<
     hint,
     required = false,
     verifyDuplicates = false,
+    photosOnly = false,
+    exceptTractorId,
     onError,
   },
   ref
@@ -68,7 +72,7 @@ export const ListingMediaField = forwardRef<
     getSnapshot: () => ({
       photos: selectedFiles,
       video: videoFile,
-      checking: checkingPhotos,
+      checking: checkingPhotos || checkingRef.current,
     }),
   }));
 
@@ -104,7 +108,13 @@ export const ListingMediaField = forwardRef<
     const videos = incoming.filter(isVideoFile);
     const newFiles = incoming.filter((file) => file.type.startsWith("image/"));
 
-    if (videos[0]) {
+    if (photosOnly) {
+      if (videos.length > 0 && newFiles.length === 0) {
+        showReject("Neste campo, envie apenas fotos.");
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        return;
+      }
+    } else if (videos[0]) {
       await applyVideo(videos[0]);
     }
 
@@ -146,6 +156,7 @@ export const ListingMediaField = forwardRef<
         if (verifyDuplicates) {
           const formData = new FormData();
           formData.append("hash", hash);
+          if (exceptTractorId) formData.append("except_id", exceptTractorId);
           const result = await checkTractorPhoto(formData);
           if (!result.ok) {
             hashesThisRound.delete(hash);
@@ -238,17 +249,25 @@ export const ListingMediaField = forwardRef<
         <p className="text-base font-medium text-earth-700 sm:text-lg">
           {checkingPhotos
             ? "Verificando os arquivos..."
-            : "Toque ou arraste fotos e vídeo para cá"}
+            : photosOnly
+              ? "Toque ou arraste as fotos novas para cá"
+              : "Toque ou arraste fotos e vídeo para cá"}
         </p>
         <p className="mt-1 text-sm text-earth-500">
           {checkingPhotos
             ? "Aguarde a verificação. Não atualize a página."
-            : `Fotos: JPG, PNG, WEBP ou GIF, até 8 MB, com pelo menos ${MIN_LISTING_PHOTO_EDGE} px no lado maior. Vídeo opcional.`}
+            : photosOnly
+              ? `JPG, PNG, WEBP ou GIF, até 8 MB, com pelo menos ${MIN_LISTING_PHOTO_EDGE} px no lado maior.`
+              : `Fotos: JPG, PNG, WEBP ou GIF, até 8 MB, com pelo menos ${MIN_LISTING_PHOTO_EDGE} px no lado maior. Vídeo opcional.`}
         </p>
         <input
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+          accept={
+            photosOnly
+              ? "image/jpeg,image/png,image/webp,image/gif"
+              : "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+          }
           className="hidden"
           ref={fileInputRef}
           disabled={checkingPhotos}

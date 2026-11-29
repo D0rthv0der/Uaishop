@@ -35,19 +35,21 @@ export async function toggleFavorite(tractorId: string) {
     });
 
     if (
-      tractor?.is_active &&
-      tractor.user.is_active &&
-      tractor.model.is_active &&
-      tractor.model.brand.is_active
+      !tractor?.is_active ||
+      !tractor.user.is_active ||
+      !tractor.model.is_active ||
+      !tractor.model.brand.is_active
     ) {
-      await prisma.favorite.create({
-        data: {
-          user_id: session.userId,
-          tractor_id: tractorId,
-          preco_no_momento: tractor.preco,
-        },
-      });
+      return { error: "Este anúncio não está disponível para salvar." };
     }
+
+    await prisma.favorite.create({
+      data: {
+        user_id: session.userId,
+        tractor_id: tractorId,
+        preco_no_momento: tractor.preco,
+      },
+    });
   }
 
   // Ranking “Em alta” atualiza no cache de 60s — evita invalidar home a cada coração.

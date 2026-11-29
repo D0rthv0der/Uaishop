@@ -16,14 +16,19 @@ export default function EsqueciSenhaPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const result = await requestPasswordReset(new FormData(e.currentTarget));
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await requestPasswordReset(new FormData(e.currentTarget));
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      router.push("/auth/esqueci-senha/codigo");
+      router.refresh();
+    } catch {
+      setError("Não foi possível enviar o código.");
+    } finally {
       setLoading(false);
-      return;
     }
-    router.push("/auth/esqueci-senha/codigo");
-    router.refresh();
   }
 
   return (

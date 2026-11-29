@@ -21,6 +21,7 @@ const cadastro = {
   cpf_cnpj: "111.444.777-35",
   senha: "senha123",
   confirmacao: "senha123",
+  termos: "on",
 };
 
 describe.sequential("cadastro e login", () => {
@@ -43,6 +44,9 @@ describe.sequential("cadastro e login", () => {
     });
     expect(await registerAction(form({ ...cadastro, senha: "12345", confirmacao: "12345" }))).toEqual({
       error: "A senha deve ter pelo menos 8 caracteres.",
+    });
+    expect(await registerAction(form({ ...cadastro, termos: "" }))).toEqual({
+      error: "Aceite os termos de uso e a política de privacidade para criar a conta.",
     });
   });
 

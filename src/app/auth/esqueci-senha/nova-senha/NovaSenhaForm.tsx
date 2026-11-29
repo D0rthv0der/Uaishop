@@ -8,6 +8,15 @@ import { PasswordField } from "@/components/PasswordField";
 import { ResetShell } from "@/components/ResetShell";
 import { MIN_PASSWORD_LENGTH } from "@/lib/validations";
 
+function keepsNavigation(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    String((error as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")
+  );
+}
+
 export function NovaSenhaForm({ origem }: { origem?: "perfil" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -16,9 +25,13 @@ export function NovaSenhaForm({ origem }: { origem?: "perfil" }) {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const result = await resetPassword(new FormData(e.currentTarget));
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await resetPassword(new FormData(e.currentTarget));
+      if (result?.error) setError(result.error);
+    } catch (error) {
+      if (keepsNavigation(error)) throw error;
+      setError("Não foi possível salvar a senha nova.");
+    } finally {
       setLoading(false);
     }
   }

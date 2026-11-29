@@ -87,6 +87,13 @@ export function phoneDigits(phone: string) {
   return (phone || "").replace(/\D/g, "").slice(0, 11);
 }
 
+/** DDD 55 é o Rio Grande do Sul. Só trata como código do país quando o número já é mais longo que um telefone nacional. */
+export function whatsAppDigits(phone: string) {
+  const digits = (phone || "").replace(/\D/g, "");
+  if (digits.startsWith("55") && digits.length > 11) return digits;
+  return `55${digits}`;
+}
+
 export function formatPhoneBR(phone: string) {
   const d = phoneDigits(phone);
   if (d.length === 0) return "";

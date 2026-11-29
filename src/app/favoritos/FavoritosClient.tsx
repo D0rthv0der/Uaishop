@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Heart, MapPin, TrendingDown, Tractor } from "lucide-react";
 import { toggleFavorite, acknowledgePriceDrop } from "@/app/actions/favorite";
+import { isAuthRequiredMessage } from "@/lib/loginPath";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatBRL } from "@/lib/money";
@@ -33,29 +34,52 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
   const router = useRouter();
   const [list, setList] = useState(items);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
 
   async function removeFavorite(tractorId: string) {
     setLoadingId(tractorId);
-    const result = await toggleFavorite(tractorId);
-    if (result?.success) {
-      setList((prev) => prev.filter((i) => i.tractorId !== tractorId));
+    setNotice("");
+    try {
+      const result = await toggleFavorite(tractorId);
+      if (result?.success) {
+        setList((prev) => prev.filter((i) => i.tractorId !== tractorId));
+        setLoadingId(null);
+        router.refresh();
+        return;
+      }
+      if (isAuthRequiredMessage(result?.error)) {
+        window.location.reload();
+        return;
+      }
+      setNotice(result?.error || "Não foi possível remover este favorito.");
+    } catch {
+      setNotice("Não foi possível remover este favorito.");
     }
     setLoadingId(null);
-    router.refresh();
   }
 
   async function ackDrop(favoriteId: string) {
     setLoadingId(favoriteId);
-    await acknowledgePriceDrop(favoriteId);
-    setList((prev) =>
-      prev.map((i) =>
-        i.id === favoriteId
-          ? { ...i, priceDropped: false, precoNoMomento: i.precoAtual }
-          : i
-      )
-    );
-    setLoadingId(null);
-    router.refresh();
+    setNotice("");
+    try {
+      const result = await acknowledgePriceDrop(favoriteId);
+      if (result?.error) {
+        setNotice(result.error);
+        return;
+      }
+      setList((prev) =>
+        prev.map((i) =>
+          i.id === favoriteId
+            ? { ...i, priceDropped: false, precoNoMomento: i.precoAtual }
+            : i
+        )
+      );
+      router.refresh();
+    } catch {
+      setNotice("Não foi possível marcar este aviso como visto.");
+    } finally {
+      setLoadingId(null);
+    }
   }
 
   if (list.length === 0) {
@@ -80,7 +104,14 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
 
   return (
     <div className="space-y-4">
-      {list.map((item) => (
+      {notice && (
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+          {notice}
+        </div>
+      )}
+      {list.map((item) => {
+        const busy = loadingId === item.id || loadingId === item.tractorId;
+        return (
         <div
           key={item.id}
           className="bg-white rounded-xl border border-earth-200 shadow-sm overflow-hidden flex flex-col md:flex-row"
@@ -154,7 +185,7 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
                 </div>
                 <button
                   type="button"
-                  disabled={loadingId === item.id}
+                  disabled={busy}
                   onClick={() => ackDrop(item.id)}
                   className="text-sm font-bold underline"
                 >
@@ -188,7 +219,7 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
               )}
               <button
                 type="button"
-                disabled={loadingId === item.tractorId}
+                disabled={busy}
                 onClick={() => removeFavorite(item.tractorId)}
                 className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
               >
@@ -197,7 +228,8 @@ export default function FavoritosClient({ items }: { items: Item[] }) {
             </div>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

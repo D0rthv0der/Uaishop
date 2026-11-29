@@ -30,18 +30,23 @@ export default function MeusAnunciosClient({
 
   async function handleToggle(id: string) {
     setLoadingId(id);
-    const result = await toggleTractorActive(id);
-    if (result?.success) {
-      setList((prev) =>
-        prev.map((t) =>
-          t.id === id ? { ...t, is_active: !!result.is_active } : t
-        )
-      );
-    } else if (result?.error) {
-      alert(result.error);
+    try {
+      const result = await toggleTractorActive(id);
+      if (result?.success) {
+        setList((prev) =>
+          prev.map((t) =>
+            t.id === id ? { ...t, is_active: !!result.is_active } : t
+          )
+        );
+        router.refresh();
+      } else if (result?.error) {
+        alert(result.error);
+      }
+    } catch {
+      alert("Não foi possível alterar este anúncio.");
+    } finally {
+      setLoadingId(null);
     }
-    setLoadingId(null);
-    router.refresh();
   }
 
   if (list.length === 0) {

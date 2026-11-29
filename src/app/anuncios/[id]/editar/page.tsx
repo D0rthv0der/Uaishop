@@ -30,18 +30,53 @@ export default async function EditarAnuncioPage({
     notFound();
   }
 
-  const [marcas, modelos, tiposServico, estados] = await Promise.all([
+  const [marcasAtivas, modelosAtivos, tiposServico, estados] = await Promise.all([
     prisma.brand.findMany({
       where: { is_active: true },
       orderBy: { nome: "asc" },
+      select: { id: true, nome: true, is_active: true },
     }),
     prisma.model.findMany({
       where: { brand_id: tractor.model.brand_id, is_active: true },
       orderBy: { nome: "asc" },
+      select: {
+        id: true,
+        nome: true,
+        ano: true,
+        potencia: true,
+        tracao: true,
+        transmissao: true,
+        combustivel: true,
+        is_active: true,
+      },
     }),
     prisma.tipoServico.findMany(),
     prisma.estado.findMany({ orderBy: { nome: "asc" } }),
   ]);
+
+  const marcas = tractor.model.brand.is_active
+    ? marcasAtivas
+    : [
+        ...marcasAtivas,
+        {
+          id: tractor.model.brand.id,
+          nome: tractor.model.brand.nome,
+          is_active: false,
+        },
+      ];
+  const modeloAtual = {
+    id: tractor.model.id,
+    nome: tractor.model.nome,
+    ano: tractor.model.ano,
+    potencia: tractor.model.potencia,
+    tracao: tractor.model.tracao,
+    transmissao: tractor.model.transmissao,
+    combustivel: tractor.model.combustivel,
+    is_active: tractor.model.is_active,
+  };
+  const modelos = modelosAtivos.some((item) => item.id === modeloAtual.id)
+    ? modelosAtivos
+    : [modeloAtual, ...modelosAtivos];
 
   return (
     <PageShell narrow>
@@ -62,7 +97,9 @@ export default async function EditarAnuncioPage({
           tractor={tractor}
           marcas={sortHomeBrands(marcas)}
           modelosIniciais={modelos}
+          modeloAtual={modeloAtual}
           brandIdInicial={tractor.model.brand_id}
+          marcaAtualInativa={!tractor.model.brand.is_active}
           tiposServico={sortTipoServicos(tiposServico)}
           estados={estados}
         />

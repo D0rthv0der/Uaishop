@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { toggleFavorite } from "@/app/actions/favorite";
 import { HomeListingCard, type HomeListing } from "@/components/HomeListingCard";
 import { isAuthRequiredMessage, loginPath } from "@/lib/loginPath";
@@ -15,33 +14,45 @@ export function HomeListingGrid({
   favoriteIds: string[];
   isAuthenticated: boolean;
 }) {
-  const router = useRouter();
   const [favIds, setFavIds] = useState(favoriteIds);
+  const [notice, setNotice] = useState("");
 
   async function onFavorite(tractorId: string) {
     const next = loginPath(`/anuncios/${tractorId}`);
     if (!isAuthenticated) {
-      router.push(next);
+      window.location.assign(next);
       return;
     }
-    const result = await toggleFavorite(tractorId);
-    if (result?.success) {
-      setFavIds((current) =>
-        current.includes(tractorId)
-          ? current.filter((id) => id !== tractorId)
-          : [...current, tractorId]
-      );
-      return;
-    }
-    if (isAuthRequiredMessage(result?.error)) {
-      router.refresh();
-      router.push(next);
+    setNotice("");
+    try {
+      const result = await toggleFavorite(tractorId);
+      if (result?.success) {
+        setFavIds((current) =>
+          current.includes(tractorId)
+            ? current.filter((id) => id !== tractorId)
+            : [...current, tractorId]
+        );
+        return;
+      }
+      if (isAuthRequiredMessage(result?.error)) {
+        window.location.reload();
+        return;
+      }
+      setNotice(result?.error || "Não foi possível salvar este anúncio.");
+    } catch {
+      setNotice("Não foi possível salvar este anúncio.");
     }
   }
 
   if (items.length === 0) return null;
 
   return (
+    <div>
+      {notice && (
+        <p className="mb-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+          {notice}
+        </p>
+      )}
     <div
       className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 touch-pan-x scrollbar-none sm:mx-0 sm:px-0"
       aria-roledescription="carrossel"
@@ -58,6 +69,7 @@ export function HomeListingGrid({
           </div>
         ))}
       </div>
+    </div>
     </div>
   );
 }

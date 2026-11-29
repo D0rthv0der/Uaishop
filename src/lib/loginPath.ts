@@ -35,9 +35,5 @@ export function sessionAwareHref(pathname: string, loggedIn: boolean) {
 
 export function isAuthRequiredMessage(message?: string | null) {
   if (!message) return false;
-  return (
-    message.includes("Entre na sua conta") ||
-    message.includes("autenticado") ||
-    message === "Acesso negado."
-  );
+  return message.includes("Entre na sua conta");
 }

@@ -31,7 +31,7 @@ describe("sessionAwareHref", () => {
 describe("isAuthRequiredMessage", () => {
   it("reconhece mensagens de autenticação", () => {
     expect(isAuthRequiredMessage("Entre na sua conta para continuar.")).toBe(true);
-    expect(isAuthRequiredMessage("Acesso negado.")).toBe(true);
+    expect(isAuthRequiredMessage("Acesso negado.")).toBe(false);
     expect(isAuthRequiredMessage("Preencha os campos.")).toBe(false);
   });
 });

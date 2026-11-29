@@ -20,15 +20,22 @@ import { MAX_LISTING_PHOTO_BYTES, imageKindFromBytes, imageTooLargeMessage } fro
 const DUPLICATE_PHOTO_ERROR =
   "Esta foto já foi usada em outro anúncio. Envie fotos originais para não publicar anúncios duplicados.";
 
-const MODELO_JA_PUBLICADO =
-  "Você já tem um anúncio ativo deste modelo. Pause o outro para publicar este.";
+const SPECS_IGUAIS =
+  "Você já tem um anúncio ativo deste modelo com o mesmo ano e as mesmas horas de uso. Altere essas especificações para publicar outro.";
 
-async function activeModelAlreadyPublished(userId: string, modelId: string, exceptId?: string) {
+async function sameSpecsAlreadyPublished(
+  userId: string,
+  modelId: string,
+  specs: { ano_fabricacao: number | null; horas_uso: number },
+  exceptId?: string
+) {
   const outro = await prisma.tractor.findFirst({
     where: {
       user_id: userId,
       model_id: modelId,
       is_active: true,
+      horas_uso: specs.horas_uso,
+      ano_fabricacao: specs.ano_fabricacao,
       ...(exceptId ? { id: { not: exceptId } } : {}),
     },
     select: { id: true },
@@ -84,7 +91,8 @@ async function persistOptionalVideos(tractorId: string, formData: FormData) {
 }
 
 async function prepareImageUploads(
-  files: File[]
+  files: File[],
+  exceptTractorId?: string
 ): Promise<
   | { error: string }
   | { prepared: { buffer: Buffer; hash: string; tipo: string; ext: string }[] }
@@ -119,7 +127,10 @@ async function prepareImageUploads(
   }
 
   const duplicated = await prisma.tractorImage.findFirst({
-    where: { content_hash: { in: [...hashesInBatch] } },
+    where: {
+      content_hash: { in: [...hashesInBatch] },
+      ...(exceptTractorId ? { tractor_id: { not: exceptTractorId } } : {}),
+    },
     select: { id: true },
   });
   if (duplicated) {
@@ -135,6 +146,26 @@ async function removeUploadUrls(urls: string[]) {
     for (const filePath of resolveUploadCandidates(url)) {
       await unlink(filePath).catch(() => undefined);
     }
+  }
+}
+
+async function writePreparedPhotos(
+  tractorId: string,
+  prepared: { buffer: Buffer; hash: string; tipo: string; ext: string }[]
+) {
+  const saved: { image_url: string; hash: string; tipo: string }[] = [];
+  try {
+    for (const [index, item] of prepared.entries()) {
+      const optimized = await optimizeListingPhoto(item.buffer);
+      const baseName = `${tractorId}-${Date.now()}-${index}`;
+      const image_url = await saveUploadBuffer(optimized.display, `${baseName}.${optimized.ext}`);
+      await saveUploadBuffer(optimized.thumb, `${baseName}.thumb.${optimized.ext}`);
+      saved.push({ image_url, hash: item.hash, tipo: item.tipo });
+    }
+    return saved;
+  } catch (error) {
+    await removeUploadUrls(saved.map((item) => item.image_url));
+    throw error;
   }
 }
 
@@ -231,8 +262,13 @@ export async function createTractor(
   const modelo = await requireActiveModel(model_id);
   if (modelo.error) return { error: modelo.error };
 
-  if (await activeModelAlreadyPublished(session.userId, model_id)) {
-    return { error: MODELO_JA_PUBLICADO };
+  if (
+    await sameSpecsAlreadyPublished(session.userId, model_id, {
+      ano_fabricacao,
+      horas_uso,
+    })
+  ) {
+    return { error: SPECS_IGUAIS };
   }
 
   const local = await upsertCidade(
@@ -304,12 +340,21 @@ export async function checkTractorPhoto(formData: FormData) {
   if (!/^[a-f0-9]{64}$/i.test(hash)) {
     return { ok: false as const, error: "Não foi possível verificar a foto." };
   }
+  const exceptId = String(formData.get("except_id") || "");
 
-  const duplicated = await prisma.tractorImage.findUnique({
-    where: { content_hash: hash },
-    select: { id: true },
+  const ownListing = exceptId
+    ? await prisma.tractor.findFirst({
+        where: { id: exceptId, user_id: session.userId },
+        select: { id: true },
+      })
+    : null;
+
+  const duplicated = await prisma.tractorImage.findFirst({
+    where: {
+      content_hash: hash,
+      ...(ownListing ? { tractor_id: { not: ownListing.id } } : {}),
+    },
   });
-
   if (duplicated) {
     return {
       ok: false as const,
@@ -362,14 +407,27 @@ export async function updateTractor(
     return { error: "Anúncio não encontrado ou sem permissão." };
   }
 
-  const modelo = await requireActiveModel(model_id);
-  if (modelo.error) return { error: modelo.error };
+  if (model_id !== existing.model_id) {
+    const modelo = await requireActiveModel(model_id);
+    if (modelo.error) return { error: modelo.error };
+  } else {
+    const mesmo = await prisma.model.findUnique({
+      where: { id: model_id },
+      select: { id: true },
+    });
+    if (!mesmo) return { error: "Selecione uma marca e um modelo ativos." };
+  }
 
   if (
     existing.is_active &&
-    (await activeModelAlreadyPublished(session.userId, model_id, existing.id))
+    (await sameSpecsAlreadyPublished(
+      session.userId,
+      model_id,
+      { ano_fabricacao, horas_uso },
+      existing.id
+    ))
   ) {
-    return { error: MODELO_JA_PUBLICADO };
+    return { error: SPECS_IGUAIS };
   }
 
   const local = await upsertCidade(
@@ -386,10 +444,32 @@ export async function updateTractor(
   }
 
   const oldPrice = existing.preco;
-  const removerVideos = formData
-    .getAll("remover_video")
-    .map(String)
-    .filter(Boolean);
+  const removerVideos = formData.getAll("remover_video").map(String).filter(Boolean);
+  const listingPhotos = collectImageFiles(formData, "fotos");
+  if (listingPhotos.length === 1) {
+    return { error: "Envie no mínimo 2 fotos para substituir as atuais." };
+  }
+  const listingPrepared =
+    listingPhotos.length >= 2
+      ? await prepareImageUploads(listingPhotos, existing.id)
+      : null;
+  if (listingPrepared && "error" in listingPrepared) return listingPrepared;
+
+  let writtenPhotos: { image_url: string; hash: string; tipo: string }[] | null = null;
+  if (listingPrepared && "prepared" in listingPrepared) {
+    try {
+      writtenPhotos = await writePreparedPhotos(id, listingPrepared.prepared);
+    } catch (error) {
+      console.error("[uaishop] gravar fotos novas do anúncio", error);
+      return { error: "Não foi possível substituir as fotos. Tente novamente." };
+    }
+  }
+  const previousPhotos = writtenPhotos
+    ? await prisma.tractorImage.findMany({
+        where: { tractor_id: id },
+        select: { image_url: true },
+      })
+    : [];
   const videosRemovidos =
     removerVideos.length > 0
       ? await prisma.tractorVideo.findMany({
@@ -398,33 +478,66 @@ export async function updateTractor(
         })
       : [];
 
-  await prisma.$transaction([
-    prisma.tractor.update({
-      where: { id },
-      data: {
-        titulo,
-        preco,
-        // Selo público nos cards: guarda o preço antigo só quando baixa.
-        preco_anterior: preco < oldPrice ? oldPrice : null,
-        model_id,
-        horas_uso,
-        ano_fabricacao,
-        cidade_id: local.cidade.id,
-        tipo_servico_id,
-        descricao,
-      },
-    }),
-    ...(removerVideos.length > 0
-      ? [
-          prisma.tractorVideo.deleteMany({
-            where: { tractor_id: id, id: { in: removerVideos } },
-          }),
-        ]
-      : []),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.tractor.update({
+        where: { id },
+        data: {
+          titulo,
+          preco,
+          // Selo público nos cards: guarda o preço antigo só quando baixa.
+          preco_anterior: preco < oldPrice ? oldPrice : null,
+          model_id,
+          horas_uso,
+          ano_fabricacao,
+          cidade_id: local.cidade.id,
+          tipo_servico_id,
+          descricao,
+          historico_manutencao: null,
+        },
+      }),
+      ...(removerVideos.length > 0
+        ? [
+            prisma.tractorVideo.deleteMany({
+              where: { tractor_id: id, id: { in: removerVideos } },
+            }),
+          ]
+        : []),
+      ...(writtenPhotos
+        ? [
+            prisma.tractorImage.deleteMany({ where: { tractor_id: id } }),
+            prisma.tractorImage.createMany({
+              data: writtenPhotos.map((item) => ({
+                tractor_id: id,
+                image_url: item.image_url,
+                content_hash: item.hash,
+                tipo: item.tipo,
+              })),
+            }),
+          ]
+        : []),
+    ]);
+  } catch (error) {
+    if (writtenPhotos) {
+      await removeUploadUrls(writtenPhotos.map((item) => item.image_url));
+    }
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return { error: DUPLICATE_PHOTO_ERROR };
+    }
+    console.error("[uaishop] atualizar anúncio", error);
+    return { error: "Não foi possível salvar o anúncio. Tente novamente." };
+  }
 
   await removeUploadUrls(videosRemovidos.map((video) => video.video_url));
-  await notifyPriceDropForTractor(id, oldPrice, preco, titulo);
+  await removeUploadUrls(previousPhotos.map((item) => item.image_url));
+  try {
+    await notifyPriceDropForTractor(id, oldPrice, preco, titulo);
+  } catch (error) {
+    console.error("[uaishop] avisar queda de preço", error);
+  }
 
   refreshHomePublicCache();
   revalidatePath("/");
@@ -451,8 +564,18 @@ export async function toggleTractorActive(tractorId: string) {
     if ("error" in modelo) {
       return { error: "Este anúncio usa uma marca ou um modelo desativado." };
     }
-    if (await activeModelAlreadyPublished(session.userId, existing.model_id, existing.id)) {
-      return { error: MODELO_JA_PUBLICADO };
+    if (
+      await sameSpecsAlreadyPublished(
+        session.userId,
+        existing.model_id,
+        {
+          ano_fabricacao: existing.ano_fabricacao,
+          horas_uso: existing.horas_uso,
+        },
+        existing.id
+      )
+    ) {
+      return { error: SPECS_IGUAIS };
     }
   }
 

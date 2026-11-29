@@ -1,5 +1,26 @@
 export const COMPARE_MAX = 3;
 
+const COMPARE_ID = /^[a-z0-9_-]{8,40}$/i;
+
+/** Ids pedidos na URL, sem repetir e sem texto solto. */
+export function parseCompareIds(raw: string | undefined, limit = COMPARE_MAX) {
+  const ids: string[] = [];
+  for (const part of (raw ?? "").split(",")) {
+    const id = part.trim();
+    if (!COMPARE_ID.test(id) || ids.includes(id)) continue;
+    ids.push(id);
+    if (ids.length >= limit) break;
+  }
+  return ids;
+}
+
+/** Destino do login preservando os tratores escolhidos. */
+export function compareReturnPath(raw: string | undefined) {
+  const ids = parseCompareIds(raw);
+  if (ids.length === 0) return "/comparar";
+  return `/comparar?ids=${ids.join(",")}`;
+}
+
 export type CompareRank = "best" | "worst" | "neutral";
 
 export type CompareTractor = {

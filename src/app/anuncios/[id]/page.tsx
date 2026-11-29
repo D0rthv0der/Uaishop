@@ -11,15 +11,19 @@ import { listingDescription } from "@/lib/listingDescription";
 import { listingYear } from "@/lib/listingYear";
 import { formatBRL } from "@/lib/money";
 import { UserAvatar } from "@/components/UserAvatar";
+import { loginPath } from "@/lib/loginPath";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { ListingMobileContact } from "./ListingMobileContact";
 
 export default async function AnuncioDetalhePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string }>;
 }) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const session = await getSession();
 
   const tractor = await prisma.tractor.findUnique({
@@ -47,15 +51,26 @@ export default async function AnuncioDetalhePage({
     },
   });
 
-  if (
-    !tractor ||
-    !tractor.is_active ||
-    !tractor.user.is_active ||
-    !tractor.model.is_active ||
-    !tractor.model.brand.is_active
-  ) {
+  if (!tractor || !tractor.user.is_active) {
     notFound();
   }
+
+  const isOwner = session?.userId === tractor.user_id;
+  const catalogVisible =
+    tractor.is_active &&
+    tractor.model.is_active &&
+    tractor.model.brand.is_active;
+  if (!catalogVisible && !isOwner) {
+    notFound();
+  }
+
+  const hiddenNote = !catalogVisible
+    ? !tractor.is_active && (!tractor.model.is_active || !tractor.model.brand.is_active)
+      ? "Só você vê este anúncio: ele está pausado e a marca ou o modelo está desativado."
+      : !tractor.is_active
+        ? "Só você vê este anúncio: ele está pausado."
+        : "Só você vê este anúncio: a marca ou o modelo está desativado."
+    : null;
 
   const isFavorite = session ? tractor.favorites.length > 0 : false;
   const preco = formatBRL(tractor.preco);
@@ -91,6 +106,21 @@ export default async function AnuncioDetalhePage({
         ]}
       />
 
+      {hiddenNote && (
+        <div className="mb-6 rounded-md border border-accent-200 bg-accent-50 p-4 text-sm font-medium text-earth-800">
+          <p>{hiddenNote}</p>
+          <Link href={`/anuncios/${tractor.id}/editar`} className="mt-2 inline-block font-bold text-primary-800 hover:text-primary-900">
+            Editar anúncio
+          </Link>
+        </div>
+      )}
+
+      {aviso === "video" && isOwner && (
+        <div className="mb-6 rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+          O anúncio foi publicado, mas o vídeo não foi enviado. Edite o anúncio para tentar de novo.
+        </div>
+      )}
+
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <ImageGallery images={tractor.images} videos={tractor.videos} />
@@ -109,15 +139,19 @@ export default async function AnuncioDetalhePage({
               {formatLocalizacao(tractor.cidade)} · {tractor.tipo_servico.nome}
             </p>
 
-            {session && (
+            {session && catalogVisible && (
               <div className="mt-4">
-                <FavoriteButton tractorId={tractor.id} initialIsFavorite={isFavorite} />
+                <FavoriteButton
+                  tractorId={tractor.id}
+                  initialIsFavorite={isFavorite}
+                  isAuthenticated
+                />
               </div>
             )}
 
             <div className="mt-6 rounded-xl border border-primary-100 bg-primary-50 p-5">
               <h2 className="text-lg font-bold text-primary-900">Falar com o vendedor</h2>
-              {session && tractor.user.telefone ? (
+              {session ? (
                 <div className="mt-4">
                   <div className="flex items-center gap-4">
                     <UserAvatar
@@ -131,24 +165,28 @@ export default async function AnuncioDetalhePage({
                         {displayPersonName(tractor.user)}
                       </p>
                       <p className="mt-1 text-sm text-earth-600">
-                        {formatPhoneBR(tractor.user.telefone)}
+                        {tractor.user.telefone
+                          ? formatPhoneBR(tractor.user.telefone)
+                          : "O vendedor não informou telefone."}
                       </p>
                     </div>
                   </div>
-                  <div className="hidden lg:block">
-                    <WhatsAppButton
-                      phone={tractor.user.telefone}
-                      title={tractor.titulo}
-                      listingPath={`/anuncios/${tractor.id}`}
-                      publicBaseUrl={process.env.NEXT_PUBLIC_APP_URL}
-                    />
-                  </div>
+                  {tractor.user.telefone ? (
+                    <div className="hidden lg:block">
+                      <WhatsAppButton
+                        phone={tractor.user.telefone}
+                        title={tractor.titulo}
+                        listingPath={`/anuncios/${tractor.id}`}
+                        publicBaseUrl={process.env.NEXT_PUBLIC_APP_URL}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="mt-4">
                   <div className="flex items-center gap-4">
                     <UserAvatar
-                      src={tractor.user.foto_perfil}
+                      src={null}
                       name={displayPersonName(tractor.user)}
                       className="h-16 w-16 min-h-16 min-w-16 border-2 border-primary-200"
                       initialClassName="text-2xl"
@@ -158,7 +196,8 @@ export default async function AnuncioDetalhePage({
                     </p>
                   </div>
                   <Link
-                    href="/auth/login"
+                    href={loginPath(`/anuncios/${tractor.id}`)}
+                    prefetch={false}
                     className="mt-4 hidden rounded-lg bg-primary-700 px-4 py-2.5 font-bold text-white hover:bg-primary-800 lg:inline-block"
                   >
                     Entrar
@@ -195,7 +234,7 @@ export default async function AnuncioDetalhePage({
       </section>
 
       <ListingMobileContact
-        loggedIn={Boolean(session && tractor.user.telefone)}
+        loggedIn={Boolean(session)}
         phone={session ? tractor.user.telefone : undefined}
         title={tractor.titulo}
         listingPath={`/anuncios/${tractor.id}`}

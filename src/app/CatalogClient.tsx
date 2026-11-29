@@ -193,18 +193,21 @@ export default function CatalogClient({
   isAuthenticated,
   filterOptions,
   filtersOpenInitially,
+  hiddenCount = 0,
 }: {
   tractors: ListingTractor[];
   favoriteIds: string[];
   isAuthenticated: boolean;
   filterOptions: FilterOptions;
   filtersOpenInitially: boolean;
+  hiddenCount?: number;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [showFilters, setShowFilters] = useState(filtersOpenInitially);
   const [favIds, setFavIds] = useState<string[]>(favoriteIds);
+  const [favoriteNotice, setFavoriteNotice] = useState("");
   const [q, setQ] = useState(() => plainLine(searchParams.get("q") || "", 80));
   const [filtersCleared, setFiltersCleared] = useState(false);
   const paramsString = searchParams.toString();
@@ -297,21 +300,27 @@ export default function CatalogClient({
   async function handleFavorite(tractorId: string) {
     const loginHref = loginPath(`/anuncios/${tractorId}`);
     if (!isAuthenticated) {
-      router.push(loginHref);
+      window.location.assign(loginHref);
       return;
     }
-    const result = await toggleFavorite(tractorId);
-    if (result?.success) {
-      setFavIds((prev) =>
-        prev.includes(tractorId)
-          ? prev.filter((id) => id !== tractorId)
-          : [...prev, tractorId]
-      );
-      return;
-    }
-    if (isAuthRequiredMessage(result?.error)) {
-      router.refresh();
-      router.push(loginHref);
+    setFavoriteNotice("");
+    try {
+      const result = await toggleFavorite(tractorId);
+      if (result?.success) {
+        setFavIds((prev) =>
+          prev.includes(tractorId)
+            ? prev.filter((id) => id !== tractorId)
+            : [...prev, tractorId]
+        );
+        return;
+      }
+      if (isAuthRequiredMessage(result?.error)) {
+        window.location.reload();
+        return;
+      }
+      setFavoriteNotice(result?.error || "Não foi possível salvar este anúncio.");
+    } catch {
+      setFavoriteNotice("Não foi possível salvar este anúncio.");
     }
   }
 
@@ -414,7 +423,11 @@ export default function CatalogClient({
             Tratores à venda
           </h1>
           <p className="mt-0.5 text-sm text-earth-500">
-            {isPending ? "Filtrando..." : `${tractors.length} anúncio(s)`}
+            {isPending
+              ? "Filtrando..."
+              : hiddenCount > 0
+                ? `${tractors.length} anúncio(s) — há mais ${hiddenCount} fora desta lista`
+                : `${tractors.length} anúncio(s)`}
           </p>
         </div>
         {sortSelect("hidden lg:flex")}
@@ -486,6 +499,11 @@ export default function CatalogClient({
         </aside>
 
         <div className="min-w-0 flex-1">
+          {favoriteNotice && (
+            <p className="mb-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+              {favoriteNotice}
+            </p>
+          )}
           {hasActiveFilters && (
             <div className="mb-4">
               <button

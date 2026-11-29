@@ -102,23 +102,28 @@ export default function ModelosClient({
       data.append(key, value);
     });
 
-    const result = editingId
-      ? await updateModel(editingId, data)
-      : await createModel(data);
+    try {
+      const result = editingId
+        ? await updateModel(editingId, data)
+        : await createModel(data);
 
-    if (result?.error) {
-      if (isAdminAccessDenied(result.error)) {
-        router.replace(adminLoginPath());
+      if (result?.error) {
+        if (isAdminAccessDenied(result.error)) {
+          window.location.assign(adminLoginPath());
+          return;
+        }
+        setError(result.error);
         return;
       }
-      setError(result.error);
-      setLoading(false);
-      return;
-    }
 
-    handleCancel();
-    setLoading(false);
-    router.refresh();
+      handleCancel();
+      router.refresh();
+    } catch (error) {
+      console.error("[uaishop] salvar modelo", error);
+      setError("Não foi possível salvar o modelo.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleToggle(modelo: Modelo) {
@@ -128,7 +133,7 @@ export default function ModelosClient({
       const result = await toggleModelStatus(modelo.id, modelo.is_active);
       if (result?.error) {
         if (isAdminAccessDenied(result.error)) {
-          router.replace(adminLoginPath());
+          window.location.assign(adminLoginPath());
           return;
         }
         setError(result.error);
@@ -150,12 +155,15 @@ export default function ModelosClient({
       const result = await deleteModel(modelo.id);
       if (result?.error) {
         if (isAdminAccessDenied(result.error)) {
-          router.replace(adminLoginPath());
+          window.location.assign(adminLoginPath());
           return;
         }
         setError(result.error);
       }
       router.refresh();
+    } catch (error) {
+      console.error("[uaishop] excluir modelo", error);
+      setError("Não foi possível excluir o modelo.");
     } finally {
       setLoadingId(null);
     }

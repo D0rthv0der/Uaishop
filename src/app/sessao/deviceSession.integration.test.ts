@@ -148,6 +148,28 @@ describe("sessão presa ao aparelho", () => {
     expect(await prisma.deviceSession.count({ where: { user_id: user.id } })).toBe(0);
   });
 
+  it("encerra a sessão quando o aparelho vinculado não existe mais", async () => {
+    const user = await createUser({ email: "aparelho-sumiu@teste.uaishop.local" });
+    const sv = (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).session_version;
+    const device = await prisma.deviceSession.create({
+      data: {
+        id: "aparelho-teste",
+        user_id: user.id,
+        session_version: sv,
+        public_jwk: "{}",
+        expira_em: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    setMockCookie(
+      "session",
+      await encrypt({ userId: user.id, email: user.email, sv, ds: device.id })
+    );
+    expect(await getSession()).toMatchObject({ userId: user.id });
+
+    await prisma.deviceSession.delete({ where: { id: device.id } });
+    expect(await getSession()).toBeNull();
+  });
+
   it("só oferece o vínculo em https", async () => {
     const user = await createUser({ email: "https@teste.uaishop.local" });
     await signIn(user);

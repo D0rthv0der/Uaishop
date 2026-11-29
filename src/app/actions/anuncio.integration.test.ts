@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { toggleFavorite, acknowledgePriceDrop } from "@/app/actions/favorite";
-import { createTractor, toggleTractorActive } from "@/app/actions/tractor";
+import { createTractor, toggleTractorActive, updateTractor } from "@/app/actions/tractor";
 import { publicListingWhere } from "@/lib/catalogQuery";
 import { prisma } from "@/lib/prisma";
 import { clearHttpMocks } from "@/test/next-mocks";
@@ -74,7 +74,9 @@ describe("anúncio e favorito", () => {
 
     const leitor = await createUser();
     await signIn(leitor);
-    expect(await toggleFavorite(tractor.id)).toEqual({ success: true });
+    expect(await toggleFavorite(tractor.id)).toEqual({
+      error: "Este anúncio não está disponível para salvar.",
+    });
     expect(await prisma.favorite.count({ where: { tractor_id: tractor.id } })).toBe(0);
   });
 
@@ -162,9 +164,13 @@ describe("anúncio e favorito", () => {
     );
   });
 
-  it("não deixa a mesma pessoa publicar o mesmo modelo duas vezes", async () => {
+  it("só republica o mesmo modelo quando ano ou horas são diferentes", async () => {
     const dono = await createUser();
     const ativo = await anuncioDo(dono.id);
+    await prisma.tractor.update({
+      where: { id: ativo.id },
+      data: { ano_fabricacao: 2019, horas_uso: 100 },
+    });
     const pausado = await prisma.tractor.create({
       data: {
         user_id: dono.id,
@@ -174,6 +180,7 @@ describe("anúncio e favorito", () => {
         titulo: "Segundo do mesmo modelo",
         preco: 90000,
         horas_uso: 100,
+        ano_fabricacao: 2019,
         descricao: "Pausado",
         is_active: false,
       },
@@ -188,13 +195,15 @@ describe("anúncio e favorito", () => {
         titulo: "Mesmo modelo, outra pessoa",
         preco: 90000,
         horas_uso: 100,
+        ano_fabricacao: 2019,
         descricao: "Outro dono",
       },
     });
 
     await signIn(dono);
     expect(await toggleTractorActive(pausado.id)).toEqual({
-      error: "Você já tem um anúncio ativo deste modelo. Pause o outro para publicar este.",
+      error:
+        "Você já tem um anúncio ativo deste modelo com o mesmo ano e as mesmas horas de uso. Altere essas especificações para publicar outro.",
     });
     expect((await prisma.tractor.findUniqueOrThrow({ where: { id: pausado.id } })).is_active).toBe(
       false
@@ -203,13 +212,17 @@ describe("anúncio e favorito", () => {
       true
     );
 
-    expect(await toggleTractorActive(ativo.id)).toEqual({ success: true, is_active: false });
+    await prisma.tractor.update({ where: { id: pausado.id }, data: { horas_uso: 250 } });
     expect(await toggleTractorActive(pausado.id)).toEqual({ success: true, is_active: true });
   });
 
-  it("recusa publicar de novo um modelo que já está ativo", async () => {
+  it("recusa publicar o mesmo modelo com as mesmas especificações", async () => {
     const dono = await createUser();
     const ativo = await anuncioDo(dono.id);
+    await prisma.tractor.update({
+      where: { id: ativo.id },
+      data: { ano_fabricacao: 2019, horas_uso: 10 },
+    });
     await signIn(dono);
     const data = new FormData();
     data.set("titulo", "Outro anúncio");
@@ -224,7 +237,52 @@ describe("anúncio e favorito", () => {
     data.set("aceite_termos", "on");
 
     expect(await createTractor(data)).toEqual({
-      error: "Você já tem um anúncio ativo deste modelo. Pause o outro para publicar este.",
+      error:
+        "Você já tem um anúncio ativo deste modelo com o mesmo ano e as mesmas horas de uso. Altere essas especificações para publicar outro.",
+    });
+
+    data.set("ano_fabricacao", "2018");
+    expect(await createTractor(data)).toEqual({
+      error: "É obrigatório enviar no mínimo 2 fotos do trator.",
+    });
+  });
+
+  it("não deixa a edição igualar ano e horas de outro anúncio ativo do mesmo modelo", async () => {
+    const dono = await createUser();
+    const ativo = await anuncioDo(dono.id);
+    await prisma.tractor.update({
+      where: { id: ativo.id },
+      data: { ano_fabricacao: 2018, horas_uso: 400 },
+    });
+    const segundo = await prisma.tractor.create({
+      data: {
+        user_id: dono.id,
+        model_id: ativo.model_id,
+        cidade_id: ativo.cidade_id,
+        tipo_servico_id: ativo.tipo_servico_id,
+        titulo: "Outro do mesmo modelo",
+        preco: 90000,
+        horas_uso: 900,
+        ano_fabricacao: 2016,
+        descricao: "Especificações diferentes",
+      },
+    });
+    await signIn(dono);
+    const data = new FormData();
+    data.set("id", segundo.id);
+    data.set("titulo", "Outro do mesmo modelo");
+    data.set("preco", "90000");
+    data.set("model_id", ativo.model_id);
+    data.set("horas_uso", "400");
+    data.set("ano_fabricacao", "2018");
+    data.set("descricao", "Agora igual ao primeiro");
+    data.set("tipo_servico_id", ativo.tipo_servico_id);
+    data.set("cidade", "Rio Verde");
+    data.set("estado_uf", "GO");
+
+    expect(await updateTractor(data)).toEqual({
+      error:
+        "Você já tem um anúncio ativo deste modelo com o mesmo ano e as mesmas horas de uso. Altere essas especificações para publicar outro.",
     });
   });
 });

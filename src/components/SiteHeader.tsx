@@ -135,7 +135,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
           {!admin && (
             <Link
               href={anunciarHref}
-              prefetch={loggedIn}
+              prefetch={false}
               className={navClass(pathname.startsWith("/anuncios/novo"))}
             >
               Anunciar
@@ -145,7 +145,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
             <Link
               key={link.label}
               href={link.href}
-              prefetch={link.gated ? loggedIn : undefined}
+              prefetch={link.gated ? false : undefined}
               aria-current={link.active ? "page" : undefined}
               className={navClass(link.active)}
             >
@@ -182,7 +182,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
                   {!admin && (
                     <Link
                       href="/perfil"
-                      prefetch
+                      prefetch={false}
                       className="block px-4 py-2.5 text-sm font-medium text-earth-700 hover:bg-earth-50"
                     >
                       Perfil
@@ -233,6 +233,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
                   <div className="rounded-xl border border-earth-200 bg-white py-2 shadow-lg">
                     <Link
                       href="/auth/login"
+                      prefetch={false}
                       role="menuitem"
                       className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-earth-800 hover:bg-earth-50"
                     >
@@ -298,7 +299,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
             {session && !admin && (
               <Link
                 href="/perfil"
-                prefetch
+                prefetch={false}
                 className="flex items-center gap-3 border-b border-earth-100 px-4 py-3"
               >
                 <UserAvatar
@@ -316,8 +317,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
               {!admin && (
                 <Link
                   href={anunciarHref}
-                  prefetch={loggedIn}
-                  className="rounded-lg px-4 py-3 font-bold text-earth-800 hover:bg-earth-50"
+                  prefetch={false}
                 >
                   Anunciar
                 </Link>
@@ -326,7 +326,7 @@ export function SiteHeader({ session }: { session: SiteSession }) {
                 <Link
                   key={link.label}
                   href={link.href}
-                  prefetch={link.gated ? loggedIn : undefined}
+                  prefetch={link.gated ? false : undefined}
                   className="rounded-lg px-4 py-3 font-medium text-earth-700 hover:bg-earth-50"
                 >
                   {link.label}

@@ -40,6 +40,17 @@ export function MediaLightbox({
   const [index, setIndex] = useState(startIndex);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [gesturing, setGesturing] = useState(false);
+  const [openedFrom, setOpenedFrom] = useState({ open, startIndex });
+  if (openedFrom.open !== open || openedFrom.startIndex !== startIndex) {
+    setOpenedFrom({ open, startIndex });
+    if (open) {
+      setIndex(startIndex);
+      setScale(1);
+      setOffset({ x: 0, y: 0 });
+      setGesturing(false);
+    }
+  }
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -58,15 +69,10 @@ export function MediaLightbox({
   const resetView = useCallback(() => {
     setScale(1);
     setOffset({ x: 0, y: 0 });
+    setGesturing(false);
     dragRef.current = null;
     pinchRef.current = null;
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    setIndex(startIndex);
-    resetView();
-  }, [open, startIndex, resetView]);
 
   useEffect(() => {
     if (!open) return;
@@ -137,6 +143,7 @@ export function MediaLightbox({
     if (event.pointerType === "touch") return;
     if (scale <= MIN_SCALE) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    setGesturing(true);
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -158,6 +165,7 @@ export function MediaLightbox({
   function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
     if (dragRef.current?.pointerId === event.pointerId) {
       dragRef.current = null;
+      setGesturing(false);
     }
   }
 
@@ -172,6 +180,7 @@ export function MediaLightbox({
 
   function onTouchStart(event: React.TouchEvent<HTMLDivElement>) {
     if (event.touches.length === 2) {
+      setGesturing(true);
       pinchRef.current = {
         startDistance: distance(event.touches[0], event.touches[1]),
         startScale: scale,
@@ -180,6 +189,7 @@ export function MediaLightbox({
       return;
     }
     if (event.touches.length === 1 && scale > MIN_SCALE) {
+      setGesturing(true);
       const touch = event.touches[0];
       dragRef.current = {
         pointerId: -1,
@@ -213,7 +223,10 @@ export function MediaLightbox({
 
   function onTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
     if (event.touches.length < 2) pinchRef.current = null;
-    if (event.touches.length === 0) dragRef.current = null;
+    if (event.touches.length === 0) {
+      dragRef.current = null;
+      setGesturing(false);
+    }
   }
 
   function go(delta: number) {
@@ -280,7 +293,7 @@ export function MediaLightbox({
           style={{
             transform: `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
             cursor: scale > 1 ? "grab" : "zoom-in",
-            transition: dragRef.current || pinchRef.current ? "none" : "transform 120ms ease-out",
+            transition: gesturing ? "none" : "transform 120ms ease-out",
           }}
         />
 

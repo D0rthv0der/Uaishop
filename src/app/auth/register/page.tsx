@@ -264,7 +264,7 @@ export default function RegisterPage() {
 
               <div>
                 <label htmlFor="cpf_cnpj" className="mb-1 block text-sm font-bold text-earth-800">
-                  CPF
+                  CPF/CNPJ
                 </label>
                 <input
                   id="cpf_cnpj"
@@ -274,14 +274,14 @@ export default function RegisterPage() {
                   maxLength={14}
                   pattern="\d*"
                   value={draft.cpf_cnpj}
-                  title="Digite o CPF (11 números), se quiser informar"
+                  title="Opcional. CPF com 11 números ou CNPJ com 14, sem pontos ou traços."
                   onInput={(e) => {
                     const v = e.currentTarget.value.replace(/\D/g, "");
                     e.currentTarget.value = v;
                     updateDraft("cpf_cnpj", v);
                   }}
                   className={fieldClass}
-                  placeholder="00000000000"
+                  placeholder="CPF ou CNPJ, só números"
                 />
               </div>
 

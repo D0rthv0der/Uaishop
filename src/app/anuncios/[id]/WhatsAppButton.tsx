@@ -1,6 +1,7 @@
 "use client";
 
 import type { MouseEvent } from "react";
+import { whatsAppDigits } from "@/lib/validations";
 
 function isPublicDomain(url: string) {
   try {
@@ -32,17 +33,14 @@ export function WhatsAppButton({
     const base = isPublicDomain(configured) ? configured : origin;
     const link = `${base}${path}`;
     const text = `Olá! Tenho interesse no anúncio "${title}" no UaiShop.\n\nAcesse: ${link}`;
-    const digits = phone.replace(/\D/g, "");
-    const withCountry = digits.startsWith("55") ? digits : `55${digits}`;
     window.open(
-      `https://wa.me/${withCountry}?text=${encodeURIComponent(text)}`,
+      `https://wa.me/${whatsAppDigits(phone)}?text=${encodeURIComponent(text)}`,
       "_blank",
       "noopener,noreferrer"
     );
   }
 
-  const digits = phone.replace(/\D/g, "");
-  const withCountry = digits.startsWith("55") ? digits : `55${digits}`;
+  const withCountry = whatsAppDigits(phone);
 
   return (
     <a

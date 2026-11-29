@@ -78,6 +78,10 @@ export async function registerAction(formData: FormData) {
     return { error: senhaInvalida };
   }
 
+  if (formData.get("termos") !== "on") {
+    return { error: "Aceite os termos de uso e a política de privacidade para criar a conta." };
+  }
+
   const existingUser = await prisma.user.findFirst({
     where: { email: { equals: email, mode: "insensitive" } },
     select: { id: true },
@@ -488,20 +492,39 @@ export async function resetPassword(formData: FormData) {
 
   const senha_hash = await hashPassword(nova_senha);
 
-  await prisma.$transaction([
-    prisma.user.update({
+  const updated = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.update({
       where: { id: record.user_id },
       data: { senha_hash, session_version: { increment: 1 } },
-    }),
-    prisma.passwordResetToken.update({
+      select: {
+        id: true,
+        email: true,
+        nome: true,
+        sobrenome: true,
+        is_admin: true,
+        session_version: true,
+      },
+    });
+    await tx.passwordResetToken.update({
       where: { id: record.id },
       data: { used: true },
-    }),
-  ]);
+    });
+    await tx.deviceSession.deleteMany({ where: { user_id: record.user_id } });
+    return user;
+  });
 
   await clearResetFlow();
   await recordSecurityEvent({ tipo: "senha_redefinida", email: flow.email });
   if (flow.origem === "perfil") {
+    // Outros aparelhos caem porque a versão mudou. Este navegador recebe um cookie novo.
+    const token = await encrypt({
+      userId: updated.id,
+      email: updated.email,
+      nome: displayPersonName(updated),
+      isAdmin: updated.is_admin,
+      sv: updated.session_version,
+    });
+    await setSessionCookie(token);
     redirect("/perfil?senha=1");
   }
   redirect("/auth/login?recuperada=1");

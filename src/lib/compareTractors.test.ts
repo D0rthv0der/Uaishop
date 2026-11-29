@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   COMPARE_MAX,
+  compareReturnPath,
   matchesCompareSearch,
+  parseCompareIds,
   rankCompareValue,
   toggleCompareSelection,
   type CompareTractor,
@@ -67,5 +69,23 @@ describe("matchesCompareSearch", () => {
     expect(matchesCompareSearch(anuncio, "valtra")).toBe(true);
     expect(matchesCompareSearch(anuncio, "bm125")).toBe(true);
     expect(matchesCompareSearch(anuncio, "john")).toBe(false);
+  });
+});
+
+describe("parseCompareIds", () => {
+  it("guarda até três ids e monta o retorno do login", () => {
+    const ids = "cmu1pfn2r004jtm7ubnvnqgl7,cmu1pfn26004btm7uaoey3ud6,cmu1pfn0v003vtm7u7j65pni9,extraextra";
+    expect(parseCompareIds(ids)).toEqual([
+      "cmu1pfn2r004jtm7ubnvnqgl7",
+      "cmu1pfn26004btm7uaoey3ud6",
+      "cmu1pfn0v003vtm7u7j65pni9",
+    ]);
+    expect(parseCompareIds("curto, ../x, cmu1pfn2r004jtm7ubnvnqgl7")).toEqual([
+      "cmu1pfn2r004jtm7ubnvnqgl7",
+    ]);
+    expect(compareReturnPath(undefined)).toBe("/comparar");
+    expect(compareReturnPath(ids)).toBe(
+      "/comparar?ids=cmu1pfn2r004jtm7ubnvnqgl7,cmu1pfn26004btm7uaoey3ud6,cmu1pfn0v003vtm7u7j65pni9"
+    );
   });
 });

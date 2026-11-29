@@ -20,5 +20,5 @@ export default async function AdminLayout({
       detalhe: "área admin",
     });
   }
-  redirect("/");
+  redirect("/?aviso=acesso");
 }

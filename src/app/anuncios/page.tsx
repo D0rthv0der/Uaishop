@@ -22,7 +22,6 @@ export default async function MeusAnunciosPage() {
       _count: { select: { favorites: true } },
     },
     orderBy: { created_at: "desc" },
-    take: 100,
   });
 
   return (

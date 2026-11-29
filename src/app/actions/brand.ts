@@ -150,14 +150,21 @@ export async function updateBrand(id: string, formData: FormData) {
   return { success: true };
 }
 
-export async function toggleBrandStatus(id: string, currentStatus: boolean) {
+export async function toggleBrandStatus(id: string, currentStatus?: boolean) {
+  void currentStatus;
   const session = await requireDbAdmin();
   if (!session) return { error: "Acesso negado." };
+
+  const current = await prisma.brand.findUnique({
+    where: { id },
+    select: { is_active: true },
+  });
+  if (!current) return { error: "Marca não encontrada." };
 
   try {
     await prisma.brand.update({
       where: { id },
-      data: { is_active: !currentStatus },
+      data: { is_active: !current.is_active },
     });
   } catch (error) {
     console.error("[uaishop] alternar marca", error);

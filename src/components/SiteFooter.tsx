@@ -31,7 +31,7 @@ export function SiteFooter({
               <Link href="/tratores" className="hover:text-white/80">
                 Tratores
               </Link>
-              <Link href={anunciarHref} prefetch={loggedIn} className="hover:text-white/80">
+              <Link href={anunciarHref} prefetch={false} className="hover:text-white/80">
                 Anunciar
               </Link>
             </>

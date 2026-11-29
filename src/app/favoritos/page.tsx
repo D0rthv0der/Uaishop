@@ -25,7 +25,6 @@ export default async function FavoritosPage() {
       },
     },
     orderBy: { created_at: "desc" },
-    take: 100,
   });
 
   const items = favorites.map((f) => {

@@ -59,8 +59,9 @@ export function AppChrome({
 
     function go(destination: string) {
       const path = new URL(destination, location.origin).pathname;
-      // Rotas com redirect de login: navegação completa evita cache de prefetch antigo.
-      if (isSessionGatedPath(path)) {
+      // Navegação completa: o servidor decide. O cache do Next reabria a tela de entrar
+      // mesmo com a sessão ainda válida.
+      if (isSessionGatedPath(path) || path === "/auth/login" || path.startsWith("/auth/login/")) {
         window.location.assign(destination);
         return;
       }

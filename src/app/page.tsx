@@ -78,7 +78,7 @@ const getHomeShellData = unstable_cache(
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<CatalogSearchParams>;
+  searchParams: Promise<CatalogSearchParams & { aviso?: string }>;
 }) {
   const params = await searchParams;
   if (hasCatalogFilters(params)) {
@@ -169,6 +169,11 @@ export default async function Home({
 
   return (
     <div>
+      {params.aviso === "acesso" && (
+        <div className="border-b border-accent-200 bg-accent-50 px-4 py-3 text-center text-sm font-semibold text-accent-800">
+          Você não tem permissão para acessar a área de administração.
+        </div>
+      )}
       <HomeHero />
 
       <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:space-y-14 sm:px-6 sm:py-16">
@@ -179,7 +184,7 @@ export default async function Home({
             <p className="font-bold text-earth-900">Nenhum trator anunciado ainda.</p>
             <Link
               href={sessionAwareHref("/anuncios/novo", isAuthenticated)}
-              prefetch={isAuthenticated}
+              prefetch={false}
               className="mt-4 inline-block font-bold text-primary-700"
             >
               Anunciar o primeiro

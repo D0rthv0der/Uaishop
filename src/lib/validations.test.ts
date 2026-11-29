@@ -11,6 +11,7 @@ import {
   joinPersonName,
   personNameFields,
   phoneDigits,
+  whatsAppDigits,
   splitPersonName,
 } from "@/lib/validations";
 
@@ -82,6 +83,9 @@ describe("telefone, e-mail e senha", () => {
     expect(formatPhoneBR("649999")).toBe("(64) 9999");
     expect(formatPhoneBR("6433334444")).toBe("(64) 3333-4444");
     expect(formatPhoneBR("64999998888")).toBe("(64) 99999-8888");
+    expect(whatsAppDigits("55999998888")).toBe("5555999998888");
+    expect(whatsAppDigits("64999998888")).toBe("5564999998888");
+    expect(whatsAppDigits("5555999998888")).toBe("5555999998888");
   });
 
   it("aceita telefone com 10 ou 11 dígitos", () => {

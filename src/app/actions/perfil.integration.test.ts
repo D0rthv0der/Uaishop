@@ -70,7 +70,8 @@ describe("foto do perfil e desativar conta", () => {
     expect(await updateProfile(form({ ...perfil, telefone: "123" }))).toEqual({
       error: "Telefone inválido. Digite o DDD e o número (10 ou 11 dígitos).",
     });
-    const { senha_atual: _senha, ...semSenha } = perfil;
+    const { senha_atual: senhaAtual, ...semSenha } = perfil;
+    void senhaAtual;
     expect(await updateProfile(form(semSenha))).toEqual({
       error: "Informe a senha atual para alterar telefone ou documento.",
     });

@@ -8,9 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
-const PUBLIC_CACHE = {
-  "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
-};
+const PUBLIC_CACHE = { "Cache-Control": "public, no-cache" };
 
 const MIME: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -27,11 +25,6 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
 const VIDEO_EXTS = new Set([".mp4", ".webm", ".mov"]);
 
 type MediaAccess = "public" | "owner" | "hidden";
-
-/** Cache curto só para mídia pública — evita N queries Prisma por página de lista. */
-const aclCache = new Map<string, { until: number }>();
-const ACL_TTL_MS = 60_000;
-const ACL_CACHE_MAX = 800;
 
 function mediaLookupPaths(publicPath: string) {
   const paths = [publicPath];
@@ -63,24 +56,6 @@ function isImagePath(publicPath: string) {
   return IMAGE_EXTS.has(ext);
 }
 
-function readPublicAclCache(publicPath: string): MediaAccess | null {
-  const hit = aclCache.get(publicPath);
-  if (!hit) return null;
-  if (hit.until < Date.now()) {
-    aclCache.delete(publicPath);
-    return null;
-  }
-  return "public";
-}
-
-function rememberPublicAcl(publicPath: string) {
-  if (aclCache.size >= ACL_CACHE_MAX) {
-    const oldest = aclCache.keys().next().value;
-    if (oldest) aclCache.delete(oldest);
-  }
-  aclCache.set(publicPath, { until: Date.now() + ACL_TTL_MS });
-}
-
 const tractorAccessSelect = {
   is_active: true,
   user_id: true,
@@ -89,9 +64,6 @@ const tractorAccessSelect = {
 } as const;
 
 async function listingMediaAccess(publicPath: string): Promise<MediaAccess> {
-  const cached = readPublicAclCache(publicPath);
-  if (cached) return cached;
-
   try {
     const paths = mediaLookupPaths(publicPath);
     let tractor:
@@ -124,19 +96,39 @@ async function listingMediaAccess(publicPath: string): Promise<MediaAccess> {
     }
 
     if (!tractor) {
-      rememberPublicAcl(publicPath);
-      return "public";
+      return registeredAssetAccess(paths);
     }
     if (!tractor.user.is_active) return "hidden";
     if (tractor.is_active && tractor.model.is_active && tractor.model.brand.is_active) {
-      rememberPublicAcl(publicPath);
       return "public";
     }
     const session = await getSession();
     return session?.userId === tractor.user_id ? "owner" : "hidden";
   } catch {
-    return "public";
+    return "hidden";
   }
+}
+
+/** Logo de marca ativa é público. Foto de perfil só entra com sessão. O resto fica fechado. */
+async function registeredAssetAccess(paths: string[]): Promise<MediaAccess> {
+  const [brand, user] = await Promise.all([
+    prisma.brand.findFirst({
+      where: { logo_url: { in: paths } },
+      select: { is_active: true },
+    }),
+    prisma.user.findFirst({
+      where: { foto_perfil: { in: paths } },
+      select: { id: true, is_active: true },
+    }),
+  ]);
+
+  if (brand?.is_active) return "public";
+
+  const session = await getSession();
+  if (brand && session?.isAdmin) return "owner";
+  if (!user || !session) return "hidden";
+  if (!user.is_active && session.userId !== user.id && !session.isAdmin) return "hidden";
+  return "owner";
 }
 
 export async function GET(

@@ -28,21 +28,16 @@ export function HomeHero() {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready || paused) return;
+    if (paused) return;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (media.matches) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % SLIDES.length);
     }, SLIDE_MS);
     return () => window.clearInterval(timer);
-  }, [paused, ready]);
+  }, [paused]);
 
   function goToSearch(query: string) {
     const value = plainLine(query, 80);

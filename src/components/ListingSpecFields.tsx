@@ -19,8 +19,6 @@ export function ListingSpecFields({
   specs: ListingModelSpecs | null;
   defaultAno?: number;
 }) {
-  const ready = Boolean(specs);
-
   return (
     <>
       <div>
@@ -35,10 +33,9 @@ export function ListingSpecFields({
           required
           min={1800}
           max={2030}
-          disabled={!ready}
           defaultValue={defaultAno ?? specs?.ano ?? ""}
           placeholder="Ex: 2019"
-          className={`${inputClass} bg-earth-50/50 disabled:cursor-not-allowed disabled:bg-earth-100`}
+          className={`${inputClass} bg-earth-50/50`}
         />
       </div>
 

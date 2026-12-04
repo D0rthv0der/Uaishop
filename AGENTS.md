@@ -21,6 +21,8 @@ UaiShop is a web platform for buying and selling agricultural machinery (specifi
 - **Server Actions:** All data mutations (Login, Register, CRUD) must be handled via Server Actions inside `src/app/actions/`. Do not create traditional API Routes (`/api/...`) unless strictly necessary for external webhooks.
 - **Data Fetching:** Fetch data directly in Server Components (e.g., `page.tsx`) using `await prisma...`. 
 - **Authentication:** Custom session logic inside `src/lib/auth.ts` using JWT/Cookies.
+- **Hybrid Environment:** The project is executed on a headless Linux Server (via Tailscale IP) and edited on Windows via a mapped network drive (`Z:\`).
+- **Git Workflow:** Use GitHub Flow for version control. Features must be developed in separate branches (e.g., `feature/nome-da-feature`) and merged into `main` via Pull Requests. Do not commit directly to `main` to ensure code review traceability for the evaluation board.
 
 ## 4. UI / UX Design Principles (CRITICAL)
 - **Design Style:** "Agro-Modernist Dashboard". Clean, spacious, and highly professional.
@@ -30,6 +32,7 @@ UaiShop is a web platform for buying and selling agricultural machinery (specifi
   - **Accent (Orange):** Used for warnings, specific details, or secondary calls to action. `accent-500` (#f59e0b).
 - **Light Mode ONLY:** Do not use `dark:` Tailwind classes. Dark mode is explicitly disabled in `globals.css` to strictly match the Figma prototypes. The background MUST be light.
 - **Layout Structure:** The main layout (`src/app/layout.tsx`) uses a sticky left Sidebar (`src/components/Sidebar.tsx`) and a main content area. There is **NO Footer** in the dashboard.
+- **Authentication Layout:** Pages inside `/auth` (Login, Register) MUST NOT render the standard Sidebar. They use a "Premium Split-Screen Layout" with a high-quality fixed background image on the left and the interactive form on the right.
 - **Logo:** The logo is an SVG rendered directly in the Sidebar (a "U" shaped like a shopping bag with two leaves) next to the text "UaiShop" (U and S capitalized, green text).
 
 ## 5. Coding Standards
